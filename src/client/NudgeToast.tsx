@@ -78,6 +78,9 @@ export function useNudges(menu: MenuState, filters: Filters, paused: boolean) {
   // Mai una nota su un piatto che nel frattempo è esaurito, eliminato o escluso dai filtri.
   const dish = nudge ? dishById(menu, nudge.dishId) : undefined;
   const shown = nudge && dish && dish.available && matchesFilters(dish, filters) ? nudge : null;
+  // Una nota diventata non valida si scarta del tutto: non deve ricomparire più tardi, fuori dalle
+  // regole di tempo, se il piatto torna disponibile o il filtro viene tolto.
+  useEffect(() => { if (nudge && !shown) setNudge(null); }, [nudge, shown]);
 
   return { nudge: shown, dismiss, markScroll };
 }

@@ -295,7 +295,31 @@ describe('Suggerimenti spontanei', () => {
     render(<ClientApp />);
     fireEvent.click(screen.getByRole('button', { name: 'Senza lattosio' }));
     advance(OPEN_NUDGE_DELAY_MS);
-    // Il risotto del giorno contiene latte: si propone un'offerta, non il risotto.
-    expect(note()?.textContent ?? '').not.toContain('Risotto ai gamberi');
+    // Il risotto del giorno contiene latte: si propone l'offerta che comincia con la Battuta.
+    expect(note()).not.toBeNull();
+    expect(note()).toHaveTextContent('Stasera: Menu degustazione');
+    expect(note()).not.toHaveTextContent('Risotto ai gamberi');
+  });
+
+  test('nota nascosta da un filtro non ricompare quando il filtro si toglie', () => {
+    render(<ClientApp />);
+    advance(OPEN_NUDGE_DELAY_MS);
+    expect(note()).toHaveTextContent('Risotto ai gamberi rossi e limone');
+    fireEvent.click(screen.getByRole('button', { name: 'Senza lattosio' }));
+    expect(note()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Senza lattosio' }));
+    expect(note()).toBeNull();
+    advance(NUDGE_LIMITS.visibleMs);
+    expect(note()).toBeNull();
+  });
+
+  test('nota il cui piatto si esaurisce non ricompare quando torna disponibile', () => {
+    render(<ClientApp />);
+    advance(OPEN_NUDGE_DELAY_MS);
+    const id = dish('Risotto ai gamberi rossi e limone').id;
+    act(() => update(s => { s.dishes.find(d => d.id === id)!.available = false; }));
+    expect(note()).toBeNull();
+    act(() => update(s => { s.dishes.find(d => d.id === id)!.available = true; }));
+    expect(note()).toBeNull();
   });
 });
