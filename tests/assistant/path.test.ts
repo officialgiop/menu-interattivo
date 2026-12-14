@@ -85,6 +85,25 @@ describe('buildPath', () => {
     expect(buildPath(s, ans({ wine: 'bollicine' }))!.wineId).toBeNull();
     expect(buildPath(s, ans({ wine: 'rosso' }))!.total).toBe(39 + 7);
   });
+  test('motivazione: il testo dell\'abbinamento solo se parla del vino scelto (o solo del contorno)', () => {
+    const d = [
+      ...base().map(x =>
+        x.id === 's1' ? { ...x, pairing: { wineId: 'wr', sideId: null, reason: 'perfetto col rosso' } }
+          : x.id === 'a1' ? { ...x, pairing: { wineId: 'wb', sideId: null, reason: 'un bianco sapido' } }
+            : x.id === 'p1' ? { ...x, pairing: { wineId: null, sideId: 'c1', reason: 'con le patate' } }
+              : x),
+      wine('wr', 'rosso', 7), wine('wb', 'bianco', 6),
+    ];
+    const reasons = (wineChoice: PathAnswers['wine']) =>
+      Object.fromEntries(buildPath(st(d), ans({ wine: wineChoice }))!.items.map(i => [i.dishId, i.reason]));
+    const rosso = reasons('rosso');
+    expect(rosso.s1).toBe('perfetto col rosso');
+    expect(rosso.a1).toBe('desc a1');            // il Gavi non è nel percorso: niente testo sul bianco
+    expect(rosso.p1).toBe('con le patate');      // abbinamento solo di contorno
+    const niente = reasons('niente');
+    expect(niente.s1).toBe('desc s1');
+    expect(niente.a1).toBe('desc a1');
+  });
   test('esauriti mai scelti; nessun candidato -> null', () => {
     const d = base().map(x => x.id === 's1' ? { ...x, available: false } : x);
     expect(buildPath(st(d), ans())!.items.map(i => i.dishId)).not.toContain('s1');

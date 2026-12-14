@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type TouchEvent, type WheelEvent } from 'react';
-import { emptyCategoryMessage, visibleCategories, visibleDishes, wineFor } from '../domain/selectors';
+import { dishById, emptyCategoryMessage, visibleCategories, visibleDishes, wineFor } from '../domain/selectors';
 import type { Dish, Filters } from '../domain/types';
 import { useMenu } from '../store/useMenu';
 import { toggleFavorite, useOrder } from '../store/orderStore';
@@ -13,9 +13,13 @@ const WHEEL = { minPx: 24, quietMs: 160 };
 /** Tempo massimo di uno scorrimento animato, se `scrollend` non arriva. */
 const SCROLL_SETTLE_MS = 900;
 
-/** Pulsante "Il mio ordine" con il numero di piatti salvati. */
+/**
+ * Pulsante "Il mio ordine" con il numero di piatti salvati. Come il totale, conta solo i piatti
+ * ancora disponibili: quelli esauriti o tolti dal menu restano in lista ma non nel numero.
+ */
 export function OrderButton({ onOpen }: { onOpen: () => void }) {
-  const count = useOrder().reduce((n, l) => n + l.qty, 0);
+  const menu = useMenu();
+  const count = useOrder().reduce((n, l) => (dishById(menu, l.dishId)?.available ? n + l.qty : n), 0);
   return (
     <button type="button" className="icon-btn glass order-btn" aria-label={`Il mio ordine (${count})`} onClick={onOpen}>
       {Icons.order()}

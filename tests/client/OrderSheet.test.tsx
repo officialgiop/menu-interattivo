@@ -100,4 +100,13 @@ describe('Il mio ordine', () => {
     expect(sheet).toHaveTextContent(CARBONARA);
     expect(sheet).toHaveTextContent('Mostra questa lista al cameriere');
   });
+
+  test('il contatore conta solo i piatti ancora disponibili, come il totale', () => {
+    act(() => { setQty(id(CARBONARA), 2); setQty(id(TIRAMISU), 1); setQty('d-sparito', 1); });
+    act(() => update(s => { s.dishes.find(d => d.name === TIRAMISU)!.available = false; }));
+    render(<ClientApp />);
+    expect(screen.getByRole('button', { name: 'Il mio ordine (2)' })).toHaveTextContent('2');
+    act(() => update(s => { s.dishes.find(d => d.name === TIRAMISU)!.available = true; }));
+    expect(screen.getByRole('button', { name: 'Il mio ordine (3)' })).toBeInTheDocument();
+  });
 });

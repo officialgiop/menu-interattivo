@@ -69,10 +69,15 @@ function pickWine(s: MenuState, a: PathAnswers, main: Dish): Dish | null {
   return wines.find(w => w.pushed) ?? wines[0] ?? null;
 }
 
-function reasonFor(d: Dish): string {
+/**
+ * Motivazione della riga. Il testo dell'abbinamento parla del suo vino: lo si usa solo se quel
+ * vino è proprio il calice del percorso, o se l'abbinamento riguarda solo il contorno.
+ */
+function reasonFor(d: Dish, wineId: string | null): string {
   if (d.dailySpecial) return 'Piatto del giorno';
   if (d.pushed) return 'Consigliato dallo chef';
-  if (d.pairing && d.pairing.reason.trim() !== '') return d.pairing.reason;
+  const p = d.pairing;
+  if (p && p.reason.trim() !== '' && (p.wineId === null || p.wineId === wineId)) return p.reason;
   return d.shortDescription;
 }
 
@@ -80,7 +85,7 @@ function compose(s: MenuState, a: PathAnswers, dishes: Dish[]): PathResult {
   const wine = pickWine(s, a, mainDish(s, dishes));
   const total = dishes.reduce((t, d) => t + price(d), 0) + (wine ? price(wine) : 0);
   return {
-    items: dishes.map(d => ({ course: courseOf(s, d), dishId: d.id, reason: reasonFor(d) })),
+    items: dishes.map(d => ({ course: courseOf(s, d), dishId: d.id, reason: reasonFor(d, wine ? wine.id : null) })),
     wineId: wine ? wine.id : null,
     total,
     overBudget: a.budget !== null && total > a.budget,

@@ -205,3 +205,42 @@ describe('answerQuestion', () => {
     expect(answerQuestion(state, 'un secondo di pesce').dishIds).toContain('branzino');
   });
 });
+
+describe('vino con una portata come contesto', () => {
+  // Abbinamenti: la tagliata (secondo di carne) con il Nero d'Avola, il branzino con il Vermentino.
+  const paired: MenuState = {
+    ...state,
+    dishes: dishes.map(d =>
+      d.id === 'tagliata' ? { ...d, pairing: { wineId: 'nero', sideId: null, reason: '' } }
+        : d.id === 'branzino' ? { ...d, pairing: { wineId: 'verm', sideId: null, reason: '' } }
+          : d),
+  };
+
+  test('"un rosso per la carne": vini rossi, prima quello abbinato ai secondi', () => {
+    const a = answerQuestion(paired, 'un rosso per la carne');
+    expect(a.kind).toBe('answer');
+    expect(a.text).toBe('Per la carne, un rosso:');
+    expect(a.dishIds.length).toBeGreaterThan(0);
+    expect(a.dishIds[0]).toBe('nero');
+    for (const id of a.dishIds) expect(byId(id).wine?.type).toBe('rosso');
+  });
+
+  test('"che vino con il pesce?": il vino abbinato al pesce', () => {
+    const a = answerQuestion(paired, 'che vino con il pesce?');
+    expect(a.text).toBe('Per il pesce, un buon calice:');
+    // Nessun colore chiesto: solo i vini abbinati dal ristoratore, non i rossi a caso.
+    expect(a.dishIds).toEqual(['verm']);
+  });
+
+  test('"un rosso con i primi" e prezzo: la portata non filtra i vini', () => {
+    const a = answerQuestion(paired, 'un rosso con i primi sotto i 40 euro');
+    expect(a.text).toBe('Con i primi, un rosso sotto i 40 €:');
+    expect(a.dishIds.sort()).toEqual(['chianti', 'nero']);
+  });
+
+  test('con discorso di allergia il pesce resta allergene: risposta prudente', () => {
+    const a = answerQuestion(paired, 'ho allergia al pesce, che vino rosso mi consigli?');
+    expect(a.dishIds).toEqual([]);
+    expect(a.text).toContain(ALLERGEN_DISCLAIMER);
+  });
+});

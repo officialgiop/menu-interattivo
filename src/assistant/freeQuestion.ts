@@ -80,6 +80,8 @@ interface Parsed {
   filters: Filters;
   courses: Course[];
   fish: boolean;
+  /** "carne" detta esplicitamente (per la frase d'apertura del vino abbinato). */
+  meat: boolean;
   wine: boolean;
   wineType: WineType | null;
   tag: Tag | null;
@@ -101,7 +103,7 @@ function parse(q: string, allDishes: Dish[]): Parsed {
     return hit;
   };
   const p: Parsed = {
-    filters: { ...NO_FILTERS }, courses: [], fish: false, wine: false, wineType: null, tag: null, maxPrice: null,
+    filters: { ...NO_FILTERS }, courses: [], fish: false, meat: / carne /.test(rest), wine: false, wineType: null, tag: null, maxPrice: null,
     excluded: [], allergyTalk: ALLERGEN_WORD.test(q), unhandledAllergen: false, ingredients: [], generic: false,
   };
 
@@ -181,6 +183,24 @@ function matches(p: Parsed, d: Dish, course: Course | undefined): boolean {
   return p.ingredients.every(w => text.includes(` ${stem(w)}`));
 }
 
+/** Portate nominate insieme al vino: sono il contesto dell'abbinamento, non un filtro sui vini. */
+const contextCourses = (p: Parsed): Course[] => p.courses.filter(c => c !== 'vino' && c !== 'bibita');
+const isPairingQuestion = (p: Parsed) => p.wine && (contextCourses(p).length > 0 || p.fish);
+
+const WINE_NOUN: Record<WineType, string> = {
+  rosso: 'un rosso', bianco: 'un bianco', bollicine: 'delle bollicine', rosato: 'un rosato', dolce: 'un vino dolce',
+};
+const CONTEXT_LEAD: Partial<Record<Course, string>> = {
+  antipasto: 'Con gli antipasti', primo: 'Con i primi', secondo: 'Con i secondi', contorno: 'Con i contorni', dolce: 'Con il dolce',
+};
+
+function pairingLead(p: Parsed): string {
+  const context = p.fish ? 'Per il pesce' : p.meat ? 'Per la carne' : CONTEXT_LEAD[contextCourses(p)[0]] ?? 'Per accompagnare';
+  const wine = p.wineType ? WINE_NOUN[p.wineType] : 'un buon calice';
+  const price = p.maxPrice !== null ? ` sotto i ${formatPrice(p.maxPrice)}` : '';
+  return `${context}, ${wine}${price}:`;
+}
+
 const WINE_LEAD: Record<WineType, string> = {
   rosso: 'Per un rosso', bianco: 'Per un bianco', bollicine: 'Per le bollicine', rosato: 'Per un rosato', dolce: 'Per un vino dolce',
 };
@@ -230,6 +250,31 @@ export function answerQuestion(s: MenuState, question: string): Answer {
   if (p.unhandledAllergen || (p.allergyTalk && !p.excluded.length && !p.filters.glutenFree && !p.filters.lactoseFree)) {
     return { kind: 'answer', text: `${ALLERGY_TEXT} ${ALLERGEN_DISCLAIMER}.`, dishIds: [] };
   }
+  // Vino per una portata ("un rosso per la carne"): si propongono vini, prima quelli che il
+  // ristoratore ha abbinato ai piatti di quella portata.
+  if (isPairingQuestion(p)) {
+    const context = contextCourses(p);
+    const pairedWith = new Set(candidates
+      .filter(d => d.wine === null && d.pairing?.wineId)
+      .filter(d => {
+        const course = visible.get(d.categoryId)?.course;
+        if (p.fish) return (d.allergens ?? []).some(a => a === 'pesce' || a === 'molluschi' || a === 'crostacei');
+        return course !== undefined && context.includes(course);
+      })
+      .map(d => d.pairing!.wineId!));
+    const wineOnly: Parsed = { ...p, courses: [], fish: false };
+    let wines = candidates.filter(d => d.wine !== null && matches(wineOnly, d, visible.get(d.categoryId)?.course));
+    // Senza un colore chiesto, solo i vini che il ristoratore ha davvero abbinato (niente Barolo col pesce).
+    if (!p.wineType && wines.some(w => pairedWith.has(w.id))) wines = wines.filter(w => pairedWith.has(w.id));
+    const ids = [...wines]
+      .sort((a, b) => Number(pairedWith.has(b.id)) - Number(pairedWith.has(a.id))
+        || dishScore(b) - dishScore(a) || a.order - b.order || (a.id < b.id ? -1 : 1))
+      .slice(0, MAX_DISHES).map(d => d.id);
+    return ids.length > 0
+      ? { kind: 'answer', text: pairingLead(p), dishIds: ids }
+      : { kind: 'answer', text: NO_MATCH_TEXT, dishIds: [] };
+  }
+
   if (hasConstraints(p) || p.ingredients.length > 0) {
     const ids = rank(candidates.filter(d => matches(p, d, visible.get(d.categoryId)?.course)));
     return ids.length > 0
