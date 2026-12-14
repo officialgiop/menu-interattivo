@@ -141,7 +141,8 @@ function parse(q: string, allDishes: Dish[]): Parsed {
   if (take(/ contorn\w* /)) p.courses.push('contorno');
   if (take(/ (?:bere|bevand\w*) /)) p.courses.push('bibita', 'vino');
   if (take(/ bibit\w* /)) p.courses.push('bibita');
-  if (take(/ pesce /)) p.fish = true;
+  // Con discorso di allergia, "pesce" è l'allergene (resta per il controllo successivo), non la portata.
+  if (!p.allergyTalk && take(/ pesce /)) p.fish = true;
 
   if (take(/ legger\w* /)) p.tag = 'leggero';
   else if (take(/ piccant\w* /)) p.tag = 'piccante';

@@ -189,4 +189,19 @@ describe('answerQuestion', () => {
     expect(a.text).toContain('personale');
     expect(a.text.endsWith(`${ALLERGEN_DISCLAIMER}.`)).toBe(true);
   });
+
+  test('pesce come allergene: risposta prudente; nelle liste "senza" è esclusione', () => {
+    const a = answerQuestion(state, 'sono celiaco e allergico al pesce');
+    expect(a.dishIds).toEqual([]);
+    expect(a.text.endsWith(`${ALLERGEN_DISCLAIMER}.`)).toBe(true);
+    const b = answerQuestion(state, 'senza glutine e pesce');
+    expect(b.dishIds.length).toBeGreaterThan(0);
+    for (const id of b.dishIds) {
+      expect(byId(id).allergens).not.toBeNull();
+      expect(byId(id).allergens).not.toContain('glutine');
+      expect(byId(id).allergens).not.toContain('pesce');
+    }
+    expect(answerQuestion(state, 'avete qualcosa di pesce?').dishIds.length).toBeGreaterThan(0);
+    expect(answerQuestion(state, 'un secondo di pesce').dishIds).toContain('branzino');
+  });
 });
