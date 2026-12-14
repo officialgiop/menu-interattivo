@@ -20,6 +20,7 @@ const wine = (id: string, name: string, type: WineInfo['type'], glass: number | 
 const dishes: Dish[] = [
   dish('tagliolini', 'Tagliolini al tartufo nero', 'primo', 18, { allergens: ['glutine', 'uova'], longDescription: 'Pasta fresca con tartufo nero', pushed: true }),
   dish('risotto', 'Risotto ai funghi', 'primo', 14, { allergens: ['latte'] }),
+  dish('scoglio', 'Pasta allo scoglio', 'primo', 21, { allergens: ['glutine', 'uova'] }),
   dish('riso', 'Riso allo zafferano', 'primo', 12, { allergens: [] }),
   dish('insalata', 'Insalata di mare', 'antipasto', 13, { allergens: ['molluschi', 'crostacei'] }),
   dish('caprese', 'Caprese', 'antipasto', 9, { allergens: ['latte'] }),
@@ -135,5 +136,34 @@ describe('answerQuestion', () => {
   test('fuori tema: fallback', () => {
     expect(answerQuestion(state, 'ciao come va')).toEqual({ kind: 'fallback', text: FALLBACK_TEXT, dishIds: [] });
     expect(answerQuestion(state, '   ').kind).toBe('fallback');
+  });
+
+  test('preposizioni condivise nel nome non bastano per nominare un piatto', () => {
+    const a = answerQuestion(state, "c'è glutine nella pasta allo scoglio?");
+    expect(a.dishIds).toEqual(['scoglio']);
+    expect(a.text).toContain('Pasta allo scoglio contiene');
+  });
+
+  test('un dolce senza uova: esclusione, non ingrediente', () => {
+    const a = answerQuestion(state, 'un dolce senza uova');
+    expect(a.text).toBe('Senza uova ti consiglio questi:');
+    expect(a.dishIds.sort()).toEqual(['panna', 'sorbetto']);
+  });
+
+  test('senza frutta a guscio: esclude anche gli allergeni non dichiarati', () => {
+    const a = answerQuestion(state, 'cosa avete senza frutta a guscio');
+    expect(a.text).toBe('Senza frutta a guscio ti consiglio questi:');
+    expect(a.dishIds).not.toContain('ignoto');
+    for (const id of a.dishIds) expect(byId(id).allergens).not.toBeNull();
+  });
+
+  test('allergia dichiarata senza piatto: risposta prudente, nessun consiglio', () => {
+    for (const q of ['sono allergico alle noci', 'ho allergia al pesce', 'senza dubbio uova']) {
+      const a = answerQuestion(state, q);
+      expect(a.kind).toBe('answer');
+      expect(a.dishIds).toEqual([]);
+      expect(a.text).toContain('personale');
+      expect(a.text.endsWith(`${ALLERGEN_DISCLAIMER}.`)).toBe(true);
+    }
   });
 });

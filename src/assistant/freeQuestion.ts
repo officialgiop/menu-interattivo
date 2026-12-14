@@ -9,6 +9,7 @@ export interface Answer { kind: 'answer' | 'fallback'; text: string; dishIds: st
 export const FALLBACK_TEXT = 'Non sono sicuro di aver capito. Ti va di farti guidare in tre tocchi?';
 const NO_MATCH_TEXT = 'Al momento non ho nulla che corrisponda, ma chiedi pure allo staff.';
 const MAX_DISHES = 3;
+const ALLERGY_TEXT = 'Su allergie e intolleranze è meglio sentire il personale di sala.';
 
 /** Minuscolo, senza accenti, punteggiatura → spazio (i decimali "12,50" diventano "12_50"). */
 function normalize(text: string): string {
@@ -24,6 +25,7 @@ const STOPWORDS = new Set((
   'cosa avete vorrei vorremmo qualcosa consigli consigliami consiglio consigliate piatto piatti questo questa quello quella ' +
   'sono della delle dello degli nella nelle nello come ciao buongiorno buonasera grazie anche ancora fare vuoi volete ' +
   'potete potresti prendere prendo mangiare mangio avrei dammi quale quali quanto quanti dove perche molto poco tutto ' +
+  'alla allo agli alle dalla dallo dalle dagli dell dall nell nella nello negli nelle sull sulla sullo sugli sulle ' +
   'tutti senza euro euri dentro altro altra altri hanno siete sarebbe quando dire dici vedere'
 ).split(' '));
 
@@ -43,7 +45,7 @@ const ALLERGEN_KEYWORDS: [RegExp, AllergenId][] = [
   [/solfit/, 'solfiti'],
   [/lupin/, 'lupini'],
 ];
-const ALLERGEN_WORD = /allergen/;
+const ALLERGEN_WORD = /allergi|allergen/;
 
 const allergenLabel = (id: AllergenId) => ALLERGENS.find(a => a.id === id)?.label ?? id;
 const nameWords = (d: Dish) => normalize(d.name).split(' ')
@@ -82,6 +84,8 @@ interface Parsed {
   wineType: WineType | null;
   tag: Tag | null;
   maxPrice: number | null;
+  excluded: AllergenId[];
+  allergyTalk: boolean;
   ingredients: string[];
   generic: boolean;
 }
@@ -97,7 +101,7 @@ function parse(q: string, allDishes: Dish[]): Parsed {
   };
   const p: Parsed = {
     filters: { ...NO_FILTERS }, courses: [], fish: false, wine: false, wineType: null, tag: null, maxPrice: null,
-    ingredients: [], generic: false,
+    excluded: [], allergyTalk: ALLERGEN_WORD.test(q), ingredients: [], generic: false,
   };
 
   const price = rest.match(/(?:sotto|meno di|massimo|max|entro)(?: (?:i|il|le|un|a|al|l))* (\d+(?:_\d+)?)/);
@@ -106,8 +110,15 @@ function parse(q: string, allDishes: Dish[]): Parsed {
     rest = rest.replace(price[0], ' ');
   }
 
-  if (take(/senza glutine|celiac\w*/)) p.filters.glutenFree = true;
-  if (take(/senza lattosio|intollerant\w*/)) p.filters.lactoseFree = true;
+  // "senza <allergene>": esclusione (glutine e latte usano i filtri già esistenti).
+  for (const [re, id] of ALLERGEN_KEYWORDS) {
+    if (!take(new RegExp(`senza (?:${re.source})\\w*`))) continue;
+    if (id === 'glutine') p.filters.glutenFree = true;
+    else if (id === 'latte') p.filters.lactoseFree = true;
+    else p.excluded.push(id);
+  }
+  if (take(/celiac\w*/)) p.filters.glutenFree = true;
+  if (take(/intollerant\w*/)) p.filters.lactoseFree = true;
   if (take(/ vegetarian\w*/)) p.filters.vegetarian = true;
   if (take(/ vegan\w*/)) p.filters.vegan = true;
 
@@ -132,6 +143,11 @@ function parse(q: string, allDishes: Dish[]): Parsed {
 
   p.generic = take(/consigli\w*|cosa prendo|cosa mi |specialita|buono/);
 
+  // Allergeni nominati senza "senza": mai trattati come ingredienti desiderati.
+  for (const [re] of ALLERGEN_KEYWORDS) {
+    if (take(new RegExp(re.source))) p.allergyTalk = true;
+  }
+
   // Ingredienti: parole utili che compaiono davvero in nome o descrizioni del menu.
   const corpus = ` ${allDishes.map(d => normalize(`${d.name} ${d.shortDescription} ${d.longDescription}`)).join(' ')} `;
   p.ingredients = [...new Set(rest.split(' ').filter(w => w.length >= 4 && !STOPWORDS.has(w)))]
@@ -140,11 +156,12 @@ function parse(q: string, allDishes: Dish[]): Parsed {
 }
 
 const hasConstraints = (p: Parsed) =>
-  Object.values(p.filters).some(Boolean) || p.courses.length > 0 || p.fish || p.wine || p.tag !== null || p.maxPrice !== null;
+  Object.values(p.filters).some(Boolean) || p.courses.length > 0 || p.excluded.length > 0 || p.fish || p.wine || p.tag !== null || p.maxPrice !== null;
 
 function matches(p: Parsed, d: Dish, course: Course | undefined): boolean {
   if (!matchesFilters(d, p.filters)) return false;
   if (p.courses.length > 0 && (course === undefined || !p.courses.includes(course))) return false;
+  if (p.excluded.some(a => d.allergens === null || d.allergens.includes(a))) return false;
   if (p.fish && !(d.allergens ?? []).some(a => a === 'pesce' || a === 'molluschi' || a === 'crostacei')) return false;
   if (p.wine && d.wine === null) return false;
   if (p.wineType && d.wine?.type !== p.wineType) return false;
@@ -178,6 +195,7 @@ function lead(p: Parsed): string {
   if (p.filters.lactoseFree) return 'Senza lattosio ti consiglio questi:';
   if (p.filters.vegan) return TAG_LEAD.vegano;
   if (p.filters.vegetarian) return TAG_LEAD.vegetariano;
+  if (p.excluded.length > 0) return `Senza ${p.excluded.map(a => allergenLabel(a).toLowerCase()).join(' e senza ')} ti consiglio questi:`;
   if (p.tag) return TAG_LEAD[p.tag];
   if (p.wine) return 'Per un buon calice, guarda qui:';
   if (p.fish) return 'Se vuoi il pesce, ti consiglio:';
@@ -202,6 +220,9 @@ export function answerQuestion(s: MenuState, question: string): Answer {
 
   // 2-3. Vincoli e ingredienti.
   const p = parse(q, s.dishes);
+  if (p.allergyTalk && !p.excluded.length && !p.filters.glutenFree && !p.filters.lactoseFree) {
+    return { kind: 'answer', text: `${ALLERGY_TEXT} ${ALLERGEN_DISCLAIMER}.`, dishIds: [] };
+  }
   if (hasConstraints(p) || p.ingredients.length > 0) {
     const ids = rank(candidates.filter(d => matches(p, d, visible.get(d.categoryId)?.course)));
     return ids.length > 0
