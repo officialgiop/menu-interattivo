@@ -1,0 +1,139 @@
+import { describe, expect, test } from 'vitest';
+import { FALLBACK_TEXT, answerQuestion } from '../../src/assistant/freeQuestion';
+import { ALLERGEN_DISCLAIMER } from '../../src/domain/allergens';
+import { dishPrice } from '../../src/domain/format';
+import type { Category, Course, Dish, MenuState, WineInfo } from '../../src/domain/types';
+
+const courses: Course[] = ['antipasto', 'primo', 'secondo', 'dolce', 'vino'];
+const cats: Category[] = [
+  ...courses.map((c, i) => ({ id: `c-${c}`, name: c, course: c, order: i, hidden: false })),
+  { id: 'c-nascosta', name: 'nascosta', course: 'secondo' as Course, order: 9, hidden: true },
+];
+const dish = (id: string, name: string, course: string, price: number, over: Partial<Dish> = {}): Dish => ({
+  id, categoryId: `c-${course}`, name, shortDescription: '', longDescription: '', price,
+  media: [], allergens: [], tags: [], available: true, pushed: false, dailySpecial: false, order: 0,
+  pairing: null, wine: null, ...over,
+});
+const wine = (id: string, name: string, type: WineInfo['type'], glass: number | null, bottle: number | null): Dish =>
+  dish(id, name, 'vino', 0, { price: null, wine: { type, glassPrice: glass, bottlePrice: bottle, winery: '', region: '', vintage: null } });
+
+const dishes: Dish[] = [
+  dish('tagliolini', 'Tagliolini al tartufo nero', 'primo', 18, { allergens: ['glutine', 'uova'], longDescription: 'Pasta fresca con tartufo nero', pushed: true }),
+  dish('risotto', 'Risotto ai funghi', 'primo', 14, { allergens: ['latte'] }),
+  dish('riso', 'Riso allo zafferano', 'primo', 12, { allergens: [] }),
+  dish('insalata', 'Insalata di mare', 'antipasto', 13, { allergens: ['molluschi', 'crostacei'] }),
+  dish('caprese', 'Caprese', 'antipasto', 9, { allergens: ['latte'] }),
+  dish('branzino', 'Branzino al forno', 'secondo', 22, { allergens: ['pesce'] }),
+  dish('tagliata', 'Tagliata di manzo', 'secondo', 20, { allergens: [], tags: ['piccante'] }),
+  dish('fritto', 'Fritto misto', 'secondo', 19, { allergens: ['glutine', 'pesce'], dailySpecial: true }),
+  dish('panna', 'Panna cotta', 'dolce', 6, { allergens: ['latte'] }),
+  dish('sorbetto', 'Sorbetto al limone', 'dolce', 5, { allergens: [], tags: ['vegetariano'] }),
+  dish('tiramisu', 'Tiramisù', 'dolce', 6, { allergens: ['glutine', 'uova', 'latte'], available: false, longDescription: 'Con crema al tartufo' }),
+  dish('nascosto', 'Piatto nascosto', 'nascosta', 10, { allergens: [] }),
+  dish('ignoto', 'Crema segreta', 'primo', 11, { allergens: null }),
+  wine('chianti', 'Chianti', 'rosso', 7, 30),
+  wine('barolo', 'Barolo', 'rosso', null, 60),
+  wine('nero', "Nero d'Avola", 'rosso', null, 38),
+  wine('verm', 'Vermentino', 'bianco', 6, 25),
+];
+const state: MenuState = { schemaVersion: 1, identity: { name: 'T', logo: null, accent: '#fff' }, categories: cats, dishes, offers: [] };
+const byId = (id: string) => dishes.find(d => d.id === id)!;
+
+describe('answerQuestion', () => {
+  test('senza glutine: solo piatti senza glutine, al massimo 3', () => {
+    const a = answerQuestion(state, 'cosa avete senza glutine?');
+    expect(a.kind).toBe('answer');
+    expect(a.text).toBe('Senza glutine ti consiglio questi:');
+    expect(a.dishIds.length).toBeGreaterThan(0);
+    expect(a.dishIds.length).toBeLessThanOrEqual(3);
+    for (const id of a.dishIds) {
+      const d = byId(id);
+      expect(d.allergens).not.toBeNull();
+      expect(d.allergens).not.toContain('glutine');
+      expect(d.available).toBe(true);
+      expect(d.categoryId).not.toBe('c-nascosta');
+    }
+  });
+
+  test('un rosso sotto i 40 euro: solo vini rossi con prezzo <= 40', () => {
+    const a = answerQuestion(state, 'un rosso sotto i 40 euro');
+    expect(a.dishIds.sort()).toEqual(['chianti', 'nero']);
+    for (const id of a.dishIds) {
+      expect(byId(id).wine?.type).toBe('rosso');
+      expect(dishPrice(byId(id))!).toBeLessThanOrEqual(40);
+    }
+    expect(a.text).toContain('rosso');
+    expect(a.text.endsWith(':')).toBe(true);
+  });
+
+  test('solo prezzo: frase con importo formattato', () => {
+    const a = answerQuestion(state, 'qualcosa sotto i 5 euro');
+    expect(a.text).toBe('Sotto i 5 €:');
+    expect(a.dishIds).toEqual(['sorbetto']);
+    expect(answerQuestion(state, 'massimo 12,50').text).toBe('Sotto i 12,50 €:');
+  });
+
+  test('allergeni di un piatto: elenco e disclaimer', () => {
+    const a = answerQuestion(state, "c'è glutine nei tagliolini?");
+    expect(a.kind).toBe('answer');
+    expect(a.dishIds).toEqual(['tagliolini']);
+    expect(a.text).toContain('contiene');
+    expect(a.text).toContain('Glutine');
+    expect(a.text).toContain('Uova');
+    expect(a.text.endsWith(`${ALLERGEN_DISCLAIMER}.`)).toBe(true);
+  });
+
+  test('piatto senza allergeni dichiarati', () => {
+    const a = answerQuestion(state, 'il sorbetto ha lattosio?');
+    expect(a.text).toBe(`Sorbetto al limone non contiene allergeni dichiarati. ${ALLERGEN_DISCLAIMER}.`);
+  });
+
+  test('allergeni non dichiarati: nessuna deduzione', () => {
+    const a = answerQuestion(state, 'la crema segreta ha glutine?');
+    expect(a.dishIds).toEqual(['ignoto']);
+    expect(a.text).not.toContain('non contiene');
+    expect(a.text).toContain(ALLERGEN_DISCLAIMER);
+  });
+
+  test('piatto esaurito o nascosto: mai citato', () => {
+    const a = answerQuestion(state, 'il tiramisu ha uova?');
+    expect(a.dishIds).not.toContain('tiramisu');
+    for (const q of ['qualcosa di dolce', 'cosa avete senza glutine', 'consigliami qualcosa', 'qualcosa al tartufo', 'un secondo']) {
+      const ids = answerQuestion(state, q).dishIds;
+      expect(ids).not.toContain('tiramisu');
+      expect(ids).not.toContain('nascosto');
+    }
+  });
+
+  test('ingredienti: trova il tartufo nella descrizione', () => {
+    const a = answerQuestion(state, 'qualcosa al tartufo');
+    expect(a.dishIds).toEqual(['tagliolini']);
+  });
+
+  test('consiglio generico include il piatto del giorno', () => {
+    const a = answerQuestion(state, 'consigliami qualcosa');
+    expect(a.kind).toBe('answer');
+    expect(a.dishIds[0]).toBe('fritto');
+    expect(a.dishIds).toContain('tagliolini');
+  });
+
+  test('portata e tag si combinano', () => {
+    expect(answerQuestion(state, 'un secondo piccante').dishIds).toEqual(['tagliata']);
+    expect(answerQuestion(state, 'del pesce').dishIds.sort()).toEqual(['branzino', 'fritto', 'insalata']);
+  });
+
+  test('nessun risultato: messaggio gentile', () => {
+    const a = answerQuestion(state, 'avete qualcosa di vegano?');
+    expect(a).toEqual({ kind: 'answer', text: 'Al momento non ho nulla che corrisponda, ma chiedi pure allo staff.', dishIds: [] });
+  });
+
+  test('ingrediente presente solo in un piatto esaurito: nessun risultato', () => {
+    const a = answerQuestion(state, 'qualcosa con la crema');
+    expect(a.dishIds).not.toContain('tiramisu');
+  });
+
+  test('fuori tema: fallback', () => {
+    expect(answerQuestion(state, 'ciao come va')).toEqual({ kind: 'fallback', text: FALLBACK_TEXT, dishIds: [] });
+    expect(answerQuestion(state, '   ').kind).toBe('fallback');
+  });
+});
