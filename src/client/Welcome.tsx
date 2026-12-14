@@ -1,0 +1,106 @@
+import { formatPrice } from '../domain/format';
+import { activeOffers, dailySpecial, dishById, visibleCategories, visibleDishes } from '../domain/selectors';
+import type { Filters } from '../domain/types';
+import { useMenu } from '../store/useMenu';
+import { priceText } from './DishSlide';
+import { FilterChips } from './FilterChips';
+import { OrderButton } from './ImmersiveView';
+import { MediaView } from './MediaView';
+
+interface WelcomeProps {
+  filters: Filters;
+  onFiltersChange: (f: Filters) => void;
+  onEnterCategory: (categoryId: string) => void;
+  onOpenDish: (dishId: string) => void;
+  onOpenOffers: () => void;
+  onOpenOrder: () => void;
+}
+
+/** Benvenuto: identità, piatto del giorno, offerte attive, filtri e ingresso nelle categorie. */
+export function Welcome({ filters, onFiltersChange, onEnterCategory, onOpenDish, onOpenOffers, onOpenOrder }: WelcomeProps) {
+  const menu = useMenu();
+  const special = dailySpecial(menu);
+  const offers = activeOffers(menu);
+  const categories = visibleCategories(menu);
+
+  return (
+    <div className="welcome">
+      <section className={`hero${special ? '' : ' hero--plain'}`}>
+        {special
+          ? <MediaView media={special.media} title={special.name} />
+          : <div className="media"><div className="media-fallback" /></div>}
+        <div className="hero__shade" aria-hidden="true" />
+
+        <div className="hero__top">
+          <OrderButton onOpen={onOpenOrder} />
+        </div>
+        <div className="hero__brand">
+          <p className="eyebrow">Benvenuti</p>
+          <h1 className="hero__name">{menu.identity.name}</h1>
+        </div>
+
+        {special && (
+          <button type="button" className="hero__special" onClick={() => onOpenDish(special.id)}>
+            <span className="eyebrow eyebrow--accent">★ Piatto del giorno</span>
+            <span className="hero__dish">{special.name}</span>
+            <span className="hero__meta">
+              {priceText(special)}
+              {special.shortDescription && <> · {special.shortDescription}</>}
+            </span>
+            <span className="hero__cta">Scoprilo <span aria-hidden="true">→</span></span>
+          </button>
+        )}
+      </section>
+
+      <div className="welcome__body">
+        {categories[0] && (
+          <button type="button" className="btn btn--accent btn--block" onClick={() => onEnterCategory(categories[0].id)}>
+            Sfoglia il menu
+          </button>
+        )}
+
+        {offers.length > 0 && (
+          <section className="w-section" aria-labelledby="w-offers">
+            <h2 id="w-offers" className="section-label">Offerte</h2>
+            {offers.map(o => (
+              <button key={o.id} type="button" className="offer-card" onClick={onOpenOffers}>
+                <span className="offer-card__head">
+                  <span className="offer-card__title">{o.title}</span>
+                  <span className="offer-card__price">{formatPrice(o.price)}</span>
+                </span>
+                <span className="offer-card__desc">{o.description}</span>
+                <span className="offer-card__dishes">
+                  {o.dishIds.map(id => dishById(menu, id)?.name).filter(Boolean).join(' · ')}
+                </span>
+              </button>
+            ))}
+          </section>
+        )}
+
+        <section className="w-section" aria-labelledby="w-needs">
+          <h2 id="w-needs" className="section-label">Le tue esigenze</h2>
+          <FilterChips value={filters} onChange={onFiltersChange} />
+        </section>
+
+        <section className="w-section" aria-labelledby="w-menu">
+          <h2 id="w-menu" className="section-label">Il menu</h2>
+          <nav aria-label="Categorie">
+            <ul className="cat-list">
+              {categories.map(c => {
+                const n = visibleDishes(menu, c.id, filters).length;
+                return (
+                  <li key={c.id}>
+                    <button type="button" className="cat-list__item" onClick={() => onEnterCategory(c.id)}>
+                      <span className="cat-list__name">{c.name}</span>
+                      <span className="cat-list__count">{n === 0 ? 'nessun piatto' : n === 1 ? '1 piatto' : `${n} piatti`}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </section>
+      </div>
+    </div>
+  );
+}

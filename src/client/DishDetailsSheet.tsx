@@ -1,0 +1,72 @@
+import { ALLERGEN_DISCLAIMER, ALLERGENS } from '../domain/allergens';
+import { sideFor } from '../domain/selectors';
+import type { Dish } from '../domain/types';
+import { toggleFavorite, useOrder } from '../store/orderStore';
+import { useMenu } from '../store/useMenu';
+import { dishLabel, Icons, needLabels, priceText, WINE_TYPE_LABELS, wineMeta } from './DishSlide';
+import { MediaThumb } from './MediaView';
+import { Sheet } from './Sheet';
+
+interface DishDetailsSheetProps {
+  /** Piatto da mostrare; `null` chiude il pannello. */
+  dish: Dish | null;
+  onClose: () => void;
+  onOpenDish: (dishId: string) => void;
+}
+
+/** Dettagli: descrizione completa, tutti gli allergeni con nome, contorno abbinato. */
+export function DishDetailsSheet({ dish, onClose, onOpenDish }: DishDetailsSheetProps) {
+  return (
+    <Sheet open={dish !== null} onClose={onClose} title={dish?.name ?? ''} eyebrow={dish ? dishLabel(dish) ?? undefined : undefined}>
+      {dish && <DetailsBody dish={dish} onOpenDish={onOpenDish} />}
+    </Sheet>
+  );
+}
+
+function DetailsBody({ dish, onOpenDish }: { dish: Dish; onOpenDish: (id: string) => void }) {
+  const menu = useMenu();
+  const inOrder = useOrder().some(l => l.dishId === dish.id);
+  const side = sideFor(menu, dish);
+  const needs = needLabels(dish);
+  const allergens = dish.allergens === null ? null : ALLERGENS.filter(a => dish.allergens!.includes(a.id));
+
+  return (
+    <div className="details">
+      <p className="details__price">{priceText(dish)}</p>
+      {dish.wine && <p className="details__sub">{WINE_TYPE_LABELS[dish.wine.type]} · {wineMeta(dish.wine)}</p>}
+      <p className="details__long">{dish.longDescription || dish.shortDescription}</p>
+      {needs.length > 0 && <ul className="tags">{needs.map(n => <li key={n} className="tag">{n}</li>)}</ul>}
+
+      <h3 className="section-label">Allergeni</h3>
+      {allergens === null && <p className="details__muted">Allergeni non ancora dichiarati</p>}
+      {allergens?.length === 0 && <p className="details__muted">Nessun allergene dichiarato</p>}
+      {allergens && allergens.length > 0 && (
+        <ul className="allergen-list">
+          {allergens.map(a => (
+            <li key={a.id}><span className="allergen-list__icon" aria-hidden="true">{a.icon}</span>{a.label}</li>
+          ))}
+        </ul>
+      )}
+      <p className="disclaimer disclaimer--boxed">{ALLERGEN_DISCLAIMER}</p>
+
+      {side && (
+        <>
+          <h3 className="section-label">Contorno abbinato</h3>
+          <button type="button" className="row" onClick={() => onOpenDish(side.id)}>
+            <MediaThumb media={side.media} title={side.name} />
+            <span className="row__main">
+              <span className="row__name">{side.name}</span>
+              <span className="row__note">{side.shortDescription}</span>
+            </span>
+            <span className="row__price">{priceText(side)}</span>
+          </button>
+        </>
+      )}
+
+      <button type="button" className={`btn btn--block ${inOrder ? 'btn--ghost' : 'btn--accent'}`} onClick={() => toggleFavorite(dish.id)} aria-pressed={inOrder}>
+        <span className="btn__icon">{Icons.heart(inOrder)}</span>
+        {inOrder ? 'Nel tuo ordine' : 'Aggiungi al mio ordine'}
+      </button>
+    </div>
+  );
+}

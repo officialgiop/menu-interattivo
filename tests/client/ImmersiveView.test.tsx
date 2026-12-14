@@ -1,0 +1,194 @@
+import { beforeEach, describe, expect, test } from 'vitest';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { ClientApp } from '../../src/client/ClientApp';
+import { resetDemo, update } from '../../src/store/menuStore';
+import { getOrder } from '../../src/store/orderStore';
+import { ALLERGEN_DISCLAIMER } from '../../src/domain/allergens';
+import { emptyCategoryMessage, NO_FILTERS } from '../../src/domain/selectors';
+import { SEED } from '../../src/data/seed';
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  resetDemo();
+});
+
+function enterCategory(name: string) {
+  const nav = screen.getByRole('navigation', { name: 'Categorie' });
+  fireEvent.click(within(nav).getByRole('button', { name: new RegExp(`^${name}`) }));
+}
+
+describe('Benvenuto', () => {
+  test('mostra identità, piatto del giorno e offerte attive', () => {
+    render(<ClientApp />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Osteria del Borgo');
+    expect(screen.getByText('★ Piatto del giorno')).toBeInTheDocument();
+    expect(screen.getAllByText('Risotto ai gamberi rossi e limone').length).toBeGreaterThan(0);
+    expect(screen.getByText('Menu degustazione')).toBeInTheDocument();
+    expect(screen.getByText('Pranzo del Borgo')).toBeInTheDocument();
+  });
+
+  test('i filtri restano nella sessione', () => {
+    const { unmount } = render(<ClientApp />);
+    fireEvent.click(screen.getByRole('button', { name: 'Senza glutine' }));
+    unmount();
+    render(<ClientApp />);
+    expect(screen.getByRole('button', { name: 'Senza glutine' })).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+describe('Vista immersiva', () => {
+  test('una slide per piatto, prima i consigliati, contatore n/N', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    const slides = screen.getAllByTestId('dish-slide');
+    expect(slides).toHaveLength(5);
+    expect(slides[0]).toHaveTextContent('Battuta di Fassona al coltello');
+    expect(slides[0]).toHaveTextContent('Consigliato dallo chef');
+    expect(screen.getByText('1/5')).toBeInTheDocument();
+  });
+
+  test('piatto esaurito sparisce dalla vista immersiva quando lo stato cambia', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    expect(screen.getAllByText('Battuta di Fassona al coltello').length).toBeGreaterThan(0);
+    act(() => update(s => { s.dishes.find(d => d.id === 'd-battuta-fassona')!.available = false; }));
+    expect(screen.queryByText('Battuta di Fassona al coltello')).toBeNull();
+    expect(screen.getAllByTestId('dish-slide')).toHaveLength(4);
+  });
+
+  test('categoria svuotata dal filtro mostra il messaggio', () => {
+    act(() => update(s => {
+      for (const d of s.dishes) if (d.categoryId === 'cat-dolci') d.allergens = ['glutine', 'latte'];
+    }));
+    render(<ClientApp />);
+    fireEvent.click(screen.getByRole('button', { name: 'Senza glutine' }));
+    enterCategory('Dolci');
+    const dolci = SEED.categories.find(c => c.id === 'cat-dolci')!;
+    expect(screen.getByText(emptyCategoryMessage(dolci, { ...NO_FILTERS, glutenFree: true }))).toBeInTheDocument();
+    expect(screen.queryAllByTestId('dish-slide')).toHaveLength(0);
+  });
+
+  test('filtro attivo: barra visibile che si chiude con ✕', () => {
+    render(<ClientApp />);
+    fireEvent.click(screen.getByRole('button', { name: 'Senza glutine' }));
+    enterCategory('Antipasti');
+    expect(screen.getByText('Filtro: senza glutine')).toBeInTheDocument();
+    expect(screen.getAllByTestId('dish-slide')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Togli i filtri' }));
+    expect(screen.queryByText('Filtro: senza glutine')).toBeNull();
+    expect(screen.getAllByTestId('dish-slide')).toHaveLength(5);
+  });
+
+  test('swipe orizzontale oltre 60 px cambia categoria, uno verticale no', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    const view = screen.getByTestId('immersive');
+    // Troppo verticale: rapporto 80/70 < 1,5
+    fireEvent.touchStart(view, { touches: [{ clientX: 300, clientY: 400 }] });
+    fireEvent.touchEnd(view, { changedTouches: [{ clientX: 220, clientY: 330 }] });
+    expect(screen.getAllByTestId('dish-slide')[0]).toHaveTextContent('Battuta di Fassona');
+    // Troppo corto
+    fireEvent.touchStart(view, { touches: [{ clientX: 300, clientY: 400 }] });
+    fireEvent.touchEnd(view, { changedTouches: [{ clientX: 250, clientY: 400 }] });
+    expect(screen.getAllByTestId('dish-slide')[0]).toHaveTextContent('Battuta di Fassona');
+    // Verso sinistra → categoria successiva
+    fireEvent.touchStart(view, { touches: [{ clientX: 300, clientY: 400 }] });
+    fireEvent.touchEnd(view, { changedTouches: [{ clientX: 200, clientY: 420 }] });
+    expect(screen.getByRole('button', { name: /^Primi/, current: true })).toBeInTheDocument();
+    // Verso destra → torna indietro
+    fireEvent.touchStart(view, { touches: [{ clientX: 100, clientY: 400 }] });
+    fireEvent.touchEnd(view, { changedTouches: [{ clientX: 200, clientY: 400 }] });
+    expect(screen.getByRole('button', { name: /^Antipasti/, current: true })).toBeInTheDocument();
+  });
+
+  test('tastiera: → cambia categoria, ↓ passa al piatto successivo', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(screen.getByText('2/5')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(screen.getByRole('button', { name: /^Primi/, current: true })).toBeInTheDocument();
+    expect(screen.getByText('1/7')).toBeInTheDocument();
+  });
+
+  test('tocco sul nome di una categoria in alto la apre', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    fireEvent.click(screen.getByRole('button', { name: /^Dolci/ }));
+    expect(screen.getByRole('button', { name: /^Dolci/, current: true })).toBeInTheDocument();
+  });
+
+  test('♡ aggiunge a "Il mio ordine" e aggiorna il contatore', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Aggiungi a Il mio ordine' })[0]);
+    expect(getOrder()).toEqual([{ dishId: 'd-battuta-fassona', qty: 1 }]);
+    expect(screen.getAllByRole('button', { name: 'Togli da Il mio ordine' })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /^Il mio ordine/ })).toHaveTextContent('1');
+  });
+
+  test('🍷 solo se c\'è un vino abbinato disponibile; apre la scheda del vino', () => {
+    render(<ClientApp />);
+    enterCategory('Bibite');
+    expect(screen.queryAllByRole('button', { name: 'Vino abbinato' })).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: /^Antipasti/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Vino abbinato' })[0]);
+    const sheet = screen.getByRole('dialog');
+    expect(sheet).toHaveTextContent('Franciacorta Brut Cuvée Prestige');
+    expect(sheet).toHaveTextContent("Ca' del Bosco");
+    expect(sheet).toHaveTextContent('Calice 12 €');
+    expect(sheet).toHaveTextContent('Le bollicine fini del Franciacorta');
+  });
+
+  test('disclaimer allergeni presente sulla slide e nei dettagli', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    expect(within(screen.getAllByTestId('dish-slide')[0]).getByText(ALLERGEN_DISCLAIMER)).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Dettagli' })[0]);
+    const sheet = screen.getByRole('dialog');
+    expect(within(sheet).getByText(ALLERGEN_DISCLAIMER)).toBeInTheDocument();
+    expect(sheet).toHaveTextContent('Frutta a guscio');
+    expect(sheet).toHaveTextContent('Fassona piemontese battuta al coltello');
+  });
+
+  test('dettagli: contorno abbinato e "Nessun allergene dichiarato"', () => {
+    render(<ClientApp />);
+    enterCategory('Secondi');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Dettagli' })[0]); // Tagliata
+    expect(screen.getByRole('dialog')).toHaveTextContent('Patate al forno con rosmarino');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    return waitFor(() => expect(screen.queryByRole('dialog')).toBeNull()).then(() => {
+      fireEvent.click(screen.getByRole('button', { name: /^Antipasti/ }));
+      fireEvent.click(screen.getAllByRole('button', { name: 'Dettagli' })[3]); // Insalata di ceci, allergens []
+      expect(screen.getByRole('dialog')).toHaveTextContent('Nessun allergene dichiarato');
+    });
+  });
+});
+
+describe('Indice', () => {
+  test('righe della categoria corrente; tocco → chiude e salta al piatto', async () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    fireEvent.click(screen.getByRole('button', { name: 'Indice' }));
+    const sheet = screen.getByRole('dialog', { name: 'Indice' });
+    fireEvent.click(within(sheet).getByRole('button', { name: /Polpettine di vitello alla piastra/ }));
+    expect(screen.getByText('5/5')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  test('scheda di un\'altra categoria e scheda finale "Offerte" con piatti toccabili', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    fireEvent.click(screen.getByRole('button', { name: 'Indice' }));
+    const sheet = screen.getByRole('dialog', { name: 'Indice' });
+    const tabs = within(sheet).getAllByRole('tab');
+    expect(tabs[tabs.length - 1]).toHaveTextContent('Offerte');
+    fireEvent.click(tabs[tabs.length - 1]);
+    expect(sheet).toHaveTextContent('Menu degustazione');
+    expect(sheet).toHaveTextContent('55 €');
+    fireEvent.click(within(sheet).getAllByRole('button', { name: /Tiramisù della casa/ })[0]); // in entrambe le offerte
+    expect(screen.getByRole('button', { name: /^Dolci/, current: true })).toBeInTheDocument();
+    expect(screen.getByText('1/6')).toBeInTheDocument();
+  });
+});
