@@ -2,11 +2,13 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { dishById, NO_FILTERS, visibleCategories, visibleDishes, wineFor } from '../domain/selectors';
 import type { Filters } from '../domain/types';
 import { useMenu } from '../store/useMenu';
+import { AssistantSheet } from './AssistantSheet';
 import { DishDetailsSheet } from './DishDetailsSheet';
 import { ImmersiveView } from './ImmersiveView';
 import { IndexSheet, OFFERS_TAB } from './IndexSheet';
+import { NudgeToast, useNudges } from './NudgeToast';
+import { OrderSheet } from './OrderSheet';
 import { Welcome } from './Welcome';
-import { Sheet } from './Sheet';
 import { WineSheet } from './WineSheet';
 import './client.css';
 
@@ -19,7 +21,7 @@ export interface ClientState {
   filters: Filters;
 }
 
-/** Pannello aperto sopra la schermata. `order` e `assistant` sono collegati in Task 9. */
+/** Pannello aperto sopra la schermata. */
 export type OpenSheet =
   | { kind: 'index'; tab: string }
   | { kind: 'details'; dishId: string }
@@ -46,10 +48,7 @@ function saveFilters(f: Filters): void {
   try { sessionStorage.setItem(FILTERS_KEY, JSON.stringify(f)); } catch { /* resta in memoria */ }
 }
 
-/**
- * Barra "Chiedi al sommelier…" in basso. Per ora è un segnaposto: Task 9 collega `onOpen`
- * all'assistente e mette la nota dei suggerimenti in `children`, sopra la barra.
- */
+/** Barra "Chiedi al sommelier…" in basso; in `children` la nota dei suggerimenti, sopra la barra. */
 export function AssistantBar({ onOpen, children }: { onOpen: () => void; children?: ReactNode }) {
   return (
     <div className="assistant-dock">
@@ -101,10 +100,13 @@ export function ClientApp() {
   const openSheet: OpenSheet = stale ? null : sheet;
   useEffect(() => { if (stale) setSheet(null); }, [stale]);
 
+  // Suggerimenti spontanei: mai sopra un pannello aperto, mai durante uno scorrimento.
+  const nudges = useNudges(menu, state.filters, openSheet !== null);
+
   const rootStyle = { '--accent': menu.identity.accent } as CSSProperties;
 
   return (
-    <div className="client" style={rootStyle}>
+    <div className="client" style={rootStyle} onScrollCapture={nudges.markScroll}>
       {state.screen === 'welcome' || !categoryId ? (
         <Welcome
           filters={state.filters}
@@ -128,10 +130,15 @@ export function ClientApp() {
           onOpenDetails={id => setSheet({ kind: 'details', dishId: id })}
           onOpenWine={id => setSheet({ kind: 'wine', dishId: id })}
           onOpenOrder={() => setSheet({ kind: 'order' })}
+          onScrollActivity={nudges.markScroll}
         />
       )}
 
-      <AssistantBar onOpen={() => setSheet({ kind: 'assistant' })} />
+      <AssistantBar onOpen={() => setSheet({ kind: 'assistant' })}>
+        {nudges.nudge && (
+          <NudgeToast key={nudges.nudge.id} nudge={nudges.nudge} onOpen={openDish} onDismiss={nudges.dismiss} />
+        )}
+      </AssistantBar>
 
       <IndexSheet
         open={sheet?.kind === 'index'}
@@ -144,13 +151,8 @@ export function ClientApp() {
       <DishDetailsSheet dish={detailsDish} onClose={closeSheet} onOpenDish={openDish} />
       <WineSheet pairing={wineDish && wine ? { dish: wineDish, wine } : null} onClose={closeSheet} />
 
-      {/* Segnaposto: Task 9 li sostituisce con OrderSheet e AssistantSheet. */}
-      <Sheet open={sheet?.kind === 'order'} onClose={closeSheet} title="Il mio ordine">
-        <p className="details__muted">In arrivo.</p>
-      </Sheet>
-      <Sheet open={sheet?.kind === 'assistant'} onClose={closeSheet} title="Chiedi al sommelier">
-        <p className="details__muted">In arrivo.</p>
-      </Sheet>
+      <OrderSheet open={sheet?.kind === 'order'} onClose={closeSheet} onOpenDish={openDish} />
+      <AssistantSheet open={sheet?.kind === 'assistant'} onClose={closeSheet} onOpenDish={openDish} />
     </div>
   );
 }

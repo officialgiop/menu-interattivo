@@ -1,0 +1,404 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { buildPath, pathSignature, swapItem, type PathAnswers, type PathResult } from '../assistant/path';
+import { answerQuestion } from '../assistant/freeQuestion';
+import { ALLERGEN_DISCLAIMER, ALLERGENS } from '../domain/allergens';
+import { dishPrice, formatPrice } from '../domain/format';
+import { dishById } from '../domain/selectors';
+import type { AllergenId, Course, Dish, MenuState } from '../domain/types';
+import { setQty, useOrder } from '../store/orderStore';
+import { useMenu } from '../store/useMenu';
+import { Icons, WINE_TYPE_LABELS } from './DishSlide';
+import { MediaThumb } from './MediaView';
+import { Sheet } from './Sheet';
+
+const NO_PATH_TEXT = 'Non trovo piatti adatti alle tue scelte: chiedi pure allo staff.';
+const OVER_BUDGET_TEXT = 'Il percorso più vicino al tuo budget';
+
+const HUNGER: { value: PathAnswers['hunger']; label: string; note: string }[] = [
+  { value: 'spuntino', label: 'Spuntino', note: '1 portata' },
+  { value: 'normale', label: 'Normale', note: '2-3 portate' },
+  { value: 'tanta', label: 'Tanta', note: 'antipasto, primo, secondo e dolce' },
+];
+const FEATURED_ALLERGENS: AllergenId[] = ['glutine', 'latte', 'frutta_guscio', 'crostacei', 'pesce', 'uova'];
+const WINES: { value: PathAnswers['wine']; label: string }[] = [
+  { value: 'rosso', label: 'Rosso' }, { value: 'bianco', label: 'Bianco' }, { value: 'bollicine', label: 'Bollicine' },
+  { value: 'fai_tu', label: 'Fai tu' }, { value: 'niente', label: 'Niente vino' },
+];
+const BUDGETS: { value: PathAnswers['budget']; label: string }[] = [
+  { value: 30, label: '~30 €' }, { value: 50, label: '~50 €' }, { value: null, label: 'Senza limiti' },
+];
+const COURSE_LABELS: Record<Course, string> = {
+  antipasto: 'Antipasto', primo: 'Primo', secondo: 'Secondo', contorno: 'Contorno', dolce: 'Dolce', bibita: 'Da bere', vino: 'Vino',
+};
+const QUESTIONS = ['Che fame hai?', 'Allergie o esigenze?', 'Vino?', 'Budget a persona?'];
+
+const EMPTY_ANSWERS: PathAnswers = { hunger: 'normale', allergens: [], diet: null, wine: 'fai_tu', budget: null };
+
+type Outcome = { kind: 'path'; path: PathResult } | { kind: 'none' };
+
+/** Il percorso mostrato vale ancora? (piatti disponibili, allergeni ed esigenze rispettati, prezzi invariati) */
+function stillValid(s: MenuState, a: PathAnswers, p: PathResult): boolean {
+  const visible = new Set(s.categories.filter(c => !c.hidden).map(c => c.id));
+  const ok = (id: string) => {
+    const d = dishById(s, id);
+    return d && d.available && visible.has(d.categoryId) ? d : null;
+  };
+  let total = 0;
+  for (const item of p.items) {
+    const d = ok(item.dishId);
+    if (!d) return false;
+    if (a.allergens.length > 0 && (d.allergens === null || a.allergens.some(x => d.allergens!.includes(x)))) return false;
+    if (a.diet === 'vegano' && !d.tags.includes('vegano')) return false;
+    if (a.diet === 'vegetariano' && !d.tags.includes('vegetariano') && !d.tags.includes('vegano')) return false;
+    total += dishPrice(d) ?? 0;
+  }
+  if (p.wineId) {
+    const w = ok(p.wineId);
+    if (!w) return false;
+    total += dishPrice(w) ?? 0;
+  }
+  return Math.abs(total - p.total) < 0.005;
+}
+
+interface AssistantSheetProps {
+  open: boolean;
+  onClose: () => void;
+  onOpenDish: (dishId: string) => void;
+}
+
+/**
+ * "Chiedi al sommelier": percorso guidato in quattro tocchi e, sotto, la domanda libera.
+ * Lo stato resta mentre il pannello è chiuso: chi tocca un piatto e torna ritrova il suo percorso.
+ */
+export function AssistantSheet({ open, onClose, onOpenDish }: AssistantSheetProps) {
+  const menu = useMenu();
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState<PathAnswers>(EMPTY_ANSWERS);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [seen, setSeen] = useState<string[]>([]);
+  const [question, setQuestion] = useState('');
+  const [asked, setAsked] = useState<string | null>(null);
+
+  const show = (path: PathResult | null) => {
+    if (!path) { setOutcome({ kind: 'none' }); return; }
+    setOutcome({ kind: 'path', path });
+    const sig = pathSignature(path);
+    setSeen(list => (list.includes(sig) ? list : [...list, sig]));
+  };
+
+  // Il ristoratore cambia il menu mentre il percorso è aperto: se non vale più, si ricompone.
+  useEffect(() => {
+    if (outcome?.kind === 'path' && !stillValid(menu, answers, outcome.path)) show(buildPath(menu, answers));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [menu]);
+
+  // La risposta si ricalcola sullo stato attuale del menu: mai un piatto esaurito nel frattempo.
+  const answer = useMemo(() => (asked ? answerQuestion(menu, asked) : null), [menu, asked]);
+
+  const pathTop = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focusNext = useRef(false);
+  useEffect(() => {
+    if (!focusNext.current) return;
+    focusNext.current = false;
+    heading.current?.focus({ preventScroll: true });
+  });
+
+  const goTo = (n: number) => { focusNext.current = true; setStep(n); };
+  const restart = () => {
+    setAnswers(EMPTY_ANSWERS);
+    setOutcome(null);
+    goTo(0);
+    const body = pathTop.current?.closest('.sheet__body');
+    if (body && typeof body.scrollTo === 'function') body.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const finish = (a: PathAnswers) => {
+    setAnswers(a);
+    focusNext.current = true;
+    show(buildPath(menu, a, seen));
+  };
+
+  // Dopo una domanda: la risposta sale in vista e prende il fuoco (su telefono si chiude la tastiera).
+  const askForm = useRef<HTMLFormElement>(null);
+  const answerBox = useRef<HTMLDivElement>(null);
+  const [askCount, setAskCount] = useState(0);
+  useEffect(() => {
+    if (askCount === 0) return;
+    answerBox.current?.focus({ preventScroll: true });
+    const form = askForm.current;
+    const body = form?.closest('.sheet__body');
+    if (!form || !body || typeof body.scrollTo !== 'function') return;
+    const top = form.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 8;
+    body.scrollTo({ top, behavior: 'smooth' });
+  }, [askCount]);
+
+  const ask = (e: FormEvent) => {
+    e.preventDefault();
+    const q = question.trim();
+    if (!q) return;
+    setAsked(q);
+    setAskCount(n => n + 1);
+  };
+
+  return (
+    <Sheet open={open} onClose={onClose} title="Chiedi al sommelier">
+      <div className="assistant">
+        <div ref={pathTop} className="assistant__path">
+          {outcome === null && (
+            <Questions
+              step={step}
+              answers={answers}
+              headingRef={heading}
+              onChange={setAnswers}
+              onAnswer={a => (step + 1 < QUESTIONS.length ? (setAnswers(a), goTo(step + 1)) : finish(a))}
+              onBack={() => goTo(Math.max(0, step - 1))}
+            />
+          )}
+          {outcome?.kind === 'none' && (
+            <div className="assistant__none">
+              <h3 className="assistant__say" ref={heading} tabIndex={-1}>{NO_PATH_TEXT}</h3>
+              <button type="button" className="btn btn--ghost btn--block" onClick={restart}>Ricomincia</button>
+            </div>
+          )}
+          {outcome?.kind === 'path' && (
+            <PathView
+              menu={menu}
+              answers={answers}
+              path={outcome.path}
+              headingRef={heading}
+              onSwap={course => show(swapItem(menu, answers, outcome.path, course))}
+              onOpenDish={onOpenDish}
+              onRestart={restart}
+            />
+          )}
+        </div>
+
+        <form ref={askForm} className="ask" onSubmit={ask}>
+          <input
+            className="ask__input"
+            type="text"
+            value={question}
+            onChange={e => setQuestion(e.target.value)}
+            placeholder="Oppure chiedimi quello che vuoi…"
+            aria-label="Oppure chiedimi quello che vuoi…"
+            enterKeyHint="send"
+            autoComplete="off"
+          />
+          <button type="submit" className="ask__send" aria-label="Chiedi">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" /></svg>
+          </button>
+        </form>
+
+        {answer && (
+          <div ref={answerBox} className="answer" aria-live="polite" tabIndex={-1}>
+            <p className="answer__q">«{asked}»</p>
+            <p className="assistant__say" data-testid="answer-text">{answer.text}</p>
+            {answer.kind === 'fallback' && (
+              <button type="button" className="btn btn--accent" onClick={restart}>Guidami</button>
+            )}
+            {answer.dishIds.length > 0 && (
+              <ul className="rows rows--compact">
+                {answer.dishIds.map(id => dishById(menu, id)).filter((d): d is Dish => !!d && d.available).map(d => (
+                  <li key={d.id}>
+                    <button type="button" className="row" data-testid="answer-card" data-dish-id={d.id} onClick={() => onOpenDish(d.id)}>
+                      <MediaThumb media={d.media} title={d.name} />
+                      <span className="row__main">
+                        <span className="row__name">{d.name}</span>
+                        {d.shortDescription && <span className="row__note">{d.shortDescription}</span>}
+                      </span>
+                      <span className="row__price">
+                        {priceOf(d)}
+                        {d.wine?.glassPrice != null && <span>al calice</span>}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
+    </Sheet>
+  );
+}
+
+const priceOf = (d: Dish) => {
+  const p = dishPrice(d);
+  return p === null ? '' : formatPrice(p);
+};
+
+// ───────── Le quattro domande ─────────
+
+function Questions({ step, answers, headingRef, onChange, onAnswer, onBack }: {
+  step: number;
+  answers: PathAnswers;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  /** Scelta che resta sulla domanda (allergeni ed esigenze, multi-scelta). */
+  onChange: (a: PathAnswers) => void;
+  /** Risposta che passa alla domanda successiva (o al percorso, dopo l'ultima). */
+  onAnswer: (a: PathAnswers) => void;
+  onBack: () => void;
+}) {
+  const [allAllergens, setAllAllergens] = useState(() => answers.allergens.some(a => !FEATURED_ALLERGENS.includes(a)));
+  const next = (patch: Partial<PathAnswers>) => onAnswer({ ...answers, ...patch });
+  const shownAllergens = allAllergens ? ALLERGENS : ALLERGENS.filter(a => FEATURED_ALLERGENS.includes(a.id))
+    .sort((x, y) => FEATURED_ALLERGENS.indexOf(x.id) - FEATURED_ALLERGENS.indexOf(y.id));
+  const toggleAllergen = (id: AllergenId) => onChange({
+    ...answers,
+    allergens: answers.allergens.includes(id) ? answers.allergens.filter(a => a !== id) : [...answers.allergens, id],
+  });
+  const toggleDiet = (diet: 'vegetariano' | 'vegano') => onChange({ ...answers, diet: answers.diet === diet ? null : diet });
+  const hasNeeds = answers.allergens.length > 0 || answers.diet !== null;
+
+  return (
+    <div className="question">
+      <div className="question__top">
+        <span className="eyebrow">Domanda {step + 1} di {QUESTIONS.length}</span>
+        {step > 0 && <button type="button" className="link-btn" onClick={onBack}>← Indietro</button>}
+      </div>
+      <h3 className="question__title" ref={headingRef} tabIndex={-1}>{QUESTIONS[step]}</h3>
+
+      {step === 0 && (
+        <div className="choices">
+          {HUNGER.map(h => (
+            <button key={h.value} type="button" className="choice" onClick={() => next({ hunger: h.value })}>
+              <span className="choice__label">{h.label}</span>
+              <span className="choice__note">{h.note}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {step === 1 && (
+        <>
+          <div className="chips">
+            {shownAllergens.map(a => (
+              <button key={a.id} type="button" className="chip" aria-pressed={answers.allergens.includes(a.id)} onClick={() => toggleAllergen(a.id)}>
+                {a.label}
+              </button>
+            ))}
+            {!allAllergens && (
+              <button type="button" className="chip chip--more" onClick={() => setAllAllergens(true)}>Altri…</button>
+            )}
+          </div>
+          <div className="chips question__diet">
+            <button type="button" className="chip" aria-pressed={answers.diet === 'vegetariano'} onClick={() => toggleDiet('vegetariano')}>Vegetariano</button>
+            <button type="button" className="chip" aria-pressed={answers.diet === 'vegano'} onClick={() => toggleDiet('vegano')}>Vegano</button>
+            <button type="button" className="chip" onClick={() => next({ allergens: [], diet: null })}>Nessuna</button>
+          </div>
+          <p className="disclaimer">{ALLERGEN_DISCLAIMER}</p>
+          {/* Sempre al suo posto (nascosto finché non serve): il pannello non sobbalza alla prima scelta. */}
+          <button
+            type="button"
+            className="btn btn--accent btn--block question__go"
+            style={hasNeeds ? undefined : { visibility: 'hidden' }}
+            onClick={() => next({})}
+          >
+            Continua
+          </button>
+        </>
+      )}
+
+      {step === 2 && (
+        <div className="chips chips--large">
+          {WINES.map(w => (
+            <button key={w.value} type="button" className="chip" onClick={() => next({ wine: w.value })}>{w.label}</button>
+          ))}
+        </div>
+      )}
+
+      {step === 3 && (
+        <div className="chips chips--large">
+          {BUDGETS.map(b => (
+            <button key={b.label} type="button" className="chip" onClick={() => next({ budget: b.value })}>{b.label}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ───────── Il percorso ─────────
+
+function PathView({ menu, answers, path, headingRef, onSwap, onOpenDish, onRestart }: {
+  menu: MenuState;
+  answers: PathAnswers;
+  path: PathResult;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  onSwap: (course: Course) => void;
+  onOpenDish: (dishId: string) => void;
+  onRestart: () => void;
+}) {
+  const order = useOrder();
+  const wine = path.wineId ? dishById(menu, path.wineId) ?? null : null;
+  const ids = [...path.items.map(i => i.dishId), ...(wine ? [wine.id] : [])];
+  const allIn = ids.every(id => order.some(l => l.dishId === id));
+  const signature = pathSignature(path);
+  const canSwap = (course: Course) => pathSignature(swapItem(menu, answers, path, course)) !== signature;
+  const addAll = () => { for (const id of ids) if (!order.some(l => l.dishId === id)) setQty(id, 1); };
+
+  return (
+    <div className="path">
+      <h3 className="question__title" ref={headingRef} tabIndex={-1}>Ecco il tuo percorso</h3>
+      {path.overBudget && <p className="path__notice">{OVER_BUDGET_TEXT}</p>}
+
+      <ul className="rows">
+        {path.items.map(item => {
+          const d = dishById(menu, item.dishId);
+          if (!d) return null;
+          return (
+            <li key={item.course} className="path-row" data-testid="path-row" data-dish-id={d.id}>
+              <button type="button" className="row" onClick={() => onOpenDish(d.id)}>
+                <MediaThumb media={d.media} title={d.name} />
+                <span className="row__main">
+                  <span className="eyebrow">{COURSE_LABELS[item.course]}</span>
+                  <span className="row__name">{d.name}</span>
+                  <span className="row__note">{item.reason}</span>
+                </span>
+              </button>
+              <span className="path-row__side">
+                <span className="path-row__price">{priceOf(d)}</span>
+                {canSwap(item.course) && (
+                  <button type="button" className="path-row__swap" aria-label={`Cambia ${COURSE_LABELS[item.course].toLowerCase()}`} onClick={() => onSwap(item.course)}>
+                    Cambia
+                  </button>
+                )}
+              </span>
+            </li>
+          );
+        })}
+        {wine && (
+          <li className="path-row" data-testid="path-wine" data-dish-id={wine.id}>
+            <button type="button" className="row" onClick={() => onOpenDish(wine.id)}>
+              <MediaThumb media={wine.media} title={wine.name} />
+              <span className="row__main">
+                <span className="eyebrow">Calice abbinato</span>
+                <span className="row__name">{wine.name}</span>
+                {wine.wine && <span className="row__note">{WINE_TYPE_LABELS[wine.wine.type]} · {wine.wine.winery}</span>}
+              </span>
+            </button>
+            <span className="path-row__side">
+              <span className="path-row__price">{priceOf(wine)}</span>
+              {wine.wine?.glassPrice != null && <span className="path-row__unit">al calice</span>}
+            </span>
+          </li>
+        )}
+      </ul>
+
+      <div className="order__total">
+        <span>Totale indicativo</span>
+        <span>{formatPrice(path.total)}</span>
+      </div>
+      <p className="path__fine">A persona{wine ? ', vino al calice' : ''}.</p>
+      {answers.allergens.length > 0 && <p className="disclaimer">{ALLERGEN_DISCLAIMER}</p>}
+
+      <div className="path__actions">
+        <button type="button" className={`btn btn--block ${allIn ? 'btn--ghost' : 'btn--accent'}`} onClick={addAll} disabled={allIn}>
+          <span className="btn__icon">{Icons.heart(allIn)}</span>
+          {allIn ? 'Tutto nel tuo ordine' : 'Aggiungi tutto'}
+        </button>
+        <button type="button" className="btn btn--ghost btn--block" onClick={onRestart}>Ricomincia</button>
+      </div>
+    </div>
+  );
+}

@@ -37,9 +37,9 @@ interface ImmersiveViewProps {
   onOpenIndex: () => void;
   onOpenDetails: (dishId: string) => void;
   onOpenWine: (dishId: string) => void;
-  /** Punto d'aggancio per "Il mio ordine" (Task 9). */
+  /** Apre "Il mio ordine". */
   onOpenOrder: () => void;
-  /** Ogni scorrimento o swipe: serve ai suggerimenti per non disturbare (Task 9). */
+  /** Ogni scorrimento o swipe: i suggerimenti spontanei aspettano una pausa. */
   onScrollActivity?: () => void;
 }
 

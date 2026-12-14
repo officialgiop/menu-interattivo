@@ -1,0 +1,95 @@
+import { dishPrice, formatPrice } from '../domain/format';
+import type { Course } from '../domain/types';
+import { clearOrder, orderView, setQty, useOrder, type OrderView } from '../store/orderStore';
+import { useMenu } from '../store/useMenu';
+import { MediaThumb } from './MediaView';
+import { Sheet } from './Sheet';
+
+const COURSE_GROUP_LABELS: Record<Course, string> = {
+  antipasto: 'Antipasti', primo: 'Primi', secondo: 'Secondi', contorno: 'Contorni',
+  dolce: 'Dolci', bibita: 'Bibite', vino: 'Vini',
+};
+
+interface OrderSheetProps {
+  open: boolean;
+  onClose: () => void;
+  onOpenDish: (dishId: string) => void;
+}
+
+/** "Il mio ordine": lista per portata da mostrare al cameriere. Nessun invio, nessun pagamento. */
+export function OrderSheet({ open, onClose, onOpenDish }: OrderSheetProps) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Il mio ordine">
+      <OrderBody onOpenDish={onOpenDish} />
+    </Sheet>
+  );
+}
+
+function OrderBody({ onOpenDish }: { onOpenDish: (dishId: string) => void }) {
+  const menu = useMenu();
+  const view = orderView(menu, useOrder());
+
+  if (view.groups.length === 0) {
+    return (
+      <div className="order order--empty">
+        <p className="order__empty">La tua lista è vuota</p>
+        <p className="details__muted">Tocca ♡ su un piatto per ritrovarlo qui.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="order">
+      {view.groups.map(g => (
+        <section key={g.course} className="order__group">
+          <h3 className="section-label">{COURSE_GROUP_LABELS[g.course]}</h3>
+          <ul className="rows">
+            {g.lines.map(l => <OrderLineRow key={l.dishId} line={l} onOpenDish={onOpenDish} />)}
+          </ul>
+        </section>
+      ))}
+
+      <div className="order__total">
+        <span>Totale indicativo</span>
+        <span data-testid="order-total">{formatPrice(view.total)}</span>
+      </div>
+      <p className="order__waiter">Mostra questa lista al cameriere</p>
+      <button type="button" className="btn btn--ghost btn--block" onClick={clearOrder}>Svuota</button>
+    </div>
+  );
+}
+
+type Line = OrderView['groups'][number]['lines'][number];
+
+function OrderLineRow({ line, onOpenDish }: { line: Line; onOpenDish: (dishId: string) => void }) {
+  const { dish, dishId, qty, unavailable } = line;
+  const name = dish?.name ?? 'Piatto non più in carta';
+  const unit = dish ? dishPrice(dish) : null;
+
+  return (
+    <li className={`order-line${unavailable ? ' is-unavailable' : ''}`} data-testid="order-line">
+      {dish ? <MediaThumb media={dish.media} title={dish.name} /> : <span className="thumb" aria-hidden="true" />}
+      <span className="row__main">
+        {unavailable
+          ? <span className="row__name">{name}</span>
+          : <button type="button" className="order-line__name row__name" onClick={() => onOpenDish(dishId)}>{name}</button>}
+        <span className="row__note">
+          {unavailable
+            ? 'Non più disponibile'
+            : unit !== null && `${formatPrice(unit * qty)}${dish?.wine ? ' · al calice' : ''}`}
+        </span>
+      </span>
+      {unavailable ? (
+        <button type="button" className="order-line__remove" aria-label={`Togli ${name}`} onClick={() => setQty(dishId, 0)}>
+          Togli
+        </button>
+      ) : (
+        <span className="stepper">
+          <button type="button" className="stepper__btn" aria-label={`Togli una porzione di ${name}`} onClick={() => setQty(dishId, qty - 1)}>−</button>
+          <span className="stepper__qty" aria-live="polite">{qty}</span>
+          <button type="button" className="stepper__btn" aria-label={`Aggiungi una porzione di ${name}`} onClick={() => setQty(dishId, qty + 1)}>+</button>
+        </span>
+      )}
+    </li>
+  );
+}
