@@ -86,6 +86,7 @@ interface Parsed {
   maxPrice: number | null;
   excluded: AllergenId[];
   allergyTalk: boolean;
+  unhandledAllergen: boolean;
   ingredients: string[];
   generic: boolean;
 }
@@ -101,7 +102,7 @@ function parse(q: string, allDishes: Dish[]): Parsed {
   };
   const p: Parsed = {
     filters: { ...NO_FILTERS }, courses: [], fish: false, wine: false, wineType: null, tag: null, maxPrice: null,
-    excluded: [], allergyTalk: ALLERGEN_WORD.test(q), ingredients: [], generic: false,
+    excluded: [], allergyTalk: ALLERGEN_WORD.test(q), unhandledAllergen: false, ingredients: [], generic: false,
   };
 
   const price = rest.match(/(?:sotto|meno di|massimo|max|entro)(?: (?:i|il|le|un|a|al|l))* (\d+(?:_\d+)?)/);
@@ -111,11 +112,16 @@ function parse(q: string, allDishes: Dish[]): Parsed {
   }
 
   // "senza <allergene>": esclusione (glutine e latte usano i filtri già esistenti).
-  for (const [re, id] of ALLERGEN_KEYWORDS) {
-    if (!take(new RegExp(`senza (?:${re.source})\\w*`))) continue;
-    if (id === 'glutine') p.filters.glutenFree = true;
-    else if (id === 'latte') p.filters.lactoseFree = true;
-    else p.excluded.push(id);
+  const item = `(?:${ALLERGEN_KEYWORDS.map(([re]) => re.source).join('|')})\\w*`;
+  const list = rest.match(new RegExp(`senza ${item}(?: (?:e |ed |o )?${item})*`, 'g')) ?? [];
+  for (const chunk of list) {
+    for (const [re, id] of ALLERGEN_KEYWORDS) {
+      if (!re.test(chunk.slice(6))) continue;
+      if (id === 'glutine') p.filters.glutenFree = true;
+      else if (id === 'latte') p.filters.lactoseFree = true;
+      else if (!p.excluded.includes(id)) p.excluded.push(id);
+    }
+    rest = rest.replace(chunk, ' ');
   }
   if (take(/celiac\w*/)) p.filters.glutenFree = true;
   if (take(/intollerant\w*/)) p.filters.lactoseFree = true;
@@ -145,7 +151,7 @@ function parse(q: string, allDishes: Dish[]): Parsed {
 
   // Allergeni nominati senza "senza": mai trattati come ingredienti desiderati.
   for (const [re] of ALLERGEN_KEYWORDS) {
-    if (take(new RegExp(re.source))) p.allergyTalk = true;
+    if (take(new RegExp(re.source))) p.unhandledAllergen = true;
   }
 
   // Ingredienti: parole utili che compaiono davvero in nome o descrizioni del menu.
@@ -220,7 +226,7 @@ export function answerQuestion(s: MenuState, question: string): Answer {
 
   // 2-3. Vincoli e ingredienti.
   const p = parse(q, s.dishes);
-  if (p.allergyTalk && !p.excluded.length && !p.filters.glutenFree && !p.filters.lactoseFree) {
+  if (p.unhandledAllergen || (p.allergyTalk && !p.excluded.length && !p.filters.glutenFree && !p.filters.lactoseFree)) {
     return { kind: 'answer', text: `${ALLERGY_TEXT} ${ALLERGEN_DISCLAIMER}.`, dishIds: [] };
   }
   if (hasConstraints(p) || p.ingredients.length > 0) {

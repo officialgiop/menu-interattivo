@@ -166,4 +166,27 @@ describe('answerQuestion', () => {
       expect(a.text.endsWith(`${ALLERGEN_DISCLAIMER}.`)).toBe(true);
     }
   });
+
+  test('senza A e B: esclude tutti gli allergeni elencati', () => {
+    const a = answerQuestion(state, 'senza latte e uova');
+    expect(a.dishIds.length).toBeGreaterThan(0);
+    for (const id of a.dishIds) {
+      expect(byId(id).allergens).not.toBeNull();
+      expect(byId(id).allergens).not.toContain('latte');
+      expect(byId(id).allergens).not.toContain('uova');
+    }
+    const b = answerQuestion(state, 'senza glutine e uova');
+    expect(b.dishIds.length).toBeGreaterThan(0);
+    for (const id of b.dishIds) {
+      expect(byId(id).allergens).not.toContain('glutine');
+      expect(byId(id).allergens).not.toContain('uova');
+    }
+  });
+
+  test('allergene non gestito insieme ad altri vincoli: risposta prudente', () => {
+    const a = answerQuestion(state, 'sono celiaco e allergico alle noci');
+    expect(a.dishIds).toEqual([]);
+    expect(a.text).toContain('personale');
+    expect(a.text.endsWith(`${ALLERGEN_DISCLAIMER}.`)).toBe(true);
+  });
 });
