@@ -1,0 +1,20 @@
+export type AllergenId = 'glutine'|'crostacei'|'uova'|'pesce'|'arachidi'|'soia'|'latte'
+  |'frutta_guscio'|'sedano'|'senape'|'sesamo'|'solfiti'|'lupini'|'molluschi';
+export type Tag = 'vegetariano'|'vegano'|'leggero'|'piccante'|'bambini';
+export type Course = 'antipasto'|'primo'|'secondo'|'contorno'|'dolce'|'bibita'|'vino';
+export type WineType = 'rosso'|'bianco'|'bollicine'|'rosato'|'dolce';
+export interface MediaRef { kind: 'image'|'video'; src: string }   // src: URL http(s) oppure "idb:<id>"
+export interface Category { id: string; name: string; course: Course; order: number; hidden: boolean }
+export interface WineInfo { type: WineType; glassPrice: number|null; bottlePrice: number|null; winery: string; region: string; vintage: number|null }
+export interface Pairing { wineId: string|null; sideId: string|null; reason: string }
+export interface Dish {
+  id: string; categoryId: string; name: string; shortDescription: string; longDescription: string;
+  price: number|null;            // null solo per i vini (usano WineInfo)
+  media: MediaRef[]; allergens: AllergenId[]|null; tags: Tag[];
+  available: boolean; pushed: boolean; dailySpecial: boolean; order: number;
+  pairing: Pairing|null; wine: WineInfo|null;
+}
+export interface Offer { id: string; title: string; description: string; price: number; dishIds: string[]; active: boolean }
+export interface Identity { name: string; logo: MediaRef|null; accent: string }
+export interface MenuState { schemaVersion: 1; identity: Identity; categories: Category[]; dishes: Dish[]; offers: Offer[] }
+export interface Filters { glutenFree: boolean; lactoseFree: boolean; vegetarian: boolean; vegan: boolean }
