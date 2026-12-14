@@ -94,6 +94,11 @@ export function pathSignature(p: PathResult): string {
 export function buildPath(s: MenuState, a: PathAnswers, avoid: string[] = []): PathResult | null {
   const slots = buildSlots(s, a);
   if (slots.length === 0) return null;
+  // Se ogni combinazione valida è già stata mostrata, si ricomincia ignorando `avoid`.
+  return search(s, a, slots, avoid) ?? search(s, a, slots, []);
+}
+
+function search(s: MenuState, a: PathAnswers, slots: Dish[][], avoid: string[]): PathResult | null {
 
   interface Combo { dishes: Dish[]; result: PathResult; score: number; ids: string }
   let best: Combo | null = null;

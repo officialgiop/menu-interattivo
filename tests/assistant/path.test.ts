@@ -96,6 +96,13 @@ describe('buildPath', () => {
     const second = buildPath(st(d), ans(), [pathSignature(first)])!;
     expect(pathSignature(second)).not.toBe(pathSignature(first));
   });
+  test('se avoid copre tutte le combinazioni, lo ignora e restituisce il migliore', () => {
+    const s = st(base());
+    const first = buildPath(s, ans())!;
+    const again = buildPath(s, ans(), [pathSignature(first)]);
+    expect(again).not.toBeNull();
+    expect(pathSignature(again!)).toBe(pathSignature(first));
+  });
 });
 
 describe('swapItem', () => {
