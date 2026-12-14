@@ -1,0 +1,65 @@
+import { activeOffers, dailySpecial, dishById, matchesFilters, sideFor, visibleCategories, wineFor } from '../domain/selectors';
+import type { Dish, Filters, MenuState } from '../domain/types';
+import { dishScore } from './path';
+
+export type NudgeEvent = { type: 'open' } | { type: 'favorite'; dishId: string } | { type: 'orderChanged' };
+export interface NudgeContext {
+  now: number; lastScrollAt: number; shownCount: number; lastShownAt: number | null;
+  suggestedIds: string[]; orderDishIds: string[]; filters: Filters;
+}
+export interface Nudge { id: string; text: string; dishId: string }
+export type NudgeDecision = { action: 'show'; nudge: Nudge } | { action: 'defer' } | { action: 'none' };
+
+export const NUDGE_LIMITS = { maxPerSession: 3, minGapMs: 60_000, scrollQuietMs: 3_000, visibleMs: 6_000 };
+
+const NONE: NudgeDecision = { action: 'none' };
+
+function courseOf(s: MenuState, d: Dish) {
+  return s.categories.find(c => c.id === d.categoryId)?.course;
+}
+
+function candidate(s: MenuState, e: NudgeEvent, ctx: NudgeContext): Nudge | null {
+  const ok = (d: Dish | null | undefined): d is Dish =>
+    !!d && d.available && !ctx.suggestedIds.includes(d.id) && matchesFilters(d, ctx.filters);
+  const inOrder = (d: Dish) => ctx.orderDishIds.includes(d.id);
+  const make = (d: Dish, text: string): Nudge => ({ id: `${e.type}:${d.id}`, text, dishId: d.id });
+
+  if (e.type === 'open') {
+    const special = dailySpecial(s);
+    if (ok(special)) return make(special, `Stasera lo chef consiglia: ${special.name}`);
+    for (const offer of activeOffers(s)) {
+      const first = dishById(s, offer.dishIds[0]);
+      if (ok(first)) return make(first, `Stasera: ${offer.title}`);
+    }
+    return null;
+  }
+
+  if (e.type === 'favorite') {
+    const fav = dishById(s, e.dishId);
+    if (!fav) return null;
+    const wine = wineFor(s, fav);
+    if (ok(wine) && !inOrder(wine)) return make(wine, `Con questo, un calice di ${wine.name}?`);
+    const side = sideFor(s, fav);
+    if (ok(side) && !inOrder(side)) return make(side, `Con questo, un contorno di ${side.name}?`);
+    return null;
+  }
+
+  const ordered = ctx.orderDishIds.map(id => dishById(s, id)).filter((d): d is Dish => !!d);
+  const courses = ordered.map(d => courseOf(s, d));
+  if (courses.includes('dolce')) return null;
+  if (!courses.includes('primo') && !courses.includes('secondo')) return null;
+  const dessertCats = new Set(visibleCategories(s).filter(c => c.course === 'dolce').map(c => c.id));
+  const best = s.dishes
+    .filter(d => dessertCats.has(d.categoryId) && ok(d))
+    .sort((a, b) => dishScore(b) - dishScore(a) || a.order - b.order)[0];
+  return best ? make(best, `Ti lascio spazio per ${best.name}?`) : null;
+}
+
+export function decideNudge(s: MenuState, e: NudgeEvent, ctx: NudgeContext): NudgeDecision {
+  if (ctx.shownCount >= NUDGE_LIMITS.maxPerSession) return NONE;
+  if (ctx.lastShownAt !== null && ctx.now - ctx.lastShownAt < NUDGE_LIMITS.minGapMs) return NONE;
+  const nudge = candidate(s, e, ctx);
+  if (!nudge) return NONE;
+  if (ctx.now - ctx.lastScrollAt < NUDGE_LIMITS.scrollQuietMs) return { action: 'defer' };
+  return { action: 'show', nudge };
+}
