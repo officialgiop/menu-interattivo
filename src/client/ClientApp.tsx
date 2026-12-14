@@ -95,6 +95,12 @@ export function ClientApp() {
   const wineDish = sheet?.kind === 'wine' ? dishById(menu, sheet.dishId) : undefined;
   const wine = wineDish ? wineFor(menu, wineDish) : null;
 
+  // Il ristoratore può togliere il contenuto di un pannello aperto (vino esaurito, piatto
+  // eliminato): il pannello si chiude e la vista torna subito a rispondere a swipe e frecce.
+  const stale = (sheet?.kind === 'wine' && !wine) || (sheet?.kind === 'details' && !detailsDish);
+  const openSheet: OpenSheet = stale ? null : sheet;
+  useEffect(() => { if (stale) setSheet(null); }, [stale]);
+
   const rootStyle = { '--accent': menu.identity.accent } as CSSProperties;
 
   return (
@@ -113,7 +119,7 @@ export function ClientApp() {
           categoryId={categoryId}
           dishIndex={state.dishIndex}
           filters={state.filters}
-          keyboard={sheet === null}
+          keyboard={openSheet === null}
           onCategory={id => setState(s => ({ ...s, categoryId: id, dishIndex: 0 }))}
           onDishIndex={i => setState(s => ({ ...s, dishIndex: i }))}
           onClearFilters={() => setFilters(NO_FILTERS)}

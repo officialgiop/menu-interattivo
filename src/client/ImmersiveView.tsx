@@ -10,6 +10,8 @@ import { filtersText, hasFilters } from './FilterChips';
 export const SWIPE = { minPx: 60, ratio: 1.5 };
 /** Rotella verticale: spostamento minimo e pausa che chiude un gesto. */
 const WHEEL = { minPx: 24, quietMs: 160 };
+/** Tempo massimo di uno scorrimento animato, se `scrollend` non arriva. */
+const SCROLL_SETTLE_MS = 900;
 
 /** Pulsante "Il mio ordine" con il numero di piatti salvati. */
 export function OrderButton({ onOpen }: { onOpen: () => void }) {
@@ -255,18 +257,53 @@ function DishFeed(p: DishFeedProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Indice cambiato da fuori (tastiera, indice): porta la slide in vista.
+  // Indice cambiato da fuori (tastiera, rotella, indice): porta la slide in vista. Durante lo
+  // scorrimento animato gli eventi `scroll` intermedi non devono riportare l'indice indietro:
+  // `target` resta impostato finché la slide non è arrivata (o finisce lo scorrimento).
+  const target = useRef<number | null>(null);
+  const lastIndex = useRef(p.index);
+  const targetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const syncState = useRef({ index: p.index, count: p.dishes.length, onIndex: p.onIndex });
+  syncState.current = { index: p.index, count: p.dishes.length, onIndex: p.onIndex };
+
+  /** Fine dello scorrimento programmato: se l'utente l'ha interrotto, l'indice segue la posizione. */
+  const release = () => {
+    clearTimeout(targetTimer.current);
+    if (target.current === null) return;
+    target.current = null;
+    const at = scrolledIndex();
+    const s = syncState.current;
+    if (at !== null && at !== s.index && at < s.count) s.onIndex(at);
+  };
+
   useEffect(() => {
+    const previous = lastIndex.current;
+    lastIndex.current = p.index;
     const el = feed.current;
     const at = scrolledIndex();
-    if (!el || at === null || at === p.index) return;
+    if (!el || at === null) return;
+    // Già lì (o ci sta arrivando il dito): niente da fare, lo snap completa.
+    if (target.current === null && at === p.index) return;
     const top = p.index * el.clientHeight;
+    if (Math.abs(el.scrollTop - top) < 2) { target.current = null; return; }
+    target.current = p.index;
+    clearTimeout(targetTimer.current);
+    targetTimer.current = setTimeout(release, SCROLL_SETTLE_MS);
     if (typeof el.scrollTo === 'function') {
-      el.scrollTo({ top, behavior: Math.abs(at - p.index) === 1 ? 'smooth' : 'instant' });
+      el.scrollTo({ top, behavior: Math.abs(previous - p.index) === 1 ? 'smooth' : 'instant' });
     } else {
       el.scrollTop = top;
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.index]);
+
+  useEffect(() => {
+    const el = feed.current;
+    if (!el) return;
+    el.addEventListener('scrollend', release);
+    return () => { el.removeEventListener('scrollend', release); clearTimeout(targetTimer.current); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.dishes.length > 0]);
 
   // Rotella e trackpad: un piatto per gesto (lo snap da solo può fermarsi a metà o saltarne
   // diversi con l'inerzia). Serve un ascoltatore non passivo per poter fermare lo scorrimento.
@@ -299,6 +336,11 @@ function DishFeed(p: DishFeedProps) {
 
   const onScroll = () => {
     p.onScrollActivity?.();
+    const el = feed.current;
+    if (target.current !== null) {
+      if (el && Math.abs(el.scrollTop - target.current * el.clientHeight) < 2) release();
+      return;
+    }
     const at = scrolledIndex();
     if (at !== null && at !== p.index && at < p.dishes.length) p.onIndex(at);
   };

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ClientApp } from '../../src/client/ClientApp';
 import { resetDemo, update } from '../../src/store/menuStore';
@@ -112,6 +112,32 @@ describe('Vista immersiva', () => {
     expect(screen.getByText('1/7')).toBeInTheDocument();
   });
 
+  test('↓ con scorrimento animato: gli eventi scroll intermedi non fanno rimbalzare l\'indice', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    // jsdom non ha layout: altezza e posizione della colonna simulate.
+    const feed = screen.getByTestId('immersive').querySelector('.feed') as HTMLDivElement;
+    let top = 0;
+    Object.defineProperty(feed, 'clientHeight', { configurable: true, value: 800 });
+    Object.defineProperty(feed, 'scrollTop', { configurable: true, get: () => top, set: v => { top = v; } });
+    const scrollTo = vi.fn();
+    feed.scrollTo = scrollTo as unknown as typeof feed.scrollTo;
+
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(screen.getByText('2/5')).toBeInTheDocument();
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 800, behavior: 'smooth' });
+    top = 300; fireEvent.scroll(feed);               // a metà strada: arrotonda ancora alla prima slide
+    expect(screen.getByText('2/5')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'ArrowDown' }); // secondo ↓ prima dell'arrivo
+    expect(screen.getByText('3/5')).toBeInTheDocument();
+    top = 900; fireEvent.scroll(feed);
+    expect(screen.getByText('3/5')).toBeInTheDocument();
+    top = 1600; fireEvent.scroll(feed);              // arrivato
+    expect(screen.getByText('3/5')).toBeInTheDocument();
+    top = 2400; fireEvent.scroll(feed);              // poi il dito scorre da sé: l'indice segue
+    expect(screen.getByText('4/5')).toBeInTheDocument();
+  });
+
   test('tocco sul nome di una categoria in alto la apre', () => {
     render(<ClientApp />);
     enterCategory('Antipasti');
@@ -139,6 +165,28 @@ describe('Vista immersiva', () => {
     expect(sheet).toHaveTextContent("Ca' del Bosco");
     expect(sheet).toHaveTextContent('Calice 12 €');
     expect(sheet).toHaveTextContent('Le bollicine fini del Franciacorta');
+  });
+
+  test('vino esaurito mentre la sua scheda è aperta: la scheda si chiude e → funziona ancora', async () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Vino abbinato' })[0]); // Battuta → Franciacorta
+    expect(screen.getByRole('dialog')).toHaveTextContent('Franciacorta Brut Cuvée Prestige');
+    act(() => update(s => { s.dishes.find(d => d.id === 'w-franciacorta')!.available = false; }));
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(screen.getByRole('button', { name: /^Primi/, current: true })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  test('piatto eliminato mentre i dettagli sono aperti: swipe di nuovo attivo', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Dettagli' })[0]); // Battuta
+    act(() => update(s => { s.dishes = s.dishes.filter(d => d.id !== 'd-battuta-fassona'); }));
+    const view = screen.getByTestId('immersive');
+    fireEvent.touchStart(view, { touches: [{ clientX: 300, clientY: 400 }] });
+    fireEvent.touchEnd(view, { changedTouches: [{ clientX: 200, clientY: 410 }] });
+    expect(screen.getByRole('button', { name: /^Primi/, current: true })).toBeInTheDocument();
   });
 
   test('disclaimer allergeni presente sulla slide e nei dettagli', () => {
