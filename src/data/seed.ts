@@ -218,7 +218,7 @@ const dishes: Dish[] = [
     short: 'Maiale nero grigliato, mele renette e broccoletti ripassati.',
     long: 'Costoletta di maiale nero grigliata, accompagnata da mele renette caramellate al burro, cipolla brasata e broccoletti ripassati in padella con aglio e peperoncino.',
     media: [img('1432139555190-58524dae6a55')],
-    allergens: [],
+    allergens: ['latte'],
     pairing: { wineId: 'w-verdicchio', sideId: 'd-verdure-grigliate', reason: 'La freschezza del Verdicchio contrasta la dolcezza delle mele e la succosità del maiale.' },
   }),
 
@@ -298,10 +298,10 @@ const dishes: Dish[] = [
   }),
   dish({
     id: 'd-gelato', cat: D, order: 5, name: 'Gelato artigianale', price: 7,
-    short: 'Tre gusti a scelta: fior di latte, fragola, nocciola.',
-    long: 'Gelato preparato ogni giorno in laboratorio. Tre gusti a scelta tra fior di latte, fragola, cioccolato fondente e vaniglia.',
+    short: 'Tre gusti a scelta: fior di latte, fragola, vaniglia.',
+    long: 'Gelato preparato ogni giorno in laboratorio. Tre gusti a scelta tra fior di latte, fragola e vaniglia.',
     media: [img('1497034825429-c343d7c6a68f')],
-    allergens: ['latte'], tags: ['vegetariano', 'bambini'],
+    allergens: ['latte', 'uova'], tags: ['vegetariano', 'bambini'],
   }),
 
   // ───────── Bibite ─────────
