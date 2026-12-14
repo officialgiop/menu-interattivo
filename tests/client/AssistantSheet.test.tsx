@@ -211,7 +211,7 @@ describe('Suggerimenti spontanei', () => {
   const advance = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
   const note = () => screen.queryByTestId('nudge');
 
-  test('all\'apertura: piatto del giorno; svanisce dopo visibleMs; tocco → apre il piatto', () => {
+  test('all\'apertura: piatto del giorno; svanisce dopo visibleMs', () => {
     render(<ClientApp />);
     expect(note()).toBeNull();
     advance(OPEN_NUDGE_DELAY_MS);
@@ -238,7 +238,7 @@ describe('Suggerimenti spontanei', () => {
     expect(note()).toBeNull();
   });
 
-  test('♡ su un piatto con vino abbinato, poi un secondo senza dolce; mai un quarto suggerimento', () => {
+  test('apertura, ♡ con vino, ♡ con vino: tre suggerimenti e mai un quarto', () => {
     render(<ClientApp />);
     advance(OPEN_NUDGE_DELAY_MS);
     expect(note()).toHaveTextContent('Risotto ai gamberi rossi e limone');
@@ -256,6 +256,17 @@ describe('Suggerimenti spontanei', () => {
     advance(NUDGE_LIMITS.minGapMs * 3);
     act(() => toggleFavorite(dish('Cotoletta alla milanese').id));
     expect(note()).toBeNull();
+  });
+
+  test('un primo nell\'ordine senza dolce: "Ti lascio spazio per…"', () => {
+    render(<ClientApp />);
+    advance(OPEN_NUDGE_DELAY_MS);
+    advance(NUDGE_LIMITS.minGapMs);
+    // Il vino della carbonara è già in lista: resta il dolce.
+    act(() => toggleFavorite('w-pinotgrigio'));
+    expect(note()).toBeNull();
+    act(() => toggleFavorite(dish('Spaghetti alla carbonara').id));
+    expect(note()).toHaveTextContent('Ti lascio spazio per Tiramisù della casa?');
   });
 
   test('vicino a uno scorrimento il suggerimento attende scrollQuietMs', () => {
