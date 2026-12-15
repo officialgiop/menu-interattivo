@@ -1,4 +1,4 @@
-import { formatPrice } from '../domain/format';
+import { formatAmount } from '../domain/format';
 import { activeOffers, dailySpecial, dishById, visibleCategories, visibleDishes } from '../domain/selectors';
 import type { Filters } from '../domain/types';
 import { useMediaUrl, useMenu } from '../store/useMenu';
@@ -50,7 +50,7 @@ export function Welcome({ filters, onFiltersChange, onEnterCategory, view, onOpe
             <span className="eyebrow eyebrow--accent">★ Piatto del giorno</span>
             <span className="hero__dish">{special.name}</span>
             <span className="hero__meta">
-              {priceText(special)}
+              <span className="price">{priceText(special)}</span>
               {special.shortDescription && <> · {special.shortDescription}</>}
             </span>
             <span className="hero__cta">Scoprilo <span aria-hidden="true">→</span></span>
@@ -77,7 +77,7 @@ export function Welcome({ filters, onFiltersChange, onEnterCategory, view, onOpe
               <button key={o.id} type="button" className="offer-card" onClick={onOpenOffers}>
                 <span className="offer-card__head">
                   <span className="offer-card__title">{o.title}</span>
-                  <span className="offer-card__price">{formatPrice(o.price)}</span>
+                  <span className="offer-card__price">{formatAmount(o.price)}</span>
                 </span>
                 <span className="offer-card__desc">{o.description}</span>
                 <span className="offer-card__dishes">

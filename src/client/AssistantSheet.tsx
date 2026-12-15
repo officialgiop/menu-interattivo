@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type RefObject } 
 import { buildPath, pathSignature, respectsNeeds, swapItem, type PathAnswers, type PathResult } from '../assistant/path';
 import { answerQuestion } from '../assistant/freeQuestion';
 import { ALLERGEN_DISCLAIMER, ALLERGENS, SHOW_ALLERGEN_DISCLAIMER } from '../domain/allergens';
-import { dishPrice, formatPrice } from '../domain/format';
+import { dishPrice, formatAmount } from '../domain/format';
 import { dishById, isOffered } from '../domain/selectors';
 import type { AllergenId, Course, Dish, MenuState } from '../domain/types';
 import { setQty, useOrder } from '../store/orderStore';
@@ -227,7 +227,7 @@ export function AssistantSheet({ open, onClose, onOpenDish }: AssistantSheetProp
 
 const priceOf = (d: Dish) => {
   const p = dishPrice(d);
-  return p === null ? '' : formatPrice(p);
+  return p === null ? '' : formatAmount(p);
 };
 
 // ───────── Le quattro domande ─────────
@@ -392,7 +392,7 @@ function PathView({ menu, answers, path, headingRef, onSwap, onOpenDish, onResta
 
       <div className="order__total">
         <span>Totale indicativo</span>
-        <span>{formatPrice(path.total)}</span>
+        <span>{formatAmount(path.total)}</span>
       </div>
       <p className="path__fine">A persona{wine?.wine ? (wine.wine.glassPrice !== null ? ', vino al calice' : ', vino in bottiglia') : ''}.</p>
       {SHOW_ALLERGEN_DISCLAIMER && answers.allergens.length > 0 && <p className="disclaimer">{ALLERGEN_DISCLAIMER}</p>}

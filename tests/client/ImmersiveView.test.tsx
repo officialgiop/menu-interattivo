@@ -171,7 +171,7 @@ describe('Vista immersiva', () => {
     const sheet = screen.getByRole('dialog');
     expect(sheet).toHaveTextContent('Franciacorta Brut Cuvée Prestige');
     expect(sheet).toHaveTextContent("Ca' del Bosco");
-    expect(sheet).toHaveTextContent('Calice 12 €');
+    expect(sheet).toHaveTextContent('Calice 12');
     expect(sheet).toHaveTextContent('Le bollicine fini del Franciacorta');
   });
 
@@ -283,6 +283,20 @@ describe('Vista a lista', () => {
     expect(screen.getByTestId('listview')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Home' }));
     expect(screen.getByRole('button', { name: /Preferisci scorrere i piatti/ })).toBeInTheDocument();
+  });
+});
+
+describe('Prezzi', () => {
+  test('sul menu del cliente i prezzi sono in oro e senza il simbolo dell\'euro', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    const price = document.querySelector('.slide__price')!;
+    expect(price).toHaveTextContent(/^\d+(,\d\d)?$/);
+    expect(document.querySelector('.slide__price')!.textContent).not.toContain('€');
+    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    const rows = [...document.querySelectorAll('.row__price')];
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every(r => !r.textContent!.includes('€'))).toBe(true);
   });
 });
 

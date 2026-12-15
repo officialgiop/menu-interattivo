@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ALLERGEN_DISCLAIMER, SHOW_ALLERGEN_DISCLAIMER } from '../domain/allergens';
-import { formatPrice } from '../domain/format';
+import { formatAmount } from '../domain/format';
 import { activeOffers, dishById, emptyCategoryMessage, isOffered, visibleCategories, visibleDishes } from '../domain/selectors';
 import type { Dish, Filters } from '../domain/types';
 import { useMenu } from '../store/useMenu';
@@ -80,7 +80,7 @@ export function IndexBody({ initialTab, filters, onFiltersChange, onPickDish, on
           <article key={o.id} className="offer">
             <header className="offer__head">
               <h3 className="offer__title">{o.title}</h3>
-              <span className="offer__price">{formatPrice(o.price)}</span>
+              <span className="offer__price">{formatAmount(o.price)}</span>
             </header>
             <p className="offer__desc">{o.description}</p>
             <ul className="rows rows--compact">
@@ -120,10 +120,10 @@ function DishRow({ dish, note, onPick }: { dish: Dish; note?: string | null; onP
       <span className="row__price">
         {dish.wine
           ? <>
-              {dish.wine.glassPrice !== null && <span>calice {formatPrice(dish.wine.glassPrice)}</span>}
-              {dish.wine.bottlePrice !== null && <span>bottiglia {formatPrice(dish.wine.bottlePrice)}</span>}
+              {dish.wine.glassPrice !== null && <span>calice {formatAmount(dish.wine.glassPrice)}</span>}
+              {dish.wine.bottlePrice !== null && <span>bottiglia {formatAmount(dish.wine.bottlePrice)}</span>}
             </>
-          : dish.price !== null && formatPrice(dish.price)}
+          : dish.price !== null && formatAmount(dish.price)}
       </span>
       {onPick && <span className="row__chev" aria-hidden="true">{Icons.chevron()}</span>}
     </button>

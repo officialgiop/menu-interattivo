@@ -37,7 +37,7 @@ describe('La mia selezione', () => {
     const groups = screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent);
     expect(groups).toEqual(['Primi', 'Secondi', 'Dolci']);
     // 2 × 17 + 26 + 9
-    expect(screen.getByTestId('order-total')).toHaveTextContent('69 €');
+    expect(screen.getByTestId('order-total')).toHaveTextContent(/^69$/);
     expect(screen.getByText('Mostra questa lista al cameriere')).toBeInTheDocument();
   });
 
@@ -46,7 +46,7 @@ describe('La mia selezione', () => {
     renderSheet();
     fireEvent.click(within(line(CARBONARA)).getByRole('button', { name: `Aggiungi una porzione di ${CARBONARA}` }));
     expect(within(line(CARBONARA)).getByText('2')).toBeInTheDocument();
-    expect(screen.getByTestId('order-total')).toHaveTextContent('34 €');
+    expect(screen.getByTestId('order-total')).toHaveTextContent(/^34$/);
     fireEvent.click(within(line(CARBONARA)).getByRole('button', { name: `Togli una porzione di ${CARBONARA}` }));
     fireEvent.click(within(line(CARBONARA)).getByRole('button', { name: `Togli una porzione di ${CARBONARA}` }));
     expect(getOrder()).toEqual([]);
@@ -56,12 +56,12 @@ describe('La mia selezione', () => {
   test('piatto esaurito: resta in lista come "Non più disponibile" ed è escluso dal totale', () => {
     act(() => { setQty(id(CARBONARA), 1); setQty(id(TIRAMISU), 1); });
     renderSheet();
-    expect(screen.getByTestId('order-total')).toHaveTextContent('26 €');
+    expect(screen.getByTestId('order-total')).toHaveTextContent(/^26$/);
     act(() => update(s => { s.dishes.find(d => d.name === TIRAMISU)!.available = false; }));
     const gone = line(TIRAMISU);
     expect(gone).toHaveTextContent('Non più disponibile');
     expect(gone).toHaveClass('is-unavailable');
-    expect(screen.getByTestId('order-total')).toHaveTextContent('17 €');
+    expect(screen.getByTestId('order-total')).toHaveTextContent(/^17$/);
     expect(within(gone).queryByRole('button', { name: /Aggiungi una porzione/ })).toBeNull();
     fireEvent.click(within(gone).getByRole('button', { name: `Togli ${TIRAMISU}` }));
     expect(getOrder().map(l => l.dishId)).toEqual([id(CARBONARA)]);
@@ -74,7 +74,7 @@ describe('La mia selezione', () => {
     expect(rows).toHaveLength(2);
     expect(rows[1]).toHaveTextContent('Piatto non più in carta');
     expect(rows[1]).toHaveTextContent('Non più disponibile');
-    expect(screen.getByTestId('order-total')).toHaveTextContent('17 €');
+    expect(screen.getByTestId('order-total')).toHaveTextContent(/^17$/);
   });
 
   test('"Svuota" cancella la lista', () => {

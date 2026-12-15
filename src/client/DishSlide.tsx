@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ALLERGEN_DISCLAIMER, ALLERGENS, SHOW_ALLERGEN_DISCLAIMER } from '../domain/allergens';
-import { formatPrice } from '../domain/format';
+import { formatAmount } from '../domain/format';
 import type { AllergenId, Dish, Tag, WineInfo, WineType } from '../domain/types';
 import { MediaView } from './MediaView';
 
@@ -26,15 +26,15 @@ export function dishLabel(d: Dish): string | null {
   return null;
 }
 
-/** "18 €", oppure per i vini "Calice 9 € · Bottiglia 40 €". */
+/** "18", oppure per i vini "Calice 9 · Bottiglia 40" (in oro, senza il simbolo dell'euro). */
 export function priceText(d: Dish): string {
   if (d.wine) {
     const parts: string[] = [];
-    if (d.wine.glassPrice !== null) parts.push(`Calice ${formatPrice(d.wine.glassPrice)}`);
-    if (d.wine.bottlePrice !== null) parts.push(`Bottiglia ${formatPrice(d.wine.bottlePrice)}`);
+    if (d.wine.glassPrice !== null) parts.push(`Calice ${formatAmount(d.wine.glassPrice)}`);
+    if (d.wine.bottlePrice !== null) parts.push(`Bottiglia ${formatAmount(d.wine.bottlePrice)}`);
     return parts.join(' · ');
   }
-  return d.price === null ? '' : formatPrice(d.price);
+  return d.price === null ? '' : formatAmount(d.price);
 }
 
 /** "Ca' del Bosco · Lombardia · 2019" */

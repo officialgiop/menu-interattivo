@@ -1,4 +1,4 @@
-import { dishPrice, formatPrice } from '../domain/format';
+import { dishPrice, formatAmount } from '../domain/format';
 import type { Course } from '../domain/types';
 import { clearOrder, orderView, setQty, useOrder, type OrderView } from '../store/orderStore';
 import { useMenu } from '../store/useMenu';
@@ -51,7 +51,7 @@ function OrderBody({ onOpenDish }: { onOpenDish: (dishId: string) => void }) {
 
       <div className="order__total">
         <span>Totale indicativo</span>
-        <span data-testid="order-total">{formatPrice(view.total)}</span>
+        <span data-testid="order-total">{formatAmount(view.total)}</span>
       </div>
       <p className="order__waiter">Mostra questa lista al cameriere</p>
       <button type="button" className="btn btn--ghost btn--block" onClick={clearOrder}>Svuota</button>
@@ -76,7 +76,7 @@ function OrderLineRow({ line, onOpenDish }: { line: Line; onOpenDish: (dishId: s
         <span className="row__note">
           {unavailable
             ? 'Non più disponibile'
-            : unit !== null && `${formatPrice(unit * qty)}${dish?.wine ? (dish.wine.glassPrice !== null ? ' · al calice' : ' · bottiglia') : ''}`}
+            : unit !== null && <><span className="price">{formatAmount(unit * qty)}</span>{dish?.wine ? (dish.wine.glassPrice !== null ? ' · al calice' : ' · bottiglia') : ''}</>}
         </span>
       </span>
       {unavailable ? (
