@@ -433,7 +433,7 @@ const wines: Dish[] = [
  * Versione dei dati di esempio: aumentarla quando il SEED cambia, così i dati salvati con una
  * versione precedente vengono scartati al prossimo avvio.
  */
-export const SEED_VERSION = 7;
+export const SEED_VERSION = 8;
 
 export const SEED: MenuState = {
   schemaVersion: 1,
@@ -452,12 +452,12 @@ export const SEED: MenuState = {
   offers: [
     {
       id: 'o-degustazione', title: 'Menu degustazione', price: 55, active: true,
-      description: '4 portate + 2 calici · 55 €. Battuta di Fassona, risotto agli asparagi, tagliata di controfiletto e tiramisù, con due calici scelti dal sommelier.',
+      description: '4 portate e 2 calici. Battuta di Fassona, risotto agli asparagi, tagliata di controfiletto e tiramisù, con due calici scelti dal Maître.',
       dishIds: ['d-battuta-fassona', 'd-risotto-asparagi', 'd-tagliata', 'd-tiramisu'],
     },
     {
       id: 'o-pranzo', title: 'Pranzo del Borgo', price: 24, active: true,
-      description: 'Spaghetti alla carbonara, tiramisù della casa e acqua minerale · 24 €. Dal lunedì al venerdì a pranzo.',
+      description: 'Spaghetti alla carbonara, tiramisù della casa e acqua minerale. Dal lunedì al venerdì a pranzo.',
       dishIds: ['d-carbonara', 'd-tiramisu', 'd-acqua'],
     },
   ],

@@ -84,6 +84,8 @@ export function ClientApp() {
   // Schede aperte sopra i dettagli (un contorno, un vino abbinato): chiudendole si torna esattamente al punto di partenza.
   const [overlays, setOverlays] = useState<Array<{ kind: 'details' | 'wine'; dishId: string }>>([]);
   useEffect(() => { setOverlays([]); }, [sheet]);
+  // Il titolo della scheda del browser porta il nome del locale.
+  useEffect(() => { document.title = `${menu.identity.name} · Menu`; }, [menu.identity.name]);
   const pushDish = (dishId: string) => setOverlays(o => [...o, { kind: 'details', dishId }]);
   const pushWine = (dishId: string) => { setSeenWine(prev => new Set(prev).add(dishId)); setOverlays(o => [...o, { kind: 'wine', dishId }]); };
   const popOverlay = () => setOverlays(o => o.slice(0, -1));

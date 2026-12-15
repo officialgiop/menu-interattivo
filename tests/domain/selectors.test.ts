@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   NO_FILTERS, activeOffers, dailySpecial, dishById, emptyCategoryMessage, matchesFilters,
-  isOffered, sideFor, visibleCategories, visibleDishes, wineFor,
+  isOffered, searchDishes, sideFor, visibleCategories, visibleDishes, wineFor,
 } from '../../src/domain/selectors';
 import type { Category, Dish, MenuState, Offer } from '../../src/domain/types';
 
@@ -155,5 +155,21 @@ describe('categorie nascoste (I1) e offerte vuote (M10)', () => {
   test('un\'offerta senza piatti non è attiva', () => {
     const s = state([dish('a')], cats, [{ id: 'vuota', title: 'V', description: '', price: 1, dishIds: [], active: true }]);
     expect(activeOffers(s)).toEqual([]);
+  });
+});
+
+describe('searchDishes', () => {
+  const menu = state([
+    dish('a', { name: 'Risotto ai funghi', longDescription: 'Porcini e tartufo' }),
+    dish('b', { name: 'Tiramisù', shortDescription: 'Caffè e mascarpone', allergens: ['glutine'] }),
+  ]);
+  test('trova per nome o ingrediente, senza accenti né maiuscole', () => {
+    expect(searchDishes(menu, 'TARTUFO', NO_FILTERS).map(d => d.id)).toEqual(['a']);
+    expect(searchDishes(menu, 'tiramisu', NO_FILTERS).map(d => d.id)).toEqual(['b']);
+    expect(searchDishes(menu, 'caffe masc', NO_FILTERS).map(d => d.id)).toEqual(['b']);
+  });
+  test('ricerca vuota o senza risultati: lista vuota', () => {
+    expect(searchDishes(menu, '  ', NO_FILTERS)).toEqual([]);
+    expect(searchDishes(menu, 'pizza', NO_FILTERS)).toEqual([]);
   });
 });

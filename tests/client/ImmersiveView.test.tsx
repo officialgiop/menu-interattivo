@@ -242,7 +242,7 @@ describe('Vista a lista', () => {
     expect(tabs[tabs.length - 1]).toHaveTextContent('Offerte');
     fireEvent.click(tabs[tabs.length - 1]);
     expect(list).toHaveTextContent('Menu degustazione');
-    expect(list).toHaveTextContent('55 €');
+    expect(list).toHaveTextContent('4 portate e 2 calici');
     fireEvent.click(within(list).getAllByRole('button', { name: /Tiramisù della casa/ })[0]);
     expect(within(screen.getByRole('dialog')).getByRole('heading', { name: /Tiramisù della casa/ })).toBeInTheDocument();
   });

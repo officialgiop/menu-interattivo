@@ -162,7 +162,7 @@ describe('Percorso guidato', () => {
     choose('Senza limiti');
     expect(screen.getByRole('heading', { name: 'Ecco il tuo percorso' })).toBeInTheDocument();
     expect(screen.queryByTestId('path-wine')).toBeNull();
-    expect(screen.queryByText('Calice del sommelier')).toBeNull();
+    expect(screen.queryByText('Calice del Maître')).toBeNull();
     choose(/Salva tutto/);
     expect(getOrder().every(l => getState().dishes.find(d => d.id === l.dishId)!.wine === null)).toBe(true);
   });

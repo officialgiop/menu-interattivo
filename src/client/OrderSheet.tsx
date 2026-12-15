@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { dishPrice, formatAmount } from '../domain/format';
+import { isOffered, visibleCategories } from '../domain/selectors';
 import type { Course } from '../domain/types';
 import { clearOrder, orderView, setQty, useOrder, type OrderView } from '../store/orderStore';
 import { useMenu } from '../store/useMenu';
@@ -28,12 +30,49 @@ export function OrderSheet({ open, onClose, onOpenDish }: OrderSheetProps) {
 function OrderBody({ onOpenDish }: { onOpenDish: (dishId: string) => void }) {
   const menu = useMenu();
   const view = orderView(menu, useOrder());
+  const [waiter, setWaiter] = useState(false);
 
   if (view.groups.length === 0) {
+    const suggestions = menu.dishes
+      .filter(d => d.pushed && isOffered(menu, d) && visibleCategories(menu).some(c => c.id === d.categoryId) && d.price !== null)
+      .slice(0, 3);
     return (
       <div className="order order--empty">
         <p className="order__empty">La tua lista è vuota</p>
         <p className="details__muted">Tocca ♡ su un piatto per ritrovarlo qui.</p>
+        {suggestions.length > 0 && (
+          <section className="order__suggest">
+            <h3 className="section-label">Per iniziare</h3>
+            <ul className="rows">
+              {suggestions.map(d => (
+                <li key={d.id} className="row">
+                  <MediaThumb media={d.media} title={d.name} />
+                  <span className="row__main">
+                    <button type="button" className="order-line__name row__name" onClick={() => onOpenDish(d.id)}>{d.name}</button>
+                    <span className="row__note"><span className="price">{formatAmount(d.price!)}</span></span>
+                  </span>
+                  <button type="button" className="order__add" aria-label={`Aggiungi ${d.name} alla selezione`} onClick={() => setQty(d.id, 1)}>Aggiungi</button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+    );
+  }
+
+  if (waiter) {
+    return (
+      <div className="order order--waiter" data-testid="waiter-view">
+        {view.groups.map(g => (
+          <section key={g.course}>
+            <h3 className="section-label waiter__course">{COURSE_GROUP_LABELS[g.course]}</h3>
+            {g.lines.filter(l => !l.unavailable).map(l => (
+              <p key={l.dishId} className="waiter__line"><span className="waiter__qty">{l.qty}×</span><span>{l.dish?.name}</span></p>
+            ))}
+          </section>
+        ))}
+        <button type="button" className="btn btn--ghost btn--block" onClick={() => setWaiter(false)}>Torna alla selezione</button>
       </div>
     );
   }
@@ -53,7 +92,7 @@ function OrderBody({ onOpenDish }: { onOpenDish: (dishId: string) => void }) {
         <span>Totale indicativo</span>
         <span data-testid="order-total">{formatAmount(view.total)}</span>
       </div>
-      <p className="order__waiter">Mostra questa lista al cameriere</p>
+      <button type="button" className="btn btn--block" onClick={() => setWaiter(true)}>Mostra al cameriere</button>
       <button type="button" className="btn btn--ghost btn--block" onClick={clearOrder}>Svuota</button>
     </div>
   );

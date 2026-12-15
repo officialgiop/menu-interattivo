@@ -73,6 +73,7 @@ export const Icons = {
   wine: () => svg(<path d="M8 3h8l-.3 4.6A3.7 3.7 0 0 1 12 11a3.7 3.7 0 0 1-3.7-3.4L8 3zM12 11v9M8.5 20.5h7M8.3 7h7.4" />),
   info: () => svg(<><circle cx="12" cy="12" r="8.6" /><path d="M12 11v5.2M12 7.6v.2" /></>),
   list: () => svg(<path d="M4.5 7h15M4.5 12h15M4.5 17h9" />),
+  search: () => svg(<><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></>),
   touch: () => svg(<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.5a5 5 0 0 1-4-2L4.7 15.3a1.4 1.4 0 0 1 2.1-1.8L9 15.5V11" />),
   chevron: () => svg(<path d="M9.5 5.5L16 12l-6.5 6.5" />),
   swipe: () => svg(<path d="M12 4.5v15M7.5 9L12 4.5 16.5 9M7.5 15l4.5 4.5 4.5-4.5" />),
@@ -156,7 +157,7 @@ export function DishSlide({
           {SHOW_ALLERGEN_DISCLAIMER && (
             <div className="slide__allergens"><p className="disclaimer">{ALLERGEN_DISCLAIMER}</p></div>
           )}
-          {showHint && <p className="slide__hint" aria-hidden="true">Scorri per il prossimo piatto</p>}
+          {showHint && <p className="slide__hint" aria-hidden="true">Scorri per il prossimo piatto · doppio tocco per salvare</p>}
         </div>
 
         <div className="slide__actions">

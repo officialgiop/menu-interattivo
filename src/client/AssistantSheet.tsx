@@ -377,7 +377,7 @@ function PathView({ menu, answers, path, headingRef, onSwap, onOpenDish, onResta
             <button type="button" className="row" onClick={() => onOpenDish(wine.id)}>
               <MediaThumb media={wine.media} title={wine.name} />
               <span className="row__main">
-                <span className="eyebrow">Calice del sommelier</span>
+                <span className="eyebrow">Calice del Maître</span>
                 <span className="row__name">{wine.name}</span>
                 {wine.wine && <span className="row__note">{WINE_TYPE_LABELS[wine.wine.type]} · {wine.wine.winery}</span>}
               </span>

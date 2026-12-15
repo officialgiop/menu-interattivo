@@ -26,19 +26,37 @@ function renderSheet() {
 const line = (name: string) => screen.getAllByTestId('order-line').find(l => l.textContent!.includes(name))!;
 
 describe('La mia selezione', () => {
-  test('lista vuota: messaggio gentile', () => {
+  test('lista vuota: messaggio gentile e tre piatti consigliati da aggiungere', () => {
     renderSheet();
     expect(screen.getByText('La tua lista è vuota')).toBeInTheDocument();
+    const add = screen.getAllByRole('button', { name: /^Aggiungi .* alla selezione$/ });
+    expect(add.length).toBeGreaterThan(0);
+    expect(add.length).toBeLessThanOrEqual(3);
+    fireEvent.click(add[0]);
+    expect(getOrder()).toHaveLength(1);
+    expect(screen.queryByText('La tua lista è vuota')).toBeNull();
   });
 
-  test('gruppi per portata, totale indicativo e "Mostra questa lista al cameriere"', () => {
+  test('"Mostra al cameriere": vista grande con quantità e senza comandi', () => {
+    act(() => { setQty(id(CARBONARA), 2); });
+    renderSheet();
+    fireEvent.click(screen.getByRole('button', { name: 'Mostra al cameriere' }));
+    const view = screen.getByTestId('waiter-view');
+    expect(view).toHaveTextContent('2×');
+    expect(view).toHaveTextContent(CARBONARA);
+    expect(within(view).queryByRole('button', { name: /Aggiungi una porzione/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Torna alla selezione' }));
+    expect(screen.getByTestId('order-total')).toBeInTheDocument();
+  });
+
+  test('gruppi per portata, totale indicativo e "Mostra al cameriere"', () => {
     act(() => { setQty(id(TIRAMISU), 1); setQty(id(CARBONARA), 2); setQty(id(TAGLIATA), 1); });
     renderSheet();
     const groups = screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent);
     expect(groups).toEqual(['Primi', 'Secondi', 'Dolci']);
     // 2 × 17 + 26 + 9
     expect(screen.getByTestId('order-total')).toHaveTextContent(/^69$/);
-    expect(screen.getByText('Mostra questa lista al cameriere')).toBeInTheDocument();
+    expect(screen.getByText('Mostra al cameriere')).toBeInTheDocument();
   });
 
   test('quantità ±: aggiorna riga e totale; a zero la riga sparisce', () => {
@@ -98,7 +116,7 @@ describe('La mia selezione', () => {
     fireEvent.click(screen.getByRole('button', { name: 'La mia selezione (2)' }));
     const sheet = screen.getByRole('dialog', { name: 'La mia selezione' });
     expect(sheet).toHaveTextContent(CARBONARA);
-    expect(sheet).toHaveTextContent('Mostra questa lista al cameriere');
+    expect(sheet).toHaveTextContent('Mostra al cameriere');
   });
 
   test('il contatore conta solo i piatti ancora disponibili, come il totale', () => {

@@ -97,3 +97,15 @@ export function isSeafood(d: Dish): boolean {
   if ((d.allergens ?? []).some(a => a === 'pesce' || a === 'crostacei' || a === 'molluschi')) return true;
   return SEA_WORDS.test(`${d.name} ${d.shortDescription}`);
 }
+
+const fold = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** Piatti che contengono ogni parola cercata nel nome o nelle descrizioni (senza accenti né maiuscole), nel rispetto dei filtri. */
+export function searchDishes(menu: MenuState, query: string, filters: Filters): Dish[] {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  return visibleCategories(menu).flatMap(c => visibleDishes(menu, c.id, filters)).filter(d => {
+    const text = fold(`${d.name} ${d.shortDescription} ${d.longDescription}`);
+    return words.every(w => text.includes(w));
+  });
+}
