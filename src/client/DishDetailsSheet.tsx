@@ -18,13 +18,15 @@ interface DishDetailsSheetProps {
   onOpenWine?: (dishId: string) => void;
   /** Nasconde la foto (la scheda si apre sopra la slide dello stesso piatto). */
   noPhoto?: boolean;
+  covered?: boolean;
+  stacked?: boolean;
 }
 
 /** Dettagli: descrizione completa, tutti gli allergeni con nome, contorno abbinato. */
-export function DishDetailsSheet({ dish, onClose, onOpenDish, onOpenWine, noPhoto = false }: DishDetailsSheetProps) {
+export function DishDetailsSheet({ dish, onClose, onOpenDish, onOpenWine, noPhoto = false, covered, stacked }: DishDetailsSheetProps) {
   const { identity } = useMenu();
   return (
-    <Sheet open={dish !== null} onClose={onClose} title={dish?.name ?? ''} eyebrow={dish ? dishLabel(dish, identity.pushedLabel) ?? undefined : undefined}>
+    <Sheet open={dish !== null} onClose={onClose} title={dish?.name ?? ''} eyebrow={dish ? dishLabel(dish, identity.pushedLabel) ?? undefined : undefined} covered={covered} stacked={stacked}>
       {dish && <DetailsBody dish={dish} onOpenDish={onOpenDish} onOpenWine={onOpenWine} noPhoto={noPhoto} />}
     </Sheet>
   );

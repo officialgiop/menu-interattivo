@@ -8,16 +8,20 @@ interface WineSheetProps {
   /** Piatto di cui mostrare il vino abbinato e il vino stesso; `null` chiude il pannello. */
   pairing: { dish: Dish; wine: Dish } | null;
   onClose: () => void;
+  covered?: boolean;
+  stacked?: boolean;
 }
 
 /** L'abbinamento del Maître: il piatto e il suo calice, ciascuno con il proprio ♡, più «Salva tutti e due». */
-export function WineSheet({ pairing, onClose }: WineSheetProps) {
+export function WineSheet({ pairing, onClose, covered, stacked }: WineSheetProps) {
   return (
     <Sheet
       open={pairing !== null}
       onClose={onClose}
       title="Piatto e vino in abbinamento"
       eyebrow="Il Maître consiglia"
+      covered={covered}
+      stacked={stacked}
     >
       {pairing && <PairBody dish={pairing.dish} wine={pairing.wine} />}
     </Sheet>

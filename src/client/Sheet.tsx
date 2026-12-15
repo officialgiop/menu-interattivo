@@ -10,6 +10,10 @@ interface SheetProps {
   children: ReactNode;
   /** Titolo visibile diverso da quello letto dagli screen reader (es. una riga sopra il nome). */
   eyebrow?: string;
+  /** Un altro pannello è aperto sopra a questo: resta com'è (scorrimento compreso) ma non risponde finché non torna in cima. */
+  covered?: boolean;
+  /** Pannello aperto sopra un altro: più basso, così quello sotto si intravede. */
+  stacked?: boolean;
 }
 
 type Phase = 'open' | 'closing' | 'closed';
@@ -18,7 +22,7 @@ type Phase = 'open' | 'closing' | 'closed';
  * Pannello dal basso: si chiude toccando fuori, con ✕, con Esc o trascinando giù la maniglia.
  * Alla chiusura resta visibile per una breve uscita con il contenuto che aveva.
  */
-export function Sheet({ open, onClose, title, children, eyebrow }: SheetProps) {
+export function Sheet({ open, onClose, title, children, eyebrow, covered = false, stacked = false }: SheetProps) {
   const [phase, setPhase] = useState<Phase>(open ? 'open' : 'closed');
   if (open && phase !== 'open') setPhase('open');
   if (!open && phase === 'open') setPhase('closing');
@@ -36,12 +40,14 @@ export function Sheet({ open, onClose, title, children, eyebrow }: SheetProps) {
   const panel = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  const coveredRef = useRef(covered);
+  coveredRef.current = covered;
 
   useEffect(() => {
     if (!open) return;
     const before = document.activeElement as HTMLElement | null;
     panel.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !coveredRef.current) closeRef.current(); };
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
@@ -76,7 +82,11 @@ export function Sheet({ open, onClose, title, children, eyebrow }: SheetProps) {
   const closing = phase === 'closing';
 
   return (
-    <div className={`sheet-layer${closing ? ' is-closing' : ''}`} aria-hidden={closing || undefined} inert={closing}>
+    <div
+      className={`sheet-layer${closing ? ' is-closing' : ''}${stacked ? ' is-stacked' : ''}`}
+      aria-hidden={closing || covered || undefined}
+      inert={closing || covered}
+    >
       <div className="sheet-backdrop" onClick={onClose} />
       <div
         ref={panel}

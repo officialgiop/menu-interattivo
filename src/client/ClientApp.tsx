@@ -81,6 +81,20 @@ export function ClientApp() {
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const closeSheet = () => setSheet(null);
 
+  // Schede aperte sopra i dettagli (un contorno, un vino abbinato): chiudendole si torna esattamente al punto di partenza.
+  const [overlays, setOverlays] = useState<Array<{ kind: 'details' | 'wine'; dishId: string }>>([]);
+  useEffect(() => { setOverlays([]); }, [sheet]);
+  const pushDish = (dishId: string) => setOverlays(o => [...o, { kind: 'details', dishId }]);
+  const pushWine = (dishId: string) => { setSeenWine(prev => new Set(prev).add(dishId)); setOverlays(o => [...o, { kind: 'wine', dishId }]); };
+  const popOverlay = () => setOverlays(o => o.slice(0, -1));
+  // Se il ristoratore toglie un piatto o un vino mentre la sua scheda è aperta sopra, quella scheda sparisce da sola.
+  const overlayGone = (o: { kind: string; dishId: string }) => {
+    const d = dishById(menu, o.dishId);
+    return !d || (o.kind === 'wine' && !wineFor(menu, d));
+  };
+  const hasGone = overlays.some(overlayGone);
+  useEffect(() => { if (hasGone) setOverlays(o => o.filter(x => !overlayGone(x))); }, [hasGone]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Primo o secondo salvato con un vino consigliato: il suo 🍷 lampeggia, finché il cliente non lo apre
   // o non mette il vino in ordine.
   const order = useOrder();
@@ -217,8 +231,18 @@ export function ClientApp() {
         onFiltersChange={setFilters}
         onPickDish={openDish}
       />
-      <DishDetailsSheet dish={detailsDish} noPhoto={sheet?.kind === 'details' && sheet.noPhoto === true} onClose={closeSheet} onOpenDish={openDish} onOpenWine={openWine} />
+      <DishDetailsSheet dish={detailsDish} noPhoto={sheet?.kind === 'details' && sheet.noPhoto === true} onClose={closeSheet} onOpenDish={pushDish} onOpenWine={pushWine} covered={overlays.length > 0} />
       <WineSheet pairing={wineDish && wine ? { dish: wineDish, wine } : null} onClose={closeSheet} />
+
+      {overlays.map((o, i) => {
+        const d = dishById(menu, o.dishId) ?? null;
+        const top = i === overlays.length - 1;
+        if (o.kind === 'wine') {
+          const w = d ? wineFor(menu, d) : null;
+          return <WineSheet key={i} pairing={d && w ? { dish: d, wine: w } : null} onClose={popOverlay} covered={!top} stacked />;
+        }
+        return <DishDetailsSheet key={i} dish={d} onClose={popOverlay} onOpenDish={pushDish} onOpenWine={pushWine} covered={!top} stacked />;
+      })}
 
       <OrderSheet open={sheet?.kind === 'order'} onClose={closeSheet} onOpenDish={showDish} />
       <AssistantSheet open={sheet?.kind === 'assistant'} onClose={closeSheet} onOpenDish={showDish} />

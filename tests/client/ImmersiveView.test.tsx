@@ -343,6 +343,27 @@ describe('Scheda del piatto', () => {
     expect(within(sheet).getByRole('button', { name: /^Salva nella mia selezione: Franciacorta|^Salva nella mia selezione: \w/ })).toBeInTheDocument();
   });
 
+  test('un contorno o un vino aperti dalla scheda si sovrappongono; chiudendoli si torna alla scheda di prima', () => {
+    render(<ClientApp />);
+    enterCategory('Secondi');
+    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    fireEvent.click(within(screen.getByTestId('listview')).getByRole('button', { name: /Cotoletta alla milanese/ }));
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    const body = document.querySelector('.sheet__body') as HTMLElement;
+    body.scrollTop = 120;
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Insalata mista dell'orto/ }));
+    const dialogs = screen.getAllByRole('dialog', { hidden: true });
+    expect(dialogs).toHaveLength(2);
+    expect(dialogs[0]).toHaveAttribute('aria-label', 'Cotoletta alla milanese');
+    expect(dialogs[1]).toHaveAttribute('aria-label', "Insalata mista dell'orto");
+    expect(document.querySelectorAll('.sheet-layer')[0]).toHaveAttribute('aria-hidden', 'true');
+    fireEvent.keyDown(window, { key: 'Escape' }); // chiude solo la scheda in cima
+    const back = screen.getAllByRole('dialog');
+    expect(back).toHaveLength(1);
+    expect(back[0]).toHaveAttribute('aria-label', 'Cotoletta alla milanese');
+    expect((document.querySelector('.sheet__body') as HTMLElement).scrollTop).toBe(120);
+  });
+
   test('da "Dettagli" sulla slide la foto non si ripete', () => {
     render(<ClientApp />);
     enterCategory('Antipasti');
