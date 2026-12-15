@@ -42,6 +42,23 @@ test('json corrotto o schemaVersion diverso → SEED', () => {
   expect(getState().dishes.length).toBe(SEED.dishes.length);
 });
 
+test('dati salvati di una versione precedente dei dati di esempio o rovinati → SEED (M1)', () => {
+  const old = { ...structuredClone(SEED), seedVersion: 1 };
+  old.identity.name = 'Vecchio';
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(old));
+  expect(getState().identity.name).toBe(SEED.identity.name);
+  const { seedVersion: _, ...missing } = structuredClone(SEED);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...missing, identity: { ...SEED.identity, name: 'Senza versione' } }));
+  expect(getState().identity.name).toBe(SEED.identity.name);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...SEED, dishes: null }));
+  expect(getState()).toBe(SEED);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...SEED, identity: null }));
+  expect(getState()).toBe(SEED);
+  const ok = { ...structuredClone(SEED), identity: { ...SEED.identity, name: 'Attuale' } };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(ok));
+  expect(getState().identity.name).toBe('Attuale');
+});
+
 test('messaggio da altra scheda aggiorna i listener', async () => {
   const seen: MenuState[] = [];
   const off = subscribe(s => seen.push(s));

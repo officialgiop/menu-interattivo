@@ -94,7 +94,7 @@ const dishes: Dish[] = [
     short: 'Carne cruda piemontese, tuorlo marinato e nocciole tostate.',
     long: 'Fassona piemontese battuta al coltello, condita con olio extravergine, scorza di limone e capperi di Pantelleria. Completata da tuorlo marinato e nocciole del Piemonte tostate.',
     media: [img('1414235077428-338989a2e8c0')],
-    allergens: ['uova', 'senape', 'frutta_guscio'],
+    allergens: ['uova', 'senape', 'frutta_guscio', 'solfiti'],
     pairing: { wineId: 'w-franciacorta', sideId: null, reason: 'Le bollicine fini del Franciacorta puliscono il palato e bilanciano la dolcezza della carne cruda.' },
   }),
   dish({
@@ -108,7 +108,7 @@ const dishes: Dish[] = [
   dish({
     id: 'd-insalata-ceci', cat: A, order: 3, name: 'Insalata di ceci, avocado e verdure croccanti', price: 13,
     short: 'Ceci toscani, avocado, pomodorini e germogli, limone e olio nuovo.',
-    long: 'Ceci cotti a bassa temperatura, avocado, pomodorini datterini, ravanelli e semi di zucca tostati, conditi con limone e olio extravergine nuovo. Un piatto fresco, sazia senza appesantire.',
+    long: 'Ceci cotti a bassa temperatura, avocado, pomodorini datterini, ravanelli, germogli freschi e semi di zucca tostati, conditi con limone e olio extravergine nuovo. Un piatto fresco, sazia senza appesantire.',
     media: [img('1512621776951-a57141f2eefd')],
     allergens: [], tags: ['vegetariano', 'vegano', 'leggero'],
     pairing: { wineId: 'w-gavi', sideId: null, reason: 'Un bianco di buona acidità come il Gavi sostiene la freschezza dell\'avocado e del limone.' },
@@ -150,7 +150,7 @@ const dishes: Dish[] = [
   dish({
     id: 'd-risotto-gamberi', cat: P, order: 3, name: 'Risotto ai gamberi rossi e limone', price: 22, dailySpecial: true,
     short: 'Gamberi rossi di Mazara, bisque leggera e scorza di limone.',
-    long: 'Carnaroli mantecato con una bisque dei carapaci dei gamberi, finito con gamberi rossi di Mazara appena scottati e scorza di limone di Sorrento. Piatto del giorno.',
+    long: 'Carnaroli mantecato con una bisque dei carapaci dei gamberi, finito con gamberi rossi di Mazara appena scottati e scorza di limone di Sorrento.',
     media: [img('1551326844-4df70f78d0e9')],
     allergens: ['crostacei', 'latte', 'sedano', 'solfiti'],
     pairing: { wineId: 'w-vermentino', sideId: null, reason: 'La sapidità del Vermentino accompagna la dolcezza dei gamberi e riprende l\'agrume del limone.' },
@@ -200,7 +200,7 @@ const dishes: Dish[] = [
   dish({
     id: 'd-brasato', cat: S, order: 2, name: 'Brasato di manzo al Barolo', price: 25,
     short: 'Guancia di manzo brasata per otto ore nel Barolo, con il suo fondo.',
-    long: 'Spalla di manzo marinata una notte nel Barolo con verdure e spezie, poi brasata lentamente per otto ore. Si scioglie in bocca, accompagnata dal suo fondo di cottura ridotto.',
+    long: 'Guancia di manzo marinata una notte nel Barolo con verdure e spezie, poi brasata lentamente per otto ore. Si scioglie in bocca, accompagnata dal suo fondo di cottura ridotto.',
     media: [img('1529692236671-f1f6cf9683ba')],
     allergens: ['sedano', 'solfiti'],
     pairing: { wineId: 'w-barolo', sideId: 'd-patate-forno', reason: 'Vino in cottura e nel bicchiere: il Barolo ripete e amplifica le note speziate del brasato.' },
@@ -242,7 +242,7 @@ const dishes: Dish[] = [
     short: 'Pane raffermo, pomodori maturi, cipolla rossa e basilico.',
     long: 'Pane toscano raffermo ammollato, pomodori maturi, cetriolo, cipolla rossa di Certaldo e basilico, conditi con aceto di vino rosso e olio extravergine.',
     media: [img('1592417817098-8fd3d9eb14a5')],
-    allergens: ['glutine'], tags: ['vegetariano', 'vegano', 'leggero'],
+    allergens: ['glutine', 'solfiti'], tags: ['vegetariano', 'vegano', 'leggero'],
   }),
   dish({
     id: 'd-verdure-grigliate', cat: C, order: 3, name: 'Verdure grigliate di stagione', price: 8,
@@ -266,7 +266,7 @@ const dishes: Dish[] = [
     long: 'La ricetta classica: savoiardi inzuppati nel caffè espresso, crema di mascarpone e uova freschissime, cacao amaro. Preparato ogni mattina.',
     media: [img('1571877227200-a0d98ea607e9')],
     allergens: ['glutine', 'uova', 'latte'], tags: ['vegetariano'],
-    pairing: { wineId: 'w-prosecco', sideId: null, reason: 'Un Prosecco Brut fresco alleggerisce la cremosità del mascarpone.' },
+    pairing: { wineId: 'w-moscato', sideId: null, reason: 'Il Moscato d\'Asti, dolce e appena frizzante, accompagna il mascarpone senza appesantirlo e rinfresca il cacao.' },
   }),
   dish({
     id: 'd-panna-cotta', cat: D, order: 1, name: 'Panna cotta ai frutti rossi', price: 8,
@@ -410,10 +410,24 @@ const wines: Dish[] = [
     media: [img('1558001373-7b93ee48ffa0')],
     wine: { type: 'bollicine', glassPrice: 7, bottlePrice: 30, winery: 'Nino Franco', region: 'Veneto', vintage: null },
   }),
+  wine({
+    id: 'w-moscato', order: 11, name: 'Moscato d\'Asti',
+    short: 'Dolce e appena frizzante, pesca, salvia e fiori d\'arancio.',
+    long: 'Moscato Bianco di Canelli, a bassa gradazione e leggermente frizzante. Profumi di pesca, salvia e zagara, dolcezza fresca: il compagno ideale di dolci al cucchiaio e crostate.',
+    media: [img('1543418219-44e30b057fea')],
+    wine: { type: 'dolce', glassPrice: 6, bottlePrice: 26, winery: 'Saracco', region: 'Piemonte', vintage: 2023 },
+  }),
 ];
+
+/**
+ * Versione dei dati di esempio: aumentarla quando il SEED cambia, così i dati salvati con una
+ * versione precedente vengono scartati al prossimo avvio.
+ */
+export const SEED_VERSION = 2;
 
 export const SEED: MenuState = {
   schemaVersion: 1,
+  seedVersion: SEED_VERSION,
   identity: { name: 'Osteria del Borgo', logo: null, accent: '#e3b873' },
   categories: [
     { id: 'cat-antipasti', name: 'Antipasti', course: 'antipasto', order: 0, hidden: false },
@@ -433,7 +447,7 @@ export const SEED: MenuState = {
     },
     {
       id: 'o-pranzo', title: 'Pranzo del Borgo', price: 24, active: true,
-      description: 'Un primo a scelta, dolce della casa e acqua minerale · 24 €. Dal lunedì al venerdì a pranzo.',
+      description: 'Spaghetti alla carbonara, tiramisù della casa e acqua minerale · 24 €. Dal lunedì al venerdì a pranzo.',
       dishIds: ['d-carbonara', 'd-tiramisu', 'd-acqua'],
     },
   ],

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { SEED } from '../../src/data/seed';
+import { SEED, SEED_VERSION } from '../../src/data/seed';
 import { validateDish } from '../../src/domain/validation';
 import type { Dish } from '../../src/domain/types';
 
@@ -130,5 +130,47 @@ describe('SEED Osteria del Borgo', () => {
       expect(o.dishIds.length, o.title).toBeGreaterThan(0);
       for (const id of o.dishIds) expect(SEED.dishes.some((d) => d.id === id), `${o.id} -> ${id}`).toBe(true);
     }
+  });
+
+  test('versione dei dati di esempio dichiarata nel SEED', () => {
+    expect(SEED.seedVersion).toBe(SEED_VERSION);
+    expect(SEED_VERSION).toBeGreaterThanOrEqual(2);
+  });
+
+  test('allergeni credibili rispetto al testo (nome e descrizioni, vini esclusi: lì sono profumi)', () => {
+    const rules: [RegExp, string][] = [
+      [/\bburr|\bpanna\b|\blatte\b/, 'latte'],
+      [/\buov[ao]\b|\btuorl/, 'uova'],
+      [/nocciol|mandorl|pistacch/, 'frutta_guscio'],
+      [/\baceto\b/, 'solfiti'],
+    ];
+    for (const d of SEED.dishes.filter((x) => courseOf(x) !== 'vino')) {
+      const text = `${d.name} ${d.shortDescription} ${d.longDescription}`.toLowerCase();
+      for (const [re, allergen] of rules) {
+        if (re.test(text)) expect(d.allergens, `${d.name}: ${re} → ${allergen}`).toContain(allergen);
+      }
+    }
+  });
+
+  test('testi coerenti: niente "Piatto del giorno" nelle descrizioni, breve e lunga concordi', () => {
+    for (const d of SEED.dishes) expect(d.longDescription, d.name).not.toMatch(/piatto del giorno/i);
+    const byId = (id: string) => SEED.dishes.find((d) => d.id === id)!;
+    expect(byId('d-brasato').shortDescription).toMatch(/Guancia/);
+    expect(byId('d-brasato').longDescription).toMatch(/Guancia/);
+    expect(byId('d-insalata-ceci').longDescription).toMatch(/germogli/);
+  });
+
+  test('il tiramisù è abbinato a un vino dolce', () => {
+    const t = SEED.dishes.find((d) => d.id === 'd-tiramisu')!;
+    const w = SEED.dishes.find((d) => d.id === t.pairing!.wineId)!;
+    expect(w.wine!.type).toBe('dolce');
+    expect(w.wine!.glassPrice).not.toBeNull();
+    expect(w.wine!.bottlePrice).not.toBeNull();
+  });
+
+  test('il testo delle offerte nomina i loro piatti', () => {
+    const pranzo = SEED.offers.find((o) => o.id === 'o-pranzo')!;
+    expect(pranzo.description).not.toMatch(/a scelta/);
+    expect(pranzo.description.toLowerCase()).toContain('carbonara');
   });
 });

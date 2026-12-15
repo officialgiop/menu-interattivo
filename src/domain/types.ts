@@ -16,5 +16,5 @@ export interface Dish {
 }
 export interface Offer { id: string; title: string; description: string; price: number; dishIds: string[]; active: boolean }
 export interface Identity { name: string; logo: MediaRef|null; accent: string }
-export interface MenuState { schemaVersion: 1; identity: Identity; categories: Category[]; dishes: Dish[]; offers: Offer[] }
+export interface MenuState { schemaVersion: 1; seedVersion?: number; identity: Identity; categories: Category[]; dishes: Dish[]; offers: Offer[] }
 export interface Filters { glutenFree: boolean; lactoseFree: boolean; vegetarian: boolean; vegan: boolean }

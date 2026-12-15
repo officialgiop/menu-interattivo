@@ -1,4 +1,4 @@
-import { SEED } from '../data/seed';
+import { SEED, SEED_VERSION } from '../data/seed';
 import type { MenuState } from '../domain/types';
 
 export const STORAGE_KEY = 'menu-demo:state';
@@ -10,11 +10,20 @@ const listeners = new Set<Listener>();
 // Cache: stessa referenza finché il testo salvato non cambia (per useSyncExternalStore).
 let cache: { raw: string | null; state: MenuState } | null = null;
 
+/** Controllo di forma minimo: dati salvati rovinati o di un'altra versione → SEED. */
+function looksValid(data: unknown): data is MenuState {
+  const d = data as Partial<MenuState> | null;
+  return !!d && typeof d === 'object'
+    && d.schemaVersion === SEED.schemaVersion && d.seedVersion === SEED_VERSION
+    && !!d.identity && typeof d.identity === 'object' && typeof d.identity.name === 'string'
+    && Array.isArray(d.categories) && Array.isArray(d.dishes) && Array.isArray(d.offers);
+}
+
 function parse(raw: string | null): MenuState {
   if (raw === null) return SEED;
   try {
-    const data = JSON.parse(raw) as MenuState;
-    return data && data.schemaVersion === SEED.schemaVersion ? data : SEED;
+    const data: unknown = JSON.parse(raw);
+    return looksValid(data) ? data : SEED;
   } catch {
     return SEED;
   }
