@@ -1,4 +1,4 @@
-import { activeOffers, dishById, isOffered, isSeafood, matchesFilters, sideFor, visibleCategories, wineFor } from '../domain/selectors';
+import { activeOffers, dishById, isOffered, isSeafood, matchesFilters, NEXT_COURSE, sideFor, visibleCategories, wineFor } from '../domain/selectors';
 import type { Dish, Filters, MenuState } from '../domain/types';
 import { dishScore } from './path';
 
@@ -28,9 +28,9 @@ function candidate(s: MenuState, e: NudgeEvent, ctx: NudgeContext): Nudge | null
   if (e.type === 'favorite') {
     const fav = dishById(s, e.dishId);
     if (!fav) return null;
-    // Primi e secondi hanno il loro consiglio (la portata successiva); il vino lo suggerisce l'icona 🍷 sulla slide.
+    // Antipasti, primi e secondi hanno il loro consiglio (la portata successiva); il vino lo suggerisce l'icona 🍷 sulla slide.
     const favCourse = courseOf(s, fav);
-    if (favCourse === 'primo' || favCourse === 'secondo') return null;
+    if (favCourse && NEXT_COURSE[favCourse]) return null;
     const wine = wineFor(s, fav);
     if (ok(wine) && !inOrder(wine)) return make(wine, `Con questo, un calice di ${wine.name}?`);
     const side = sideFor(s, fav);
@@ -63,20 +63,18 @@ function nextCourseForSaved(s: MenuState, e: NudgeEvent, ctx: NudgeContext): Nud
   const fav = dishById(s, e.dishId);
   if (!fav) return null;
   const course = courseOf(s, fav);
-  if (course !== 'primo' && course !== 'secondo') return null;
-  const next = course === 'primo' ? 'secondo' : 'contorno';
+  const next = course && NEXT_COURSE[course];
+  if (!next) return null;
   if (ctx.orderDishIds.some(id => { const d = dishById(s, id); return d && courseOf(s, d) === next; })) return null;
   const usable = (d: Dish) => isOffered(s, d) && courseOf(s, d) === next && matchesFilters(d, ctx.filters) && !ctx.orderDishIds.includes(d.id);
   const ranked = s.dishes.filter(usable).sort((a, b) => dishScore(b) - dishScore(a) || a.order - b.order);
-  let pick: Dish | undefined;
-  if (course === 'secondo') {
-    const paired = sideFor(s, fav);
-    pick = paired && usable(paired) ? paired : ranked[0];
-  } else {
-    pick = ranked.find(d => isSeafood(d) === isSeafood(fav)) ?? ranked[0];
-  }
+  // Prima il piatto abbinato dal ristoratore; poi, tra antipasti/primi/secondi, uno dello stesso "mondo" (mare con mare).
+  const paired = sideFor(s, fav);
+  const pick = paired && usable(paired)
+    ? paired
+    : (next === 'contorno' ? ranked[0] : ranked.find(d => isSeafood(d) === isSeafood(fav)) ?? ranked[0]);
   if (!pick) return null;
-  const text = course === 'primo' ? `Per proseguire, un secondo: ${pick.name}?` : `Con questo, un contorno: ${pick.name}?`;
+  const text = next === 'contorno' ? `Con questo, un contorno: ${pick.name}?` : `Per proseguire, un ${next}: ${pick.name}?`;
   return { id: `next:${pick.id}`, text, dishId: pick.id };
 }
 

@@ -1,6 +1,6 @@
 import { ALLERGEN_DISCLAIMER, ALLERGENS, SHOW_ALLERGEN_DISCLAIMER } from '../domain/allergens';
 import { formatAmount } from '../domain/format';
-import { sideFor, wineFor } from '../domain/selectors';
+import { courseOf, sideFor, wineFor } from '../domain/selectors';
 import type { Dish } from '../domain/types';
 import { toggleFavorite, useOrder } from '../store/orderStore';
 import { useMenu } from '../store/useMenu';
@@ -30,12 +30,14 @@ export function DishDetailsSheet({ dish, onClose, onOpenDish, onOpenWine, noPhot
   );
 }
 
-/** «Con questo, un contorno di X e un calice di Y?» */
-function maitreLine(wine: Dish | null, side: Dish | null): string {
+/** «Con questo, come secondo X e un calice di Y?» */
+function maitreLine(wine: Dish | null, side: Dish | null, sideCourse: string): string {
   const w = wine ? `un calice di ${wine.name}` : '';
-  const c = side ? `un contorno di ${side.name}` : '';
+  const c = side ? `come ${sideCourse} ${side.name}` : '';
   return `Con questo, ${[c, w].filter(Boolean).join(' e ')}?`;
 }
+
+const COURSE_LABEL: Record<string, string> = { primo: 'Primo', secondo: 'Secondo', contorno: 'Contorno' };
 
 const glassOrBottle = (wine: Dish): string => {
   const w = wine.wine;
@@ -74,6 +76,7 @@ function DetailsBody({ dish, onOpenDish, onOpenWine, noPhoto }: { dish: Dish; on
   const inOrder = useOrder().some(l => l.dishId === dish.id);
   const side = sideFor(menu, dish);
   const wine = dish.wine ? null : wineFor(menu, dish);
+  const sideCourse = (side && courseOf(menu, side)) || 'contorno';
   const showWine = !!wine && !!onOpenWine;
   const showSide = !!side && !dish.wine;
   const hasPair = showWine || showSide;
@@ -96,13 +99,13 @@ function DetailsBody({ dish, onOpenDish, onOpenWine, noPhoto }: { dish: Dish; on
           type="button" className="maitre-note glass" data-testid="maitre-note"
           onClick={() => (wine && onOpenWine ? onOpenWine(dish.id) : side && onOpenDish(side.id))}
         >
-          <MaitreText text={maitreLine(showWine ? wine : null, showSide ? side : null)} />
+          <MaitreText text={maitreLine(showWine ? wine : null, showSide ? side : null, sideCourse)} />
         </button>
       )}
 
       {hasPair && (
         <>
-          <h3 className="section-label">{showWine && showSide ? 'Vino e contorno' : showWine ? 'Vino abbinato' : 'Contorno abbinato'}</h3>
+          <h3 className="section-label">{showWine && showSide ? `Vino e ${sideCourse}` : showWine ? 'Vino abbinato' : `${COURSE_LABEL[sideCourse] ?? 'Piatto'} abbinato`}</h3>
           {showSide && side && <PairRow dish={side} note={side.shortDescription} price={priceText(side)} onOpen={() => onOpenDish(side.id)} />}
           {showWine && wine && onOpenWine && (
             <PairRow dish={wine} note={wine.wine ? wineMeta(wine.wine) : ''} price={glassOrBottle(wine)} onOpen={() => onOpenWine(dish.id)} />

@@ -287,17 +287,14 @@ describe('Suggerimenti spontanei', () => {
     expect(note()).toBeNull();
   });
 
-  test('♡ su antipasti con vino: un consiglio, poi una pausa tra i suggerimenti spontanei', () => {
+  test('♡ su un dolce con vino: un consiglio, che non si ripete per lo stesso vino', () => {
     render(<ClientApp />);
-    act(() => toggleFavorite(dish('Battuta di Fassona al coltello').id));
-    expect(note()).toHaveTextContent('Con questo, un calice di Franciacorta Brut Cuvée Prestige?');
+    act(() => toggleFavorite(dish('Tiramisù della casa').id));
+    expect(note()).toHaveTextContent('Con questo, un calice di Moscato');
     closeNote();
-    act(() => toggleFavorite(dish('Tagliere del Borgo').id));
+    act(() => toggleFavorite(dish('Tiramisù della casa').id));
+    act(() => toggleFavorite(dish('Tiramisù della casa').id));
     expect(note()).toBeNull();
-    advance(NUDGE_LIMITS.minGapMs);
-    act(() => toggleFavorite(dish('Tagliere del Borgo').id));
-    act(() => toggleFavorite(dish('Tagliere del Borgo').id));
-    expect(note()).toHaveTextContent('Con questo, un calice di');
   });
 
   test('♡ su un primo o un secondo: niente vino nel suggerimento, solo la portata successiva', () => {
@@ -312,15 +309,15 @@ describe('Suggerimenti spontanei', () => {
     expect(note()).not.toHaveTextContent('calice');
   });
 
-  test('tocco sul vino consigliato (♡ su un antipasto): si apre la sua scheda, senza lasciare il piatto', () => {
+  test('tocco sul vino consigliato (♡ su un dolce): si apre la sua scheda, senza lasciare il piatto', () => {
     render(<ClientApp />);
     advance(OPEN_NUDGE_DELAY_MS);
     advance(NUDGE_LIMITS.minGapMs);
-    act(() => toggleFavorite(dish('Battuta di Fassona al coltello').id));
-    fireEvent.click(within(note()!).getByRole('button', { name: /Con questo, un calice di Franciacorta/ }));
+    act(() => toggleFavorite(dish('Tiramisù della casa').id));
+    fireEvent.click(within(note()!).getByRole('button', { name: /Con questo, un calice di Moscato/ }));
     const sheet = screen.getByRole('dialog');
-    expect(within(sheet).getByRole('heading', { name: /Franciacorta/ })).toBeInTheDocument();
-    expect(within(sheet).getByRole('button', { name: /Salva nella mia selezione/ })).toBeInTheDocument();
+    expect(within(sheet).getByRole('heading', { name: /Moscato/ })).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Salva nella mia selezione' })).toBeInTheDocument();
   });
 
   test('♡ su un primo: il tocco sul secondo consigliato lo apre come scheda sopra la slide', () => {
@@ -372,7 +369,7 @@ describe('Suggerimenti spontanei', () => {
     advance(OPEN_NUDGE_DELAY_MS);
     advance(NUDGE_LIMITS.minGapMs);
     fireEvent.scroll(document.querySelector('.welcome')!);
-    act(() => toggleFavorite(dish('Battuta di Fassona al coltello').id));
+    act(() => toggleFavorite(dish('Tiramisù della casa').id));
     expect(note()).toBeNull();
     advance(NUDGE_LIMITS.scrollQuietMs);
     expect(note()).toHaveTextContent('Con questo, un calice di');

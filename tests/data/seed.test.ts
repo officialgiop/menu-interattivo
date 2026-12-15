@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { SEED, SEED_VERSION } from '../../src/data/seed';
+import { NEXT_COURSE } from '../../src/domain/selectors';
 import { validateDish } from '../../src/domain/validation';
 import type { Dish } from '../../src/domain/types';
 
@@ -67,6 +68,22 @@ describe('SEED Osteria del Borgo', () => {
     expect(SEED.offers.some((o) => o.title.includes('degustazione') && o.price === 55)).toBe(true);
   });
 
+  test('ogni antipasto, primo e secondo ha il piatto successivo abbinato; i dolci restano a sé', () => {
+    for (const d of SEED.dishes) {
+      const c = courseOf(d);
+      if (NEXT_COURSE[c]) expect(d.pairing?.sideId, d.id).toBeTruthy();
+      if (c === 'dolce' || c === 'contorno') expect(d.pairing?.sideId ?? null, d.id).toBeNull();
+    }
+  });
+
+  test('ogni piatto (bibite escluse), dolci e contorni compresi, ha un vino abbinato', () => {
+    for (const d of SEED.dishes) {
+      const c = courseOf(d);
+      if (c === 'vino' || c === 'bibita') continue;
+      expect(d.pairing?.wineId, d.id).toBeTruthy();
+    }
+  });
+
   test('abbinamenti puntano a piatti esistenti del tipo giusto', () => {
     let count = 0;
     for (const d of SEED.dishes) {
@@ -79,7 +96,8 @@ describe('SEED Osteria del Borgo', () => {
       }
       if (d.pairing.sideId) {
         const s = SEED.dishes.find((x) => x.id === d.pairing!.sideId);
-        expect(s && courseOf(s), `${d.id} -> ${d.pairing.sideId}`).toBe('contorno');
+        // La catena del pasto: antipasto→primo, primo→secondo, secondo→contorno.
+        expect(s && courseOf(s), `${d.id} -> ${d.pairing.sideId}`).toBe(NEXT_COURSE[courseOf(d)!]);
       }
     }
     expect(count).toBeGreaterThanOrEqual(10);

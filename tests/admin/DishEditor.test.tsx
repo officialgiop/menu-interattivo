@@ -44,15 +44,15 @@ describe('DishEditor', () => {
     expect(d.wine).toMatchObject({ bottlePrice: 28, glassPrice: null });
   });
 
-  test('abbinamento: la select dei vini elenca solo vini, i contorni solo contorni; salva wineId', () => {
+  test('abbinamento: la select dei vini elenca solo vini, quella del piatto successivo solo i secondi (carbonara è un primo); salva wineId', () => {
     render(<DishEditor dishId="d-carbonara" onClose={() => {}} />);
     const wineSel = screen.getByLabelText('Vino consigliato') as HTMLSelectElement;
     const wines = getState().dishes.filter(d => d.wine);
     expect(wines.length).toBeGreaterThan(0);
     const values = Array.from(wineSel.options).map(o => o.value).filter(Boolean);
     expect(values.sort()).toEqual(wines.map(w => w.id).sort());
-    const sideSel = screen.getByLabelText('Contorno consigliato') as HTMLSelectElement;
-    const sideIds = getState().dishes.filter(d => d.categoryId === 'cat-contorni').map(d => d.id);
+    const sideSel = screen.getByLabelText('Secondo consigliato') as HTMLSelectElement;
+    const sideIds = getState().dishes.filter(d => d.categoryId === 'cat-secondi').map(d => d.id);
     expect(Array.from(sideSel.options).map(o => o.value).filter(Boolean).sort()).toEqual(sideIds.sort());
 
     fireEvent.change(wineSel, { target: { value: wines[0].id } });

@@ -327,7 +327,7 @@ describe('Scheda del piatto', () => {
     expect(sheet.querySelector('.details__photo img')).not.toBeNull();
     const note = within(sheet).getByTestId('maitre-note');
     expect(note).toHaveTextContent('Il Maître consiglia');
-    expect(note).toHaveTextContent('Con questo, un calice di Franciacorta');
+    expect(note).toHaveTextContent('Con questo, come primo Spaghetti alla carbonara e un calice di Franciacorta');
     expect(within(sheet).queryByRole('button', { name: 'Vino abbinato' })).toBeNull();
   });
 
@@ -337,7 +337,7 @@ describe('Scheda del piatto', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
     fireEvent.click(within(screen.getByTestId('listview')).getByRole('button', { name: /Cotoletta alla milanese/ }));
     const sheet = screen.getByRole('dialog');
-    expect(within(sheet).getByTestId('maitre-note')).toHaveTextContent(/un contorno di .+ e un calice di /);
+    expect(within(sheet).getByTestId('maitre-note')).toHaveTextContent(/come contorno .+ e un calice di /);
     fireEvent.click(within(sheet).getByRole('button', { name: /^Salva nella mia selezione: Insalata/ }));
     expect(within(sheet).getByRole('button', { name: /^Togli dalla mia selezione: Insalata/ })).toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: /^Salva nella mia selezione: Franciacorta|^Salva nella mia selezione: \w/ })).toBeInTheDocument();
@@ -436,7 +436,7 @@ describe('Rifiniture (revisione finale)', () => {
   test('dettagli di un piatto esaurito: "Esaurito", niente aggiunta (M5)', () => {
     const carbonara = { ...SEED.dishes.find(d => d.id === 'd-carbonara')!, available: false };
     render(<DishDetailsSheet dish={carbonara} onClose={() => {}} onOpenDish={() => {}} />);
-    expect(screen.queryByRole('button', { name: /Salva nella mia selezione/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Salva nella mia selezione' })).toBeNull();
     const btn = screen.getByRole('button', { name: /Esaurito/ });
     expect(btn).toBeDisabled();
     fireEvent.click(btn);

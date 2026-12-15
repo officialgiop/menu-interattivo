@@ -1,4 +1,4 @@
-import type { Category, Dish, Filters, MenuState, Offer } from './types';
+import type { Category, Course, Dish, Filters, MenuState, Offer } from './types';
 
 export const NO_FILTERS: Filters = { glutenFree: false, lactoseFree: false, vegetarian: false, vegan: false };
 
@@ -62,6 +62,15 @@ export function wineFor(s: MenuState, d: Dish): Dish | null {
   return availableDish(s, d.pairing?.wineId);
 }
 
+/** Portata del piatto (dalla sua categoria). */
+export function courseOf(s: MenuState, d: Dish): Course | undefined {
+  return s.categories.find(c => c.id === d.categoryId)?.course;
+}
+
+/** La catena del pasto: dopo l'antipasto il primo, poi il secondo, poi il contorno. I dolci restano a sé. */
+export const NEXT_COURSE: Partial<Record<Course, Course>> = { antipasto: 'primo', primo: 'secondo', secondo: 'contorno' };
+
+/** Il piatto della portata successiva abbinato dal ristoratore (se disponibile). */
 export function sideFor(s: MenuState, d: Dish): Dish | null {
   return availableDish(s, d.pairing?.sideId);
 }

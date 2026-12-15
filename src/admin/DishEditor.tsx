@@ -6,6 +6,7 @@ import { update } from '../store/menuStore';
 import { useMenu } from '../store/useMenu';
 import { AllergenPicker } from './AllergenPicker';
 import { MediaEditor } from './MediaEditor';
+import { NEXT_COURSE } from '../domain/selectors';
 import { PairingEditor } from './PairingEditor';
 import { PRICE_ERROR } from './PriceEditor';
 import { WineFields, type WineDraft } from './WineFields';
@@ -102,8 +103,10 @@ export function DishEditor({ dishId, initialCategoryId, onClose }: Props) {
       let pairing = draft.pairing;
       if (pairing) {
         const wineOk = pairing.wineId && s.dishes.some(d => d.id === pairing!.wineId && d.wine !== null && d.id !== existing?.id);
-        const sideOk = pairing.sideId && s.dishes.some(d => d.id === pairing!.sideId && d.id !== existing?.id
-          && s.categories.find(c => c.id === d.categoryId)?.course === 'contorno');
+        const ownCourse = s.categories.find(c => c.id === categoryId)?.course;
+        const nextCourse = ownCourse && NEXT_COURSE[ownCourse];
+        const sideOk = pairing.sideId && nextCourse && s.dishes.some(d => d.id === pairing!.sideId && d.id !== existing?.id
+          && s.categories.find(c => c.id === d.categoryId)?.course === nextCourse);
         pairing = { wineId: wineOk ? pairing.wineId : null, sideId: sideOk ? pairing.sideId : null, reason: pairing.reason };
         if (!pairing.wineId && !pairing.sideId && !pairing.reason) pairing = null;
       }
@@ -205,7 +208,7 @@ export function DishEditor({ dishId, initialCategoryId, onClose }: Props) {
       {!isWine && (
         <section className="card">
           <h3>Abbinamento</h3>
-          <PairingEditor dishes={menu.dishes} categoryCourse={courseOf} selfId={existing?.id ?? null} value={pairing} onChange={setPairing} />
+          <PairingEditor dishes={menu.dishes} categoryCourse={courseOf} selfId={existing?.id ?? null} selfCourse={courseOf(categoryId)} value={pairing} onChange={setPairing} />
         </section>
       )}
 

@@ -19,8 +19,8 @@ const ctx = (over: Partial<NudgeContext> = {}): NudgeContext => ({
 });
 
 describe('limiti', () => {
-  // Un antipasto con vino abbinato: il suggerimento "spontaneo" per eccellenza.
-  const s = st([dish('a1', 'antipasto', { pairing: { wineId: 'w1', sideId: null, reason: '' } }), dish('w1', 'vino')]);
+  // Un dolce con vino abbinato: il suggerimento "spontaneo" per eccellenza (antipasti, primi e secondi propongono la portata dopo).
+  const s = st([dish('a1', 'dolce', { pairing: { wineId: 'w1', sideId: null, reason: '' } }), dish('w1', 'vino')]);
   const ev = { type: 'favorite' as const, dishId: 'a1' };
   test('limiti esportati', () => {
     expect(NUDGE_LIMITS).toEqual({ maxPerSession: 3, minGapMs: 60_000, scrollQuietMs: 3_000 });
@@ -51,6 +51,19 @@ describe('limiti', () => {
   });
   test('all\'apertura del menu non c\'è nessun suggerimento (il piatto del giorno è già in evidenza)', () => {
     expect(decideNudge(st([dish('sp', 'secondo', { dailySpecial: true })]), { type: 'orderChanged' }, ctx())).toEqual({ action: 'none' });
+  });
+});
+
+describe('catena del pasto', () => {
+  test('♡ su un antipasto: si propone un primo (quello abbinato dal ristoratore); i dolci restano a sé', () => {
+    const s = st([
+      dish('a1', 'antipasto', { pairing: { wineId: null, sideId: 'p2', reason: '' } }),
+      dish('p1', 'primo'), dish('p2', 'primo'), dish('d1', 'dolce'),
+    ]);
+    expect(decideNudge(s, { type: 'favorite', dishId: 'a1' }, ctx())).toEqual({
+      action: 'show', direct: true, nudge: { id: 'next:p2', text: 'Per proseguire, un primo: p2?', dishId: 'p2' },
+    });
+    expect(decideNudge(s, { type: 'favorite', dishId: 'd1' }, ctx())).toEqual({ action: 'none' });
   });
 });
 

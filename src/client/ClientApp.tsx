@@ -89,7 +89,7 @@ export function ClientApp() {
   for (const line of order) {
     const d = dishById(menu, line.dishId);
     const course = d && menu.categories.find(c => c.id === d.categoryId)?.course;
-    if (!d || (course !== 'primo' && course !== 'secondo') || seenWine.has(d.id)) continue;
+    if (!d || !(course === 'antipasto' || course === 'primo' || course === 'secondo') || seenWine.has(d.id)) continue;
     const w = wineFor(menu, d);
     if (w && isOffered(menu, w) && !order.some(l => l.dishId === w.id)) wineHintIds.add(d.id);
   }

@@ -87,7 +87,7 @@ const dishes: Dish[] = [
     long: 'Prosciutto crudo tagliato a coltello, finocchiona, lardo di Colonnata e pecorino di fossa, accompagnati da mostarda di fichi e miele di castagno. Servito con schiacciata calda.',
     media: [img('1541529086526-db283c563270'), img('1486297678162-eb2a19b0a32d')],
     allergens: ['glutine', 'latte', 'senape', 'solfiti'],
-    pairing: { wineId: 'w-chianti', sideId: null, reason: 'La freschezza e il tannino morbido del Chianti Classico sgrassano i salumi e sposano il pecorino.' },
+    pairing: { wineId: 'w-chianti', sideId: 'd-pappardelle-ragu', reason: 'La freschezza e il tannino morbido del Chianti Classico sgrassano i salumi e sposano il pecorino.' },
   }),
   dish({
     id: 'd-battuta-fassona', cat: A, order: 1, name: 'Battuta di Fassona al coltello', price: 17, pushed: true,
@@ -95,7 +95,7 @@ const dishes: Dish[] = [
     long: 'Fassona piemontese battuta al coltello, condita con olio extravergine, scorza di limone e capperi di Pantelleria. Completata da tuorlo marinato e nocciole del Piemonte tostate.',
     media: [img('1546010361-3b7b468209e3')],
     allergens: ['uova', 'senape', 'frutta_guscio', 'solfiti'],
-    pairing: { wineId: 'w-franciacorta', sideId: null, reason: 'Le bollicine fini del Franciacorta puliscono il palato e bilanciano la dolcezza della carne cruda.' },
+    pairing: { wineId: 'w-franciacorta', sideId: 'd-carbonara', reason: 'Le bollicine fini del Franciacorta puliscono il palato e bilanciano la dolcezza della carne cruda.' },
   }),
   dish({
     id: 'd-vellutata-piselli', cat: A, order: 2, name: 'Vellutata di piselli e menta', price: 12,
@@ -103,7 +103,7 @@ const dishes: Dish[] = [
     long: 'Piselli freschi stufati con cipolla di Tropea e finiti con menta e un filo di olio extravergine. Serviti con grissino fatto in casa e un cucchiaio di stracciatella.',
     media: [img('1626200419199-391ae4be7a41')],
     allergens: ['glutine', 'latte', 'sedano'], tags: ['vegetariano', 'leggero'],
-    pairing: { wineId: 'w-vermentino', sideId: null, reason: 'Il Vermentino, sapido e floreale, rinfresca la dolcezza dei piselli e ne esalta la menta.' },
+    pairing: { wineId: 'w-vermentino', sideId: 'd-risotto-asparagi', reason: 'Il Vermentino, sapido e floreale, rinfresca la dolcezza dei piselli e ne esalta la menta.' },
   }),
   dish({
     id: 'd-insalata-ceci', cat: A, order: 3, name: 'Insalata di ceci, avocado e verdure croccanti', price: 13,
@@ -111,7 +111,7 @@ const dishes: Dish[] = [
     long: 'Ceci cotti a bassa temperatura, avocado, pomodorini datterini, ravanelli, germogli freschi e semi di zucca tostati, conditi con limone e olio extravergine nuovo. Un piatto fresco, sazia senza appesantire.',
     media: [img('1512621776951-a57141f2eefd')],
     allergens: [], tags: ['vegetariano', 'vegano', 'leggero'],
-    pairing: { wineId: 'w-gavi', sideId: null, reason: 'Un bianco di buona acidità come il Gavi sostiene la freschezza dell\'avocado e del limone.' },
+    pairing: { wineId: 'w-gavi', sideId: 'd-farfalle-pesto', reason: 'Un bianco di buona acidità come il Gavi sostiene la freschezza dell\'avocado e del limone.' },
   }),
   dish({
     id: 'd-polpettine-vitello', cat: A, order: 4, name: 'Polpettine di vitello alla piastra', price: 14,
@@ -119,7 +119,7 @@ const dishes: Dish[] = [
     long: 'Vitello piemontese e mortadella, impastati con pane, parmigiano e noce moscata, scottati alla piastra e serviti con rucola e una salsa leggera al pomodoro.',
     media: [img('1529042410759-befb1204b468')],
     allergens: ['glutine', 'uova', 'latte', 'sedano'], tags: ['bambini'],
-    pairing: { wineId: 'w-montepulciano', sideId: null, reason: 'Il Montepulciano, morbido e fruttato, accompagna la sapidità della carne senza coprirla.' },
+    pairing: { wineId: 'w-montepulciano', sideId: 'd-lasagna', reason: 'Il Montepulciano, morbido e fruttato, accompagna la sapidità della carne senza coprirla.' },
   }),
 
   // ───────── Primi ─────────
@@ -129,7 +129,7 @@ const dishes: Dish[] = [
     long: 'Spaghettoni trafilati al bronzo mantecati con punte di asparago, completati con burrata pugliese e guanciale croccante. Cremoso, sapido, con una nota verde.',
     media: [vid(6222175), img('1481931098730-318b6f776db0')],
     allergens: ['glutine', 'latte'],
-    pairing: { wineId: 'w-verdicchio', sideId: null, reason: 'Il Verdicchio, con la sua sapidità e il finale di mandorla, regge la cremosità della burrata.' },
+    pairing: { wineId: 'w-verdicchio', sideId: 'd-tagliata', reason: 'Il Verdicchio, con la sua sapidità e il finale di mandorla, regge la cremosità della burrata.' },
   }),
   dish({
     id: 'd-carbonara', cat: P, order: 1, name: 'Spaghetti alla carbonara', price: 17, pushed: true,
@@ -137,7 +137,7 @@ const dishes: Dish[] = [
     long: 'Ricetta romana senza panna: tuorli di galline ruspanti, pecorino romano DOP, guanciale croccante e pepe nero macinato al momento. Mantecata sul fuoco, servita subito.',
     media: [vid(6216452), img('1612874742237-6526221588e3')],
     allergens: ['glutine', 'uova', 'latte'], tags: ['bambini'],
-    pairing: { wineId: 'w-pinotgrigio', sideId: null, reason: 'Il Pinot Grigio, asciutto e minerale, taglia la ricchezza di uova e pecorino.' },
+    pairing: { wineId: 'w-pinotgrigio', sideId: 'd-maiale-mele', reason: 'Il Pinot Grigio, asciutto e minerale, taglia la ricchezza di uova e pecorino.' },
   }),
   dish({
     id: 'd-risotto-asparagi', cat: P, order: 2, name: 'Risotto agli asparagi e Parmigiano 36 mesi', price: 19,
@@ -145,7 +145,7 @@ const dishes: Dish[] = [
     long: 'Riso Carnaroli tostato e cotto in brodo vegetale, mantecato con burro e Parmigiano Reggiano 36 mesi. Asparagi verdi a rondelle e punte croccanti per finire.',
     media: [img('1476124369491-e7addf5db371')],
     allergens: ['latte', 'sedano', 'solfiti'], tags: ['vegetariano'], pushed: true,
-    pairing: { wineId: 'w-gavi', sideId: null, reason: 'Il Gavi, minerale e agrumato, ripulisce la cremosità del risotto e valorizza gli asparagi.' },
+    pairing: { wineId: 'w-gavi', sideId: 'd-cotoletta', reason: 'Il Gavi, minerale e agrumato, ripulisce la cremosità del risotto e valorizza gli asparagi.' },
   }),
   dish({
     id: 'd-risotto-gamberi', cat: P, order: 3, name: 'Risotto ai gamberi rossi e limone', price: 22, dailySpecial: true,
@@ -153,7 +153,7 @@ const dishes: Dish[] = [
     long: 'Carnaroli mantecato con una bisque dei carapaci dei gamberi, finito con gamberi rossi di Mazara appena scottati e scorza di limone di Sorrento.',
     media: [img('1551326844-4df70f78d0e9')],
     allergens: ['crostacei', 'latte', 'sedano', 'solfiti'],
-    pairing: { wineId: 'w-vermentino', sideId: null, reason: 'La sapidità del Vermentino accompagna la dolcezza dei gamberi e riprende l\'agrume del limone.' },
+    pairing: { wineId: 'w-vermentino', sideId: 'd-salmone', reason: 'La sapidità del Vermentino accompagna la dolcezza dei gamberi e riprende l\'agrume del limone.' },
   }),
   dish({
     id: 'd-pappardelle-ragu', cat: P, order: 4, name: 'Pappardelle al ragù di cinghiale', price: 20, pushed: true,
@@ -161,7 +161,7 @@ const dishes: Dish[] = [
     long: 'Pappardelle fresche tirate a mano ogni mattina, condite con un ragù di cinghiale marinato nel vino rosso e cotto lentamente per quattro ore con ginepro e alloro.',
     media: [vid(6221656), img('1551183053-bf91a1d81141')],
     allergens: ['glutine', 'uova', 'sedano', 'solfiti'],
-    pairing: { wineId: 'w-brunello', sideId: null, reason: 'Un Brunello di Montalcino ha la struttura giusta per un ragù di selvaggina lungamente cotto.' },
+    pairing: { wineId: 'w-brunello', sideId: 'd-brasato', reason: 'Un Brunello di Montalcino ha la struttura giusta per un ragù di selvaggina lungamente cotto.' },
   }),
   dish({
     id: 'd-lasagna', cat: P, order: 5, name: 'Lasagna della domenica', price: 16,
@@ -169,7 +169,7 @@ const dishes: Dish[] = [
     long: 'Sfoglia verde tirata a mattarello, ragù di manzo e maiale cotto sei ore, besciamella setosa e Parmigiano Reggiano. Gratinata al forno finché non si forma la crosticina.',
     media: [img('1574894709920-11b28e7367e3')],
     allergens: ['glutine', 'uova', 'latte', 'sedano'], tags: ['bambini'],
-    pairing: { wineId: 'w-chianti', sideId: null, reason: 'L\'acidità del Chianti Classico bilancia la ricchezza di ragù e besciamella.' },
+    pairing: { wineId: 'w-chianti', sideId: 'd-cotoletta', reason: 'L\'acidità del Chianti Classico bilancia la ricchezza di ragù e besciamella.' },
   }),
   dish({
     id: 'd-farfalle-pesto', cat: P, order: 6, name: 'Farfalle al pesto di basilico e pomodorini', price: 15,
@@ -177,7 +177,7 @@ const dishes: Dish[] = [
     long: 'Pesto preparato al mortaio con basilico genovese DOP, pinoli, Parmigiano e olio ligure, con pomodorini datterini confit. Un piatto estivo e profumato.',
     media: [img('1473093295043-cdd812d0e601')],
     allergens: ['glutine', 'latte', 'frutta_guscio'], tags: ['vegetariano', 'bambini'],
-    pairing: { wineId: 'w-vermentino', sideId: null, reason: 'Il Vermentino, ligure di carattere, è il compagno naturale del basilico.' },
+    pairing: { wineId: 'w-vermentino', sideId: 'd-cotoletta', reason: 'Il Vermentino, ligure di carattere, è il compagno naturale del basilico.' },
   }),
 
   // ───────── Secondi ─────────
@@ -229,6 +229,7 @@ const dishes: Dish[] = [
     long: 'Patate novelle tagliate a spicchi, arrostite in forno con rosmarino fresco, aglio in camicia e olio extravergine fino a doratura.',
     media: [img('1518977676601-b53f82aba655')],
     allergens: [], tags: ['vegetariano', 'vegano', 'bambini'],
+    pairing: { wineId: 'w-chianti', sideId: null, reason: 'Il Chianti Classico, di buon tannino, sostiene la croccantezza e il rosmarino delle patate.' },
   }),
   dish({
     id: 'd-spinaci', cat: C, order: 1, name: 'Spinaci saltati all\'aglio', price: 7,
@@ -236,6 +237,7 @@ const dishes: Dish[] = [
     long: 'Spinaci novelli saltati in padella con aglio, olio extravergine e un pizzico di peperoncino.',
     media: [img('1576045057995-568f588f82fb')],
     allergens: [], tags: ['vegetariano', 'vegano', 'leggero'],
+    pairing: { wineId: 'w-pinotgrigio', sideId: null, reason: 'Un Pinot Grigio asciutto e pulito accompagna la sapidità degli spinaci saltati all\'aglio.' },
   }),
   dish({
     id: 'd-panzanella', cat: C, order: 2, name: 'Panzanella toscana', price: 8,
@@ -243,6 +245,7 @@ const dishes: Dish[] = [
     long: 'Pane toscano raffermo ammollato, pomodori maturi, cetriolo, cipolla rossa di Certaldo e basilico, conditi con aceto di vino rosso e olio extravergine.',
     media: [img('1592417817098-8fd3d9eb14a5')],
     allergens: ['glutine', 'solfiti'], tags: ['vegetariano', 'vegano', 'leggero'],
+    pairing: { wineId: 'w-vermentino', sideId: null, reason: 'La freschezza sapida del Vermentino riprende il pomodoro e il basilico della panzanella.' },
   }),
   dish({
     id: 'd-verdure-grigliate', cat: C, order: 3, name: 'Verdure grigliate di stagione', price: 8,
@@ -250,6 +253,7 @@ const dishes: Dish[] = [
     long: 'Selezione di verdure di stagione grigliate e condite con olio extravergine, aceto balsamico di Modena IGP ed erbe aromatiche.',
     media: [img('1590779033100-9f60a05a013d')],
     allergens: ['solfiti'], tags: ['vegetariano', 'vegano', 'leggero'],
+    pairing: { wineId: 'w-verdicchio', sideId: null, reason: 'Il Verdicchio, sapido e di buona acidità, esalta il gusto affumicato delle verdure alla griglia.' },
   }),
   dish({
     id: 'd-insalata-mista', cat: C, order: 4, name: 'Insalata mista dell\'orto', price: 6,
@@ -257,6 +261,7 @@ const dishes: Dish[] = [
     long: 'Insalatine novelle, pomodori, carote, cetrioli e ravanelli dell\'orto, conditi al momento con olio extravergine e limone.',
     media: [img('1540420773420-3366772f4999')],
     allergens: [], tags: ['vegetariano', 'vegano', 'leggero'],
+    pairing: { wineId: 'w-gavi', sideId: null, reason: 'Il Gavi, minerale e agrumato, resta leggero con le verdure fresche dell\'orto.' },
   }),
 
   // ───────── Dolci ─────────
@@ -274,6 +279,7 @@ const dishes: Dish[] = [
     long: 'Panna fresca e baccello di vaniglia del Madagascar, cotta lentamente e servita con frutti rossi freschi marinati nello zucchero.',
     media: [img('1488477181946-6428a0291777')],
     allergens: ['latte'], tags: ['bambini'],
+    pairing: { wineId: 'w-moscato', sideId: null, reason: 'Il Moscato d\'Asti, dolce e delicato, accompagna la cremosità della panna cotta e il frutto rosso.' },
   }),
   dish({
     id: 'd-torta-limone', cat: D, order: 2, name: 'Tarte al limone meringata', price: 8,
@@ -281,6 +287,7 @@ const dishes: Dish[] = [
     long: 'Base di frolla al burro, crema al limone di Sorrento e meringa italiana fiammeggiata al momento.',
     media: [img('1519915028121-7d3463d20b13')],
     allergens: ['glutine', 'uova', 'latte'], tags: ['vegetariano'],
+    pairing: { wineId: 'w-prosecco', sideId: null, reason: 'Le bollicine del Prosecco Brut rinfrescano l\'agrume e bilanciano la dolcezza della meringa.' },
   }),
   dish({
     id: 'd-crostatine', cat: D, order: 3, name: 'Crostatine ai frutti di bosco', price: 8,
@@ -288,6 +295,7 @@ const dishes: Dish[] = [
     long: 'Piccole crostate di pasta frolla, riempite con crema chantilly alla vaniglia e frutti di bosco freschi.',
     media: [img('1620980776848-84ac10194945')],
     allergens: ['glutine', 'uova', 'latte'], tags: ['vegetariano', 'bambini'],
+    pairing: { wineId: 'w-moscato', sideId: null, reason: 'Il Moscato d\'Asti, dolce e aromatico, si sposa con la frutta di bosco e la frolla.' },
   }),
   dish({
     id: 'd-torta-pistacchio', cat: D, order: 4, name: 'Torta al pistacchio e lamponi', price: 9,
@@ -295,6 +303,7 @@ const dishes: Dish[] = [
     long: 'Pan di Spagna al pistacchio di Bronte, crema leggera alla vaniglia e lamponi freschi.',
     media: [img('1565958011703-44f9829ba187')],
     allergens: ['glutine', 'uova', 'latte', 'frutta_guscio'], tags: ['vegetariano'],
+    pairing: { wineId: 'w-prosecco', sideId: null, reason: 'Il Prosecco, fresco e fruttato, alleggerisce la ricchezza del pistacchio.' },
   }),
   dish({
     id: 'd-gelato', cat: D, order: 5, name: 'Gelato artigianale', price: 7,
@@ -302,6 +311,7 @@ const dishes: Dish[] = [
     long: 'Gelato preparato ogni giorno in laboratorio. Tre gusti a scelta tra fior di latte, fragola e vaniglia.',
     media: [img('1497034825429-c343d7c6a68f')],
     allergens: ['latte', 'uova'], tags: ['vegetariano', 'bambini'],
+    pairing: { wineId: 'w-prosecco', sideId: null, reason: 'Un calice di Prosecco ben freddo rinfresca il palato dopo la dolcezza del gelato.' },
   }),
 
   // ───────── Bibite ─────────
@@ -423,7 +433,7 @@ const wines: Dish[] = [
  * Versione dei dati di esempio: aumentarla quando il SEED cambia, così i dati salvati con una
  * versione precedente vengono scartati al prossimo avvio.
  */
-export const SEED_VERSION = 3;
+export const SEED_VERSION = 5;
 
 export const SEED: MenuState = {
   schemaVersion: 1,

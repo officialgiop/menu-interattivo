@@ -6,6 +6,7 @@ export type WineType = 'rosso'|'bianco'|'bollicine'|'rosato'|'dolce';
 export interface MediaRef { kind: 'image'|'video'; src: string }   // src: URL http(s) oppure "idb:<id>"
 export interface Category { id: string; name: string; course: Course; order: number; hidden: boolean }
 export interface WineInfo { type: WineType; glassPrice: number|null; bottlePrice: number|null; winery: string; region: string; vintage: number|null }
+/** `sideId`: il piatto consigliato della portata successiva (antipasto→primo, primo→secondo, secondo→contorno). */
 export interface Pairing { wineId: string|null; sideId: string|null; reason: string }
 export interface Dish {
   id: string; categoryId: string; name: string; shortDescription: string; longDescription: string;
