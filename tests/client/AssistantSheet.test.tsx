@@ -144,6 +144,41 @@ describe('Percorso guidato', () => {
     expect(pathRows().length).toBeGreaterThan(0);
   });
 
+  test('escludendo i solfiti nessun calice nel percorso (C1)', () => {
+    renderSheet();
+    expect(screen.getByRole('heading', { name: 'Che fame hai?' })).toBeInTheDocument();
+    choose(/^Normale/);
+    choose('Altri…');
+    choose('Anidride solforosa e solfiti');
+    choose('Continua');
+    choose('Fai tu');
+    choose('Senza limiti');
+    expect(screen.getByRole('heading', { name: 'Ecco il tuo percorso' })).toBeInTheDocument();
+    expect(screen.queryByTestId('path-wine')).toBeNull();
+    expect(screen.queryByText('Calice abbinato')).toBeNull();
+    choose(/Aggiungi tutto/);
+    expect(getOrder().every(l => getState().dishes.find(d => d.id === l.dishId)!.wine === null)).toBe(true);
+  });
+
+  test('il calice del percorso dichiara un allergene escluso: il percorso si ricompone senza (C1)', () => {
+    renderSheet();
+    answerPath({ hunger: 'Normale', allergens: ['Glutine'], wine: 'Rosso', budget: 'Senza limiti' });
+    const wineId = screen.getByTestId('path-wine').getAttribute('data-dish-id')!;
+    act(() => update(s => { s.dishes.find(d => d.id === wineId)!.allergens = ['solfiti', 'glutine']; }));
+    expect(screen.queryByTestId('path-wine')?.getAttribute('data-dish-id')).not.toBe(wineId);
+  });
+
+  test('un piatto del percorso viene eliminato: niente schermo bianco, il percorso si ricompone (C3)', () => {
+    render(<ClientApp />);
+    fireEvent.click(screen.getByRole('button', { name: 'Chiedi al sommelier…' }));
+    answerPath({ hunger: 'Tanta', wine: 'Fai tu', budget: 'Senza limiti' });
+    const gone = rowIds()[0]!;
+    act(() => update(s => { s.dishes = s.dishes.filter(d => d.id !== gone); }));
+    expect(screen.getByRole('heading', { name: 'Ecco il tuo percorso' })).toBeInTheDocument();
+    expect(rowIds()).not.toContain(gone);
+    expect(pathRows().length).toBeGreaterThan(0);
+  });
+
   test('tocco su una riga del percorso porta al piatto', () => {
     const { onOpenDish } = renderSheet();
     answerPath({ hunger: 'Spuntino', wine: 'Niente vino', budget: 'Senza limiti' });

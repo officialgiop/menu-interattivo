@@ -1,5 +1,5 @@
 import { dishPrice } from '../domain/format';
-import { dishById, wineFor } from '../domain/selectors';
+import { dishById, isOffered, wineFor } from '../domain/selectors';
 import type { AllergenId, Course, Dish, MenuState, WineType } from '../domain/types';
 
 export interface PathAnswers {
@@ -23,19 +23,22 @@ function courseOf(s: MenuState, d: Dish): Course {
   return s.categories.find(c => c.id === d.categoryId)?.course ?? 'primo';
 }
 
+/**
+ * Il piatto (o il vino) rispetta allergie ed esigenze del cliente? Esclusione rigida degli
+ * allergeni anche per i vini; allergeni non dichiarati: per prudenza mai proposti a chi ne esclude.
+ * La dieta (vegetariano/vegano) non si applica ai vini, che non hanno tag di dieta.
+ */
+export function respectsNeeds(d: Dish, a: Pick<PathAnswers, 'allergens' | 'diet'>): boolean {
+  if (a.allergens.length > 0 && (d.allergens === null || a.allergens.some(x => d.allergens!.includes(x)))) return false;
+  if (d.wine !== null) return true;
+  if (a.diet === 'vegano') return d.tags.includes('vegano');
+  if (a.diet === 'vegetariano') return d.tags.includes('vegetariano') || d.tags.includes('vegano');
+  return true;
+}
+
 function eligible(s: MenuState, a: PathAnswers, courses: Course[]): Dish[] {
-  const visible = new Set(s.categories.filter(c => !c.hidden && courses.includes(c.course)).map(c => c.id));
   return s.dishes
-    .filter(d => visible.has(d.categoryId) && d.available)
-    .filter(d => {
-      if (a.allergens.length > 0) {
-        // Allergeni non dichiarati: per prudenza mai proposti a chi ne esclude.
-        if (d.allergens === null || a.allergens.some(x => d.allergens!.includes(x))) return false;
-      }
-      if (a.diet === 'vegano') return d.tags.includes('vegano');
-      if (a.diet === 'vegetariano') return d.tags.includes('vegetariano') || d.tags.includes('vegano');
-      return true;
-    })
+    .filter(d => isOffered(s, d) && courses.includes(courseOf(s, d)) && respectsNeeds(d, a))
     .sort(byScoreThenId);
 }
 
@@ -60,12 +63,11 @@ function mainDish(s: MenuState, dishes: Dish[]): Dish {
 function pickWine(s: MenuState, a: PathAnswers, main: Dish): Dish | null {
   if (a.wine === 'niente') return null;
   const ofType = (w: Dish) => a.wine === 'fai_tu' || w.wine?.type === (a.wine as WineType);
-  const wineCats = new Set(s.categories.filter(c => !c.hidden && c.course === 'vino').map(c => c.id));
   const wines = s.dishes
-    .filter(w => w.available && w.wine !== null && wineCats.has(w.categoryId) && ofType(w))
+    .filter(w => w.wine !== null && isOffered(s, w) && courseOf(s, w) === 'vino' && ofType(w) && respectsNeeds(w, a))
     .sort((x, y) => x.order - y.order);
   const paired = wineFor(s, main);
-  if (paired && paired.wine && ofType(paired)) return paired;
+  if (paired && paired.wine && ofType(paired) && respectsNeeds(paired, a)) return paired;
   return wines.find(w => w.pushed) ?? wines[0] ?? null;
 }
 
@@ -145,6 +147,8 @@ export function swapItem(s: MenuState, a: PathAnswers, current: PathResult, cour
   const pos = candidates.findIndex(d => d.id === currentId);
   const next = candidates[(pos + 1) % candidates.length];
   if (next.id === currentId) return current;
-  const dishes = current.items.map((it, i) => (i === index ? next : dishById(s, it.dishId)!));
-  return compose(s, a, dishes);
+  const dishes = current.items.map((it, i) => (i === index ? next : dishById(s, it.dishId)));
+  // Un piatto del percorso è stato eliminato: il percorso va ricomposto, non scambiato.
+  if (dishes.some(d => d === undefined)) return current;
+  return compose(s, a, dishes as Dish[]);
 }

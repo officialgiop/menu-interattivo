@@ -1,6 +1,6 @@
 import { ALLERGEN_DISCLAIMER, ALLERGENS } from '../domain/allergens';
 import { dishPrice, formatPrice } from '../domain/format';
-import { matchesFilters, NO_FILTERS } from '../domain/selectors';
+import { isOffered, matchesFilters, NO_FILTERS } from '../domain/selectors';
 import type { AllergenId, Course, Dish, Filters, MenuState, Tag, WineType } from '../domain/types';
 import { dishScore } from './path';
 
@@ -230,11 +230,17 @@ function lead(p: Parsed): string {
   return `Con ${p.ingredients.join(' e ')} ti consiglio:`;
 }
 
+/** Risposte su esigenze alimentari (senza glutine, lattosio, un allergene): sempre con l'avvertenza. */
+function withDisclaimer(p: Parsed, text: string): string {
+  const needs = p.filters.glutenFree || p.filters.lactoseFree || p.excluded.length > 0;
+  return needs ? `${text} ${ALLERGEN_DISCLAIMER}.` : text;
+}
+
 export function answerQuestion(s: MenuState, question: string): Answer {
   const q = normalize(question);
   const visible = new Map(s.categories.filter(c => !c.hidden).map(c => [c.id, c]));
   const catOrder = (d: Dish) => visible.get(d.categoryId)?.order ?? 0;
-  const candidates = s.dishes.filter(d => d.available && visible.has(d.categoryId));
+  const candidates = s.dishes.filter(d => isOffered(s, d));
   const rank = (list: Dish[]) => [...list]
     .sort((a, b) => dishScore(b) - dishScore(a) || catOrder(a) - catOrder(b) || a.order - b.order || (a.id < b.id ? -1 : 1))
     .slice(0, MAX_DISHES).map(d => d.id);
@@ -271,15 +277,15 @@ export function answerQuestion(s: MenuState, question: string): Answer {
         || dishScore(b) - dishScore(a) || a.order - b.order || (a.id < b.id ? -1 : 1))
       .slice(0, MAX_DISHES).map(d => d.id);
     return ids.length > 0
-      ? { kind: 'answer', text: pairingLead(p), dishIds: ids }
-      : { kind: 'answer', text: NO_MATCH_TEXT, dishIds: [] };
+      ? { kind: 'answer', text: withDisclaimer(p, pairingLead(p)), dishIds: ids }
+      : { kind: 'answer', text: withDisclaimer(p, NO_MATCH_TEXT), dishIds: [] };
   }
 
   if (hasConstraints(p) || p.ingredients.length > 0) {
     const ids = rank(candidates.filter(d => matches(p, d, visible.get(d.categoryId)?.course)));
     return ids.length > 0
-      ? { kind: 'answer', text: lead(p), dishIds: ids }
-      : { kind: 'answer', text: NO_MATCH_TEXT, dishIds: [] };
+      ? { kind: 'answer', text: withDisclaimer(p, lead(p)), dishIds: ids }
+      : { kind: 'answer', text: withDisclaimer(p, NO_MATCH_TEXT), dishIds: [] };
   }
 
   // 4. Consiglio generico: piatto del giorno e piatti spinti.

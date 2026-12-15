@@ -44,7 +44,7 @@ describe('answerQuestion', () => {
   test('senza glutine: solo piatti senza glutine, al massimo 3', () => {
     const a = answerQuestion(state, 'cosa avete senza glutine?');
     expect(a.kind).toBe('answer');
-    expect(a.text).toBe('Senza glutine ti consiglio questi:');
+    expect(a.text).toBe(`Senza glutine ti consiglio questi: ${ALLERGEN_DISCLAIMER}.`);
     expect(a.dishIds.length).toBeGreaterThan(0);
     expect(a.dishIds.length).toBeLessThanOrEqual(3);
     for (const id of a.dishIds) {
@@ -146,13 +146,13 @@ describe('answerQuestion', () => {
 
   test('un dolce senza uova: esclusione, non ingrediente', () => {
     const a = answerQuestion(state, 'un dolce senza uova');
-    expect(a.text).toBe('Senza uova ti consiglio questi:');
+    expect(a.text).toBe(`Senza uova ti consiglio questi: ${ALLERGEN_DISCLAIMER}.`);
     expect(a.dishIds.sort()).toEqual(['panna', 'sorbetto']);
   });
 
   test('senza frutta a guscio: esclude anche gli allergeni non dichiarati', () => {
     const a = answerQuestion(state, 'cosa avete senza frutta a guscio');
-    expect(a.text).toBe('Senza frutta a guscio ti consiglio questi:');
+    expect(a.text).toBe(`Senza frutta a guscio ti consiglio questi: ${ALLERGEN_DISCLAIMER}.`);
     expect(a.dishIds).not.toContain('ignoto');
     for (const id of a.dishIds) expect(byId(id).allergens).not.toBeNull();
   });
@@ -242,5 +242,26 @@ describe('vino con una portata come contesto', () => {
     const a = answerQuestion(paired, 'ho allergia al pesce, che vino rosso mi consigli?');
     expect(a.dishIds).toEqual([]);
     expect(a.text).toContain(ALLERGEN_DISCLAIMER);
+  });
+});
+
+describe('avvertenza allergeni sulle esigenze (C2)', () => {
+  const tail = ` ${ALLERGEN_DISCLAIMER}.`;
+  test.each([
+    'cosa avete senza glutine?',
+    'sono celiaco',
+    'qualcosa senza lattosio',
+    'un primo senza uova',
+    'senza frutta a guscio',
+  ])('«%s» porta l\'avvertenza', q => {
+    expect(answerQuestion(state, q).text.endsWith(tail)).toBe(true);
+  });
+  test('anche il testo "nessuna corrispondenza" porta l\'avvertenza', () => {
+    const a = answerQuestion(state, 'un dolce senza latte sotto i 2 euro');
+    expect(a.dishIds).toEqual([]);
+    expect(a.text.endsWith(tail)).toBe(true);
+  });
+  test('senza esigenze nessuna avvertenza', () => {
+    expect(answerQuestion(state, 'un rosso sotto i 40 euro').text).not.toContain(ALLERGEN_DISCLAIMER);
   });
 });

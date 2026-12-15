@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type RefObject } from 'react';
-import { buildPath, pathSignature, swapItem, type PathAnswers, type PathResult } from '../assistant/path';
+import { buildPath, pathSignature, respectsNeeds, swapItem, type PathAnswers, type PathResult } from '../assistant/path';
 import { answerQuestion } from '../assistant/freeQuestion';
 import { ALLERGEN_DISCLAIMER, ALLERGENS } from '../domain/allergens';
 import { dishPrice, formatPrice } from '../domain/format';
-import { dishById } from '../domain/selectors';
+import { dishById, isOffered } from '../domain/selectors';
 import type { AllergenId, Course, Dish, MenuState } from '../domain/types';
 import { setQty, useOrder } from '../store/orderStore';
 import { useMenu } from '../store/useMenu';
@@ -47,18 +47,14 @@ type Outcome = { kind: 'path'; path: PathResult } | { kind: 'none' };
 
 /** Il percorso mostrato vale ancora? (piatti disponibili, allergeni ed esigenze rispettati, prezzi invariati) */
 function stillValid(s: MenuState, a: PathAnswers, p: PathResult): boolean {
-  const visible = new Set(s.categories.filter(c => !c.hidden).map(c => c.id));
   const ok = (id: string) => {
     const d = dishById(s, id);
-    return d && d.available && visible.has(d.categoryId) ? d : null;
+    return d && isOffered(s, d) && respectsNeeds(d, a) ? d : null;
   };
   let total = 0;
   for (const item of p.items) {
     const d = ok(item.dishId);
     if (!d) return false;
-    if (a.allergens.length > 0 && (d.allergens === null || a.allergens.some(x => d.allergens!.includes(x)))) return false;
-    if (a.diet === 'vegano' && !d.tags.includes('vegano')) return false;
-    if (a.diet === 'vegetariano' && !d.tags.includes('vegetariano') && !d.tags.includes('vegano')) return false;
     total += dishPrice(d) ?? 0;
   }
   if (p.wineId) {
@@ -341,7 +337,9 @@ function PathView({ menu, answers, path, headingRef, onSwap, onOpenDish, onResta
   const ids = [...path.items.map(i => i.dishId), ...(wine ? [wine.id] : [])];
   const allIn = ids.every(id => order.some(l => l.dishId === id));
   const signature = pathSignature(path);
-  const canSwap = (course: Course) => pathSignature(swapItem(menu, answers, path, course)) !== signature;
+  // Finché il percorso non è stato ricomposto (piatto eliminato o cambiato), niente "Cambia".
+  const valid = stillValid(menu, answers, path);
+  const canSwap = (course: Course) => valid && pathSignature(swapItem(menu, answers, path, course)) !== signature;
   const addAll = () => { for (const id of ids) if (!order.some(l => l.dishId === id)) setQty(id, 1); };
 
   return (

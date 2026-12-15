@@ -142,3 +142,47 @@ describe('swapItem', () => {
     expect(swapItem(s, ans(), p, 'primo')).toBe(p);
   });
 });
+
+describe('vino e allergeni esclusi (C1)', () => {
+  const withWine = () => [
+    ...base().map(d => (d.id === 's1' ? { ...d, pairing: { wineId: 'w1', sideId: null, reason: 'abbinato' } } : d)),
+    wine('w1', 'rosso', 8, { allergens: ['solfiti'], pushed: true }),
+    wine('w2', 'bianco', 7, { allergens: ['solfiti'] }),
+  ];
+  test('allergene solfiti escluso: nessun calice (né abbinato né di ripiego)', () => {
+    const s = st(withWine());
+    expect(buildPath(s, ans({ wine: 'fai_tu', allergens: ['solfiti'] }))!.wineId).toBeNull();
+    expect(buildPath(s, ans({ wine: 'bianco', allergens: ['solfiti'] }))!.wineId).toBeNull();
+  });
+  test('allergene glutine: il calice resta', () => {
+    expect(buildPath(st(withWine()), ans({ wine: 'fai_tu', allergens: ['glutine'] }))!.wineId).toBe('w1');
+  });
+  test('vino con allergeni non dichiarati escluso a chi esclude qualcosa', () => {
+    const d = [...base(), wine('w3', 'rosso', 8, { allergens: null })];
+    expect(buildPath(st(d), ans({ wine: 'rosso', allergens: ['uova'] }))!.wineId).toBeNull();
+    expect(buildPath(st(d), ans({ wine: 'rosso' }))!.wineId).toBe('w3');
+  });
+  test('la dieta (vegano) non si applica ai vini', () => {
+    const d = [dish('s1', 'secondo', 10, { tags: ['vegano'] }), wine('w1', 'rosso', 8, { allergens: ['solfiti'] })];
+    expect(buildPath(st(d), ans({ hunger: 'spuntino', wine: 'rosso', diet: 'vegano' }))!.wineId).toBe('w1');
+  });
+  test('swapItem ricalcola il vino rispettando gli allergeni', () => {
+    const d = [...withWine(), dish('s2', 'secondo', 15)];
+    const s = st(d);
+    const a = ans({ wine: 'fai_tu', allergens: ['solfiti'] });
+    const p = buildPath(s, a)!;
+    expect(swapItem(s, a, p, 'secondo').wineId).toBeNull();
+  });
+});
+
+describe('swapItem con un piatto eliminato (C3)', () => {
+  test('restituisce il percorso invariato invece di lanciare', () => {
+    const d = [...base(), dish('s2', 'secondo', 20)];
+    const s = st(d);
+    const a = ans();
+    const p = buildPath(s, a)!;
+    const withoutAntipasto = st(d.filter(x => x.id !== 'a1').concat(dish('a2', 'antipasto', 9), dish('a3', 'antipasto', 9)));
+    expect(() => swapItem(withoutAntipasto, a, p, 'secondo')).not.toThrow();
+    expect(swapItem(withoutAntipasto, a, p, 'secondo')).toBe(p);
+  });
+});

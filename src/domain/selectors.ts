@@ -11,6 +11,13 @@ export function matchesFilters(d: Dish, f: Filters): boolean {
   return true;
 }
 
+/** In carta per il cliente: disponibile e in una categoria esistente e non nascosta. */
+export function isOffered(s: MenuState, d: Dish): boolean {
+  if (!d.available) return false;
+  const c = s.categories.find(x => x.id === d.categoryId);
+  return c !== undefined && !c.hidden;
+}
+
 export function visibleCategories(s: MenuState): Category[] {
   return s.categories.filter(c => !c.hidden).sort((a, b) => a.order - b.order);
 }
@@ -18,7 +25,7 @@ export function visibleCategories(s: MenuState): Category[] {
 export function visibleDishes(s: MenuState, categoryId: string, f: Filters): Dish[] {
   const rank = (d: Dish) => (d.dailySpecial ? 0 : d.pushed ? 1 : 2);
   return s.dishes
-    .filter(d => d.categoryId === categoryId && d.available && matchesFilters(d, f))
+    .filter(d => d.categoryId === categoryId && isOffered(s, d) && matchesFilters(d, f))
     .sort((a, b) => rank(a) - rank(b) || a.order - b.order);
 }
 
@@ -37,17 +44,18 @@ export function dishById(s: MenuState, id: string): Dish | undefined {
 }
 
 export function dailySpecial(s: MenuState): Dish | null {
-  return s.dishes.find(d => d.dailySpecial && d.available) ?? null;
+  return s.dishes.find(d => d.dailySpecial && isOffered(s, d)) ?? null;
 }
 
 export function activeOffers(s: MenuState): Offer[] {
-  return s.offers.filter(o => o.active && o.dishIds.every(id => dishById(s, id) !== undefined));
+  // Un'offerta senza piatti esistenti non è attiva (M10).
+  return s.offers.filter(o => o.active && o.dishIds.length > 0 && o.dishIds.every(id => dishById(s, id) !== undefined));
 }
 
 function availableDish(s: MenuState, id: string | null | undefined): Dish | null {
   if (!id) return null;
   const d = dishById(s, id);
-  return d && d.available ? d : null;
+  return d && isOffered(s, d) ? d : null;
 }
 
 export function wineFor(s: MenuState, d: Dish): Dish | null {
