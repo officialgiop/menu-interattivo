@@ -87,6 +87,8 @@ interface DishSlideProps {
   /** Vicina a quella in vista: carica i media (le lontane restano leggere). */
   near: boolean;
   inOrder: boolean;
+  /** Piatto salvato con un vino consigliato: il pulsante 🍷 lampeggia finché non lo si apre. */
+  wineHint?: boolean;
   showHint: boolean;
   onToggleOrder: () => void;
   onOpenWine: () => void;
@@ -94,7 +96,7 @@ interface DishSlideProps {
 }
 
 export function DishSlide({
-  dish, wine, active, near, inOrder, showHint, onToggleOrder, onOpenWine, onOpenDetails,
+  dish, wine, active, near, inOrder, wineHint = false, showHint, onToggleOrder, onOpenWine, onOpenDetails,
 }: DishSlideProps) {
   const label = dishLabel(dish);
   const needs = needLabels(dish);
@@ -135,7 +137,7 @@ export function DishSlide({
             <span className="action__label" aria-hidden="true">{inOrder ? 'Salvato' : 'Salva'}</span>
           </button>
           {wine && (
-            <button type="button" className="action" aria-label="Vino abbinato" onClick={onOpenWine}>
+            <button type="button" className={`action${wineHint ? ' action--hint' : ''}`} aria-label="Vino abbinato" onClick={onOpenWine}>
               <span className="action__icon">{Icons.wine()}</span>
               <span className="action__label" aria-hidden="true">Vino</span>
             </button>

@@ -21,9 +21,6 @@ export function useNudges(menu: MenuState, filters: Filters, paused: boolean) {
   const [nudge, setNudge] = useState<Nudge | null>(null);
   const session = useRef<Session>({ lastScrollAt: 0, shownCount: 0, lastShownAt: null, suggestedIds: [] });
   const pending = useRef<NudgeEvent | null>(null);
-  /** Dopo il vino, il consiglio sulla portata successiva: compare quando il primo svanisce e nessun pannello è aperto. */
-  const queued = useRef<Nudge | null>(null);
-  const [waiting, setWaiting] = useState<Nudge | null>(null);
   const retry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const live = useRef({ menu, filters, paused });
   live.current = { menu, filters, paused };
@@ -47,11 +44,10 @@ export function useNudges(menu: MenuState, filters: Filters, paused: boolean) {
       retry.current = setTimeout(() => attempt(e), NUDGE_LIMITS.scrollQuietMs);
     } else if (d.action === 'show') {
       const ses = session.current;
-      // Il vino chiesto con il ♡ non consuma il tetto dei suggerimenti spontanei né li esclude per sempre.
+      // Il consiglio chiesto con il ♡ non consuma il tetto dei suggerimenti spontanei né li esclude per sempre.
       session.current = d.direct
         ? { ...ses, lastShownAt: now }
         : { ...ses, shownCount: ses.shownCount + 1, lastShownAt: now, suggestedIds: [...ses.suggestedIds, d.nudge.dishId] };
-      queued.current = d.then ?? null;
       setNudge(d.nudge);
     }
   }, []);
@@ -78,17 +74,7 @@ export function useNudges(menu: MenuState, filters: Filters, paused: boolean) {
   }, [paused, attempt]);
 
   const markScroll = useCallback(() => { session.current.lastScrollAt = Date.now(); }, []);
-  const dismiss = useCallback(() => {
-    setNudge(null);
-    const q = queued.current;
-    queued.current = null;
-    if (q) setWaiting(q);
-  }, []);
-  useEffect(() => {
-    if (!waiting || paused) return;
-    const t = setTimeout(() => { setNudge(waiting); setWaiting(null); }, 350);
-    return () => clearTimeout(t);
-  }, [waiting, paused]);
+  const dismiss = useCallback(() => setNudge(null), []);
 
   // Mai una nota su un piatto che nel frattempo è esaurito, eliminato o escluso dai filtri.
   const dish = nudge ? dishById(menu, nudge.dishId) : undefined;

@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { dishById, isOffered, NO_FILTERS, visibleCategories, visibleDishes, wineFor } from '../domain/selectors';
 import type { Filters } from '../domain/types';
 import { readableTextOn } from '../domain/color';
+import { useOrder } from '../store/orderStore';
 import { useMenu } from '../store/useMenu';
 import { AssistantSheet } from './AssistantSheet';
 import { DishDetailsSheet } from './DishDetailsSheet';
@@ -69,6 +70,19 @@ export function ClientApp() {
   }));
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const closeSheet = () => setSheet(null);
+
+  // Primo o secondo salvato con un vino consigliato: il suo 🍷 lampeggia, finché il cliente non lo apre
+  // o non mette il vino in ordine.
+  const order = useOrder();
+  const [seenWine, setSeenWine] = useState<ReadonlySet<string>>(new Set());
+  const wineHintIds = new Set<string>();
+  for (const line of order) {
+    const d = dishById(menu, line.dishId);
+    const course = d && menu.categories.find(c => c.id === d.categoryId)?.course;
+    if (!d || (course !== 'primo' && course !== 'secondo') || seenWine.has(d.id)) continue;
+    const w = wineFor(menu, d);
+    if (w && isOffered(menu, w) && !order.some(l => l.dishId === w.id)) wineHintIds.add(d.id);
+  }
 
   useEffect(() => { document.title = `${menu.identity.name} · Menu`; }, [menu.identity.name]);
 
@@ -143,7 +157,8 @@ export function ClientApp() {
           onHome={() => setState(s => ({ ...s, screen: 'welcome' }))}
           onOpenIndex={() => setSheet({ kind: 'index', tab: categoryId })}
           onOpenDetails={id => setSheet({ kind: 'details', dishId: id })}
-          onOpenWine={id => setSheet({ kind: 'wine', dishId: id })}
+          onOpenWine={id => { setSeenWine(prev => new Set(prev).add(id)); setSheet({ kind: 'wine', dishId: id }); }}
+          wineHintIds={wineHintIds}
           onOpenOrder={() => setSheet({ kind: 'order' })}
           onScrollActivity={nudges.markScroll}
         />

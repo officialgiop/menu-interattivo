@@ -41,6 +41,8 @@ interface ImmersiveViewProps {
   onOpenIndex: () => void;
   onOpenDetails: (dishId: string) => void;
   onOpenWine: (dishId: string) => void;
+  /** Piatti salvati con un vino consigliato ancora da scoprire: il loro 🍷 lampeggia. */
+  wineHintIds?: ReadonlySet<string>;
   /** Apre "Il mio ordine". */
   onOpenOrder: () => void;
   /** Ogni scorrimento o swipe: i suggerimenti spontanei aspettano una pausa. */
@@ -157,6 +159,7 @@ export function ImmersiveView(props: ImmersiveViewProps) {
           onClearFilters={props.onClearFilters}
           onOpenDetails={props.onOpenDetails}
           onOpenWine={props.onOpenWine}
+          wineHintIds={props.wineHintIds}
           onScrollActivity={props.onScrollActivity}
         />
       )}
@@ -253,6 +256,7 @@ interface DishFeedProps {
   onClearFilters: () => void;
   onOpenDetails: (dishId: string) => void;
   onOpenWine: (dishId: string) => void;
+  wineHintIds?: ReadonlySet<string>;
   onScrollActivity?: () => void;
 }
 
@@ -388,6 +392,7 @@ function DishFeed(p: DishFeedProps) {
           active={i === p.index}
           near={Math.abs(i - p.index) <= 1}
           inOrder={p.inOrder(d.id)}
+          wineHint={p.wineHintIds?.has(d.id) ?? false}
           showHint={i === 0 && p.dishes.length > 1}
           onToggleOrder={() => toggleFavorite(d.id)}
           onOpenWine={() => p.onOpenWine(d.id)}

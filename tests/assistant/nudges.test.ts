@@ -82,25 +82,17 @@ describe('open', () => {
 describe('favorite', () => {
   const pair = (wineId: string | null, sideId: string | null) => ({ wineId, sideId, reason: '' });
   const ev = { type: 'favorite' as const, dishId: 's1' };
-  test('vino abbinato', () => {
-    const s = st([dish('s1', 'secondo', { pairing: pair('w1', 'c1') }), dish('w1', 'vino'), dish('c1', 'contorno')]);
+  test('antipasto con vino abbinato: il vino si propone (con tetto e pausa)', () => {
+    const s = st([dish('s1', 'antipasto', { pairing: pair('w1', 'c1') }), dish('w1', 'vino'), dish('c1', 'contorno')]);
     expect(decideNudge(s, ev, ctx())).toEqual({
-      action: 'show', nudge: { id: 'favorite:w1', text: 'Con questo, un calice di w1?', dishId: 'w1' }, direct: true,
-      then: { id: 'next:c1', text: 'Con questo, un contorno: c1?', dishId: 'c1' },
+      action: 'show', nudge: { id: 'favorite:w1', text: 'Con questo, un calice di w1?', dishId: 'w1' },
     });
   });
-  test('primo o secondo: il vino si propone sempre, anche oltre il tetto, la pausa e lo scorrimento', () => {
+  test('primo o secondo: nessun suggerimento sul vino (lo segnala l\'icona 🍷 sulla slide)', () => {
     for (const course of ['primo', 'secondo'] as const) {
       const s = st([dish('m1', course, { pairing: pair('w1', null) }), dish('w1', 'vino')]);
-      const busy = ctx({ shownCount: 3, lastShownAt: 999_999, lastScrollAt: 999_999, suggestedIds: ['w1'] });
-      expect(decideNudge(s, { type: 'favorite', dishId: 'm1' }, busy)).toMatchObject({ action: 'show', direct: true, nudge: { dishId: 'w1' } });
+      expect(decideNudge(s, { type: 'favorite', dishId: 'm1' }, ctx())).toEqual({ action: 'none' });
     }
-  });
-  test('primo o secondo: il vino già in lista, esaurito o fuori filtro non si propone', () => {
-    const s = st([dish('m1', 'primo', { pairing: pair('w1', null) }), dish('w1', 'vino')]);
-    expect(decideNudge(s, { type: 'favorite', dishId: 'm1' }, ctx({ orderDishIds: ['w1'] }))).toEqual({ action: 'none' });
-    const sold = st([dish('m1', 'primo', { pairing: pair('w1', null) }), dish('w1', 'vino', { available: false })]);
-    expect(decideNudge(sold, { type: 'favorite', dishId: 'm1' }, ctx())).toEqual({ action: 'none' });
   });
   test('altre portate (antipasto, dolce…): il vino segue il tetto e la pausa', () => {
     const s = st([dish('a1', 'antipasto', { pairing: pair('w1', null) }), dish('w1', 'vino')]);
@@ -111,11 +103,11 @@ describe('favorite', () => {
     expect(decideNudge(s, evA, ctx())).toMatchObject({ action: 'show' });
   });
   test('vino esaurito: ripiega sul contorno', () => {
-    const s = st([dish('s1', 'secondo', { pairing: pair('w1', 'c1') }), dish('w1', 'vino', { available: false }), dish('c1', 'contorno')]);
-    expect(decideNudge(s, ev, ctx())).toMatchObject({ nudge: { text: 'Con questo, un contorno: c1?', dishId: 'c1' }, direct: true });
+    const s = st([dish('s1', 'antipasto', { pairing: pair('w1', 'c1') }), dish('w1', 'vino', { available: false }), dish('c1', 'contorno')]);
+    expect(decideNudge(s, ev, ctx())).toMatchObject({ nudge: { text: 'Con questo, un contorno di c1?', dishId: 'c1' } });
   });
   test('vino già in ordine: contorno; entrambi in ordine: none', () => {
-    const s = st([dish('s1', 'secondo', { pairing: pair('w1', 'c1') }), dish('w1', 'vino'), dish('c1', 'contorno')]);
+    const s = st([dish('s1', 'antipasto', { pairing: pair('w1', 'c1') }), dish('w1', 'vino'), dish('c1', 'contorno')]);
     expect(decideNudge(s, ev, ctx({ orderDishIds: ['w1'] }))).toMatchObject({ nudge: { dishId: 'c1' } });
     expect(decideNudge(s, ev, ctx({ orderDishIds: ['w1', 'c1'] }))).toEqual({ action: 'none' });
   });
@@ -193,17 +185,17 @@ describe('portata successiva dopo il ♡', () => {
   const pair = (wineId: string | null, sideId: string | null) => ({ wineId, sideId, reason: '' });
   const fav = (dishId: string) => ({ type: 'favorite' as const, dishId });
 
-  test('♡ su un primo: dopo il vino si propone un secondo', () => {
+  test('♡ su un primo: si propone un secondo (dello stesso mondo, in evidenza)', () => {
     const s = st([dish('p1', 'primo', { pairing: pair('w1', null) }), dish('w1', 'vino'), dish('s1', 'secondo'), dish('s2', 'secondo', { pushed: true })]);
     const d = decideNudge(s, fav('p1'), ctx());
-    expect(d).toMatchObject({ action: 'show', direct: true, nudge: { dishId: 'w1' }, then: { dishId: 's2', text: 'Per proseguire, un secondo: s2?' } });
+    expect(d).toMatchObject({ action: 'show', direct: true, nudge: { dishId: 's2', text: 'Per proseguire, un secondo: s2?' } });
   });
 
-  test('♡ su un secondo: dopo il vino si propone un contorno (quello abbinato, altrimenti il più in evidenza)', () => {
+  test('♡ su un secondo: si propone un contorno (quello abbinato, altrimenti il più in evidenza)', () => {
     const s = st([dish('s1', 'secondo', { pairing: pair('w1', 'c2') }), dish('w1', 'vino'), dish('c1', 'contorno', { pushed: true }), dish('c2', 'contorno')]);
-    expect(decideNudge(s, fav('s1'), ctx())).toMatchObject({ then: { dishId: 'c2' } });
+    expect(decideNudge(s, fav('s1'), ctx())).toMatchObject({ direct: true, nudge: { dishId: 'c2' } });
     const free = st([dish('s1', 'secondo', { pairing: pair('w1', null) }), dish('w1', 'vino'), dish('c1', 'contorno'), dish('c2', 'contorno', { pushed: true })]);
-    expect(decideNudge(free, fav('s1'), ctx())).toMatchObject({ then: { dishId: 'c2' } });
+    expect(decideNudge(free, fav('s1'), ctx())).toMatchObject({ direct: true, nudge: { dishId: 'c2' } });
   });
 
   test('senza vino abbinato la portata successiva compare da sola, subito', () => {

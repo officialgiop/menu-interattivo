@@ -312,6 +312,18 @@
   transition: transform 150ms ease, border-color var(--transition);
 }
 .action:active .action__icon { transform: scale(0.92); }
+/* Vino consigliato per il piatto salvato: l'icona pulsa con un anello dorato (poche volte, poi resta evidenziata). */
+.action--hint .action__icon {
+  border-color: color-mix(in srgb, var(--accent) 75%, transparent);
+  color: var(--accent);
+  animation: wine-hint 1.4s ease-in-out 6;
+}
+.action--hint .action__label { color: var(--accent); }
+@keyframes wine-hint {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+  50% { transform: scale(1.12); box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .action--hint .action__icon { animation: none; } }
 .action svg { width: 22px; height: 22px; }
 .action svg.is-filled { fill: var(--accent); stroke: var(--accent); }
 .action.is-on .action__icon { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }

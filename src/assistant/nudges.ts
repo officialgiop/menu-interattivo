@@ -9,7 +9,7 @@ export interface NudgeContext {
 }
 export interface Nudge { id: string; text: string; dishId: string }
 /** `direct`: risposta a un gesto del cliente (♡ su un primo o un secondo), non un suggerimento spontaneo. */
-export type NudgeDecision = { action: 'show'; nudge: Nudge; direct?: boolean; then?: Nudge } | { action: 'defer' } | { action: 'none' };
+export type NudgeDecision = { action: 'show'; nudge: Nudge; direct?: boolean } | { action: 'defer' } | { action: 'none' };
 
 export const NUDGE_LIMITS = { maxPerSession: 3, minGapMs: 60_000, scrollQuietMs: 3_000, visibleMs: 6_000 };
 
@@ -38,6 +38,9 @@ function candidate(s: MenuState, e: NudgeEvent, ctx: NudgeContext): Nudge | null
   if (e.type === 'favorite') {
     const fav = dishById(s, e.dishId);
     if (!fav) return null;
+    // Primi e secondi hanno il loro consiglio (la portata successiva); il vino lo suggerisce l'icona 🍷 sulla slide.
+    const favCourse = courseOf(s, fav);
+    if (favCourse === 'primo' || favCourse === 'secondo') return null;
     const wine = wineFor(s, fav);
     if (ok(wine) && !inOrder(wine)) return make(wine, `Con questo, un calice di ${wine.name}?`);
     const side = sideFor(s, fav);
@@ -57,21 +60,6 @@ function candidate(s: MenuState, e: NudgeEvent, ctx: NudgeContext): Nudge | null
     .filter(d => dessertCats.has(d.categoryId) && ok(d) && featured(d))
     .sort((a, b) => dishScore(b) - dishScore(a) || a.order - b.order)[0];
   return best ? make(best, `Ti lascio spazio per ${best.name}?`) : null;
-}
-
-/**
- * ♡ su un primo o un secondo: il vino abbinato si propone sempre, subito. Lo ha chiesto il cliente
- * con un tocco, quindi non vale il tetto di suggerimenti, né la pausa, né l'attesa dopo lo scorrimento.
- */
-function wineForSavedMain(s: MenuState, e: NudgeEvent, ctx: NudgeContext): Nudge | null {
-  if (e.type !== 'favorite') return null;
-  const fav = dishById(s, e.dishId);
-  if (!fav) return null;
-  const course = courseOf(s, fav);
-  if (course !== 'primo' && course !== 'secondo') return null;
-  const wine = wineFor(s, fav);
-  if (!wine || !isOffered(s, wine) || !matchesFilters(wine, ctx.filters) || ctx.orderDishIds.includes(wine.id)) return null;
-  return { id: `favorite:${wine.id}`, text: `Con questo, un calice di ${wine.name}?`, dishId: wine.id };
 }
 
 /**
@@ -103,9 +91,7 @@ function nextCourseForSaved(s: MenuState, e: NudgeEvent, ctx: NudgeContext): Nud
 }
 
 export function decideNudge(s: MenuState, e: NudgeEvent, ctx: NudgeContext): NudgeDecision {
-  const wine = wineForSavedMain(s, e, ctx);
   const next = nextCourseForSaved(s, e, ctx);
-  if (wine) return { action: 'show', nudge: wine, direct: true, ...(next ? { then: next } : {}) };
   if (next) return { action: 'show', nudge: next, direct: true };
   if (ctx.shownCount >= NUDGE_LIMITS.maxPerSession) return NONE;
   if (ctx.lastShownAt !== null && ctx.now - ctx.lastShownAt < NUDGE_LIMITS.minGapMs) return NONE;

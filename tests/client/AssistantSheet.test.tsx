@@ -297,61 +297,51 @@ describe('Suggerimenti spontanei', () => {
     expect(note()).toBeNull();
   });
 
-  test('♡ su un primo o un secondo: il vino compare sempre, anche oltre il tetto e senza pausa', () => {
+  test('♡ su un primo o un secondo: niente vino nel suggerimento, solo la portata successiva', () => {
     render(<ClientApp />);
     advance(OPEN_NUDGE_DELAY_MS);
-    // Il suggerimento di apertura è appena comparso: per gli altri varrebbe la pausa di un minuto.
-    act(() => toggleFavorite(dish('Tagliata di controfiletto con rucola e Grana').id));
-    expect(note()).toHaveTextContent('Con questo, un calice di Barolo');
-    act(() => toggleFavorite(dish('Cotoletta alla milanese').id));
-    expect(note()).toHaveTextContent('Con questo, un calice di Franciacorta');
+    // Il suggerimento di apertura è appena comparso: il consiglio chiesto con il ♡ non aspetta pause.
     act(() => toggleFavorite(dish('Spaghetti alla carbonara').id));
-    expect(note()).toHaveTextContent('Con questo, un calice di');
-    // E non consuma il tetto: gli altri suggerimenti spontanei restano disponibili.
+    expect(note()).toHaveTextContent('Per proseguire, un secondo:');
+    expect(note()).not.toHaveTextContent('calice');
+    act(() => toggleFavorite(dish('Tagliata di controfiletto con rucola e Grana').id));
+    expect(note()).toHaveTextContent('Con questo, un contorno:');
+    expect(note()).not.toHaveTextContent('calice');
+  });
+
+  test('tocco sul vino consigliato (♡ su un antipasto): si apre la sua scheda, senza lasciare il piatto', () => {
+    render(<ClientApp />);
+    advance(OPEN_NUDGE_DELAY_MS);
     advance(NUDGE_LIMITS.minGapMs);
     act(() => toggleFavorite(dish('Battuta di Fassona al coltello').id));
-    expect(note()).toHaveTextContent('Con questo, un calice di Franciacorta Brut Cuvée Prestige?');
-  });
-
-  test('tocco sul vino consigliato: si apre la sua scheda, senza lasciare il piatto', () => {
-    render(<ClientApp />);
-    advance(OPEN_NUDGE_DELAY_MS);
-    act(() => toggleFavorite(dish('Tagliata di controfiletto con rucola e Grana').id));
-    fireEvent.click(within(note()!).getByRole('button', { name: /Con questo, un calice di Barolo/ }));
+    fireEvent.click(within(note()!).getByRole('button', { name: /Con questo, un calice di Franciacorta/ }));
     const sheet = screen.getByRole('dialog');
-    expect(within(sheet).getByRole('heading', { name: /Barolo/ })).toBeInTheDocument();
-    expect(within(sheet).getByText(/Calice/)).toBeInTheDocument();
+    expect(within(sheet).getByRole('heading', { name: /Franciacorta/ })).toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: /Aggiungi al mio ordine/ })).toBeInTheDocument();
-    // Si resta nel menu dei piatti: la slide sullo sfondo è ancora quella di prima.
-    expect(screen.queryByRole('tab', { name: /Vini/ , selected: true })).toBeNull();
   });
 
-  test('♡ su un primo: prima il vino, poi un secondo; il tocco porta alla slide del secondo', () => {
+  test('♡ su un primo: il tocco sul secondo consigliato porta alla slide, non a una scheda', () => {
     render(<ClientApp />);
     advance(OPEN_NUDGE_DELAY_MS);
     act(() => toggleFavorite(dish('Spaghetti alla carbonara').id));
-    expect(note()).toHaveTextContent('Con questo, un calice di');
-    act(() => { fireEvent.click(within(note()!).getByRole('button', { name: /Chiudi il suggerimento/ })); });
-    advance(300);
-    advance(500);
-    expect(note()).toHaveTextContent('Per proseguire, un secondo:');
     const text = note()!.textContent!;
     const name = getState().dishes.find(d => text.includes(d.name) && d.name !== 'Spaghetti alla carbonara')!.name;
     fireEvent.click(within(note()!).getByRole('button', { name: new RegExp(name) }));
-    // Slide (vista immersiva sul secondo), non una scheda di dettaglio.
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('heading', { name })).toBeInTheDocument();
   });
 
-  test('♡ su un secondo: dopo il vino, un contorno', () => {
+  test('piatto salvato con vino consigliato: l\'icona 🍷 lampeggia finché non la si apre', () => {
     render(<ClientApp />);
-    advance(OPEN_NUDGE_DELAY_MS);
-    act(() => toggleFavorite(dish('Tagliata di controfiletto con rucola e Grana').id));
-    expect(note()).toHaveTextContent('Con questo, un calice di Barolo');
-    act(() => { fireEvent.click(within(note()!).getByRole('button', { name: /Chiudi il suggerimento/ })); });
-    advance(300);
-    advance(500);
-    expect(note()).toHaveTextContent('Con questo, un contorno:');
+    choose('Sfoglia il menu');
+    choose(/^Primi/);
+    const wineBtn = () => screen.getAllByRole('button', { name: 'Vino abbinato' })[0];
+    expect(wineBtn()).not.toHaveClass('action--hint');
+    fireEvent.click(screen.getAllByRole('button', { name: /^Aggiungi a Il mio ordine$/ })[0]);
+    expect(wineBtn()).toHaveClass('action--hint');
+    fireEvent.click(wineBtn());
+    fireEvent.click(screen.getByRole('button', { name: 'Chiudi' }));
+    expect(wineBtn()).not.toHaveClass('action--hint');
   });
 
   test('un primo nell\'ordine senza dolce: "Ti lascio spazio per…"', () => {
@@ -384,7 +374,7 @@ describe('Suggerimenti spontanei', () => {
     act(() => toggleFavorite(dish('Spaghetti alla carbonara').id));
     expect(note()).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Chiudi' }));
-    expect(note()).toHaveTextContent('Con questo, un calice di');
+    expect(note()).toHaveTextContent('Per proseguire, un secondo:');
   });
 
   test('il suggerimento rispetta i filtri attivi', () => {
