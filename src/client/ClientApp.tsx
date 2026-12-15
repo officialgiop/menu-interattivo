@@ -49,14 +49,14 @@ function saveFilters(f: Filters): void {
   try { sessionStorage.setItem(FILTERS_KEY, JSON.stringify(f)); } catch { /* resta in memoria */ }
 }
 
-/** Barra "Chiedi al sommelier…" in basso; in `children` la nota dei suggerimenti, sopra la barra. */
+/** Barra "Chiedi al Maître…" in basso; in `children` la nota dei suggerimenti, sopra la barra. */
 export function AssistantBar({ onOpen, children }: { onOpen: () => void; children?: ReactNode }) {
   return (
     <div className="assistant-dock">
       {children}
       <button type="button" className="assistant-bar glass" onClick={onOpen}>
         <span className="assistant-bar__dot" aria-hidden="true" />
-        Chiedi al sommelier…
+        Chiedi al Maître…
       </button>
     </div>
   );

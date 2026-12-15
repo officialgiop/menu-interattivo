@@ -155,7 +155,7 @@ describe('Percorso guidato', () => {
     choose('Senza limiti');
     expect(screen.getByRole('heading', { name: 'Ecco il tuo percorso' })).toBeInTheDocument();
     expect(screen.queryByTestId('path-wine')).toBeNull();
-    expect(screen.queryByText('Calice abbinato')).toBeNull();
+    expect(screen.queryByText('Calice del sommelier')).toBeNull();
     choose(/Aggiungi tutto/);
     expect(getOrder().every(l => getState().dishes.find(d => d.id === l.dishId)!.wine === null)).toBe(true);
   });
@@ -170,7 +170,7 @@ describe('Percorso guidato', () => {
 
   test('un piatto del percorso viene eliminato: niente schermo bianco, il percorso si ricompone (C3)', () => {
     render(<ClientApp />);
-    fireEvent.click(screen.getByRole('button', { name: 'Chiedi al sommelier…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Chiedi al Maître…' }));
     answerPath({ hunger: 'Tanta', wine: 'Fai tu', budget: 'Senza limiti' });
     const gone = rowIds()[0]!;
     act(() => update(s => { s.dishes = s.dishes.filter(d => d.id !== gone); }));
@@ -226,8 +226,8 @@ describe('Domanda libera', () => {
 describe('Assistente dentro il menu', () => {
   test('la barra apre il pannello; una scheda della risposta porta al piatto nella vista immersiva', () => {
     render(<ClientApp />);
-    choose('Chiedi al sommelier…');
-    const sheet = screen.getByRole('dialog', { name: 'Chiedi al sommelier' });
+    choose('Chiedi al Maître…');
+    const sheet = screen.getByRole('dialog', { name: 'Chiedi al Maître' });
     fireEvent.change(within(sheet).getByRole('textbox'), { target: { value: 'carbonara' } });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Chiedi' }));
     fireEvent.click(within(sheet).getAllByTestId('answer-card')[0]);
@@ -319,7 +319,7 @@ describe('Suggerimenti spontanei', () => {
     render(<ClientApp />);
     advance(OPEN_NUDGE_DELAY_MS);
     advance(NUDGE_LIMITS.minGapMs);
-    choose('Chiedi al sommelier…');
+    choose('Chiedi al Maître…');
     act(() => toggleFavorite(dish('Spaghetti alla carbonara').id));
     expect(note()).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Chiudi' }));

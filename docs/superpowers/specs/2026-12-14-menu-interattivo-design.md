@@ -85,7 +85,7 @@ Questa prima versione è un **prototipo dimostrativo da mostrare ai ristoratori*
 - La lista resta salvata sul dispositivo finché il cliente non la svuota.
 
 ### 6.3 Assistente
-È sempre raggiungibile dalla barra in basso, "Chiedi al sommelier…", che apre un pannello dal basso.
+È sempre raggiungibile dalla barra in basso, "Chiedi al Maître…", che apre un pannello dal basso.
 
 **Percorso guidato (esperienza principale)**
 1. Che fame hai? — Spuntino (1 portata) / Normale (2-3) / Tanta (antipasto + primo + secondo + dolce)

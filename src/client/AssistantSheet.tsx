@@ -72,7 +72,7 @@ interface AssistantSheetProps {
 }
 
 /**
- * "Chiedi al sommelier": percorso guidato in quattro tocchi e, sotto, la domanda libera.
+ * "Chiedi al Maître": percorso guidato in quattro tocchi e, sotto, la domanda libera.
  * Lo stato resta mentre il pannello è chiuso: chi tocca un piatto e torna ritrova il suo percorso.
  */
 export function AssistantSheet({ open, onClose, onOpenDish }: AssistantSheetProps) {
@@ -144,7 +144,7 @@ export function AssistantSheet({ open, onClose, onOpenDish }: AssistantSheetProp
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="Chiedi al sommelier">
+    <Sheet open={open} onClose={onClose} title="Chiedi al Maître">
       <div className="assistant">
         <div ref={pathTop} className="assistant__path">
           {outcome === null && (
@@ -377,7 +377,7 @@ function PathView({ menu, answers, path, headingRef, onSwap, onOpenDish, onResta
             <button type="button" className="row" onClick={() => onOpenDish(wine.id)}>
               <MediaThumb media={wine.media} title={wine.name} />
               <span className="row__main">
-                <span className="eyebrow">Calice abbinato</span>
+                <span className="eyebrow">Calice del sommelier</span>
                 <span className="row__name">{wine.name}</span>
                 {wine.wine && <span className="row__note">{WINE_TYPE_LABELS[wine.wine.type]} · {wine.wine.winery}</span>}
               </span>
