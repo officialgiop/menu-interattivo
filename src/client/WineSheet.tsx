@@ -47,6 +47,7 @@ function PairItem({ dish, kind, meta }: { dish: Dish; kind: string; meta: string
         onClick={() => toggleFavorite(dish.id)}
       >
         {Icons.heart(saved)}
+        <span>{saved ? 'Salvato' : 'Salva'}</span>
       </button>
     </li>
   );

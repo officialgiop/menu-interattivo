@@ -860,9 +860,24 @@
 .pair__name { font-family: var(--font-title); font-size: 19px; line-height: 1.2; }
 .pair__meta { font-size: 12.5px; line-height: 1.35; color: var(--muted); }
 .pair__price { font-size: 14px; font-weight: 500; color: var(--accent); font-variant-numeric: tabular-nums; }
-.pair__heart { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line, rgba(245, 239, 230, 0.16)); border-radius: 50%; background: none; color: var(--accent); cursor: pointer; }
-.pair__heart.is-saved { background: rgba(227, 184, 115, 0.16); border-color: var(--accent); }
-.pair__heart svg { width: 20px; height: 20px; }
+.pair__heart {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px 0 11px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.pair__heart.is-saved { background: var(--accent); color: var(--on-accent, #1a130d); }
+.pair__heart svg { width: 17px; height: 17px; }
 .wine__head { display: flex; align-items: center; gap: 16px; margin-top: 4px; }
 .wine__head .thumb { width: 76px; height: 76px; border-radius: 14px; }
 .wine__meta { margin: 6px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }

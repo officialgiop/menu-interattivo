@@ -68,6 +68,7 @@ function PairRow({ dish, note, price, onOpen }: { dish: Dish; note: string; pric
         onClick={() => toggleFavorite(dish.id)}
       >
         {Icons.heart(saved)}
+        <span>{saved ? 'Salvato' : 'Salva'}</span>
       </button>
     </div>
   );
