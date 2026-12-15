@@ -343,7 +343,23 @@ describe('Scheda del piatto', () => {
   test('il tocco sul messaggio del Maître apre la scheda del vino', () => {
     const sheet = openDetails(/Battuta di Fassona/);
     fireEvent.click(within(sheet).getByTestId('maitre-note'));
-    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: /Franciacorta/ })).toBeInTheDocument();
+    const pair = screen.getByRole('dialog');
+    expect(pair).toHaveTextContent('Il Maître consiglia');
+    expect(pair).toHaveTextContent('Battuta di Fassona al coltello');
+    expect(pair).toHaveTextContent('Franciacorta Brut Cuvée Prestige');
+  });
+
+  test('nell\'abbinamento si salvano piatto e vino, uno alla volta o tutti e due', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Vino abbinato' })[0]);
+    const pair = screen.getByRole('dialog');
+    fireEvent.click(within(pair).getByRole('button', { name: /^Salva nella mia selezione: Battuta/ }));
+    expect(within(pair).getByRole('button', { name: /^Togli dalla mia selezione: Battuta/ })).toBeInTheDocument();
+    expect(within(pair).getByRole('button', { name: /^Salva nella mia selezione: Franciacorta/ })).toBeInTheDocument();
+    fireEvent.click(within(pair).getByRole('button', { name: 'Salva tutti e due' }));
+    expect(within(pair).getByRole('button', { name: 'Tutto salvato' })).toBeDisabled();
+    expect(within(pair).getByRole('button', { name: /^Togli dalla mia selezione: Franciacorta/ })).toBeInTheDocument();
   });
 
   test('un vino non ha il messaggio di abbinamento', () => {
