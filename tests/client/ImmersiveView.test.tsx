@@ -6,6 +6,14 @@ import { resetDemo, update } from '../../src/store/menuStore';
 import { getOrder } from '../../src/store/orderStore';
 import { ALLERGEN_DISCLAIMER } from '../../src/domain/allergens';
 import { emptyCategoryMessage, NO_FILTERS } from '../../src/domain/selectors';
+
+/** Il cambio vista sta nell'indice, aperto dalla voce "Menu" della barra in basso. */
+const switchView = (name: string) => {
+  fireEvent.click(screen.getByRole('button', { name: 'Indice del menu' }));
+  fireEvent.click(screen.getByRole('button', { name }));
+};
+const toList = () => switchView('Passa alla lista');
+const toScroll = () => switchView('Passa allo scorrimento');
 import { SEED } from '../../src/data/seed';
 
 // Questi test verificano l'avvertenza sugli allergeni: la accendono, perché nell'app è spenta (SHOW_ALLERGEN_DISCLAIMER).
@@ -248,7 +256,7 @@ describe('Vista a lista', () => {
   test('si passa alla lista con il pulsante: righe della categoria corrente; tocco → scheda del piatto sopra la lista', () => {
     render(<ClientApp />);
     enterCategory('Antipasti');
-    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    toList();
     const list = screen.getByTestId('listview');
     fireEvent.click(within(list).getByRole('button', { name: /Polpettine di vitello alla piastra/ }));
     expect(within(screen.getByRole('dialog')).getByRole('heading', { name: /Polpettine di vitello alla piastra/ })).toBeInTheDocument();
@@ -258,7 +266,7 @@ describe('Vista a lista', () => {
   test('categorie e scheda finale "Offerte" con piatti toccabili', () => {
     render(<ClientApp />);
     enterCategory('Antipasti');
-    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    toList();
     const list = screen.getByTestId('listview');
     const tabs = within(list).getAllByRole('tab');
     expect(tabs[tabs.length - 1]).toHaveTextContent('Offerte');
@@ -272,12 +280,12 @@ describe('Vista a lista', () => {
   test('si torna allo scorrimento nella categoria scelta in lista; la scelta resta per la sessione', () => {
     render(<ClientApp />);
     enterCategory('Antipasti');
-    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    toList();
     fireEvent.click(within(screen.getByTestId('listview')).getByRole('tab', { name: 'Primi' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Passa allo scorrimento' }));
+    toScroll();
     expect(screen.getByRole('button', { name: /^Primi/, current: true })).toBeInTheDocument();
     expect(screen.queryByTestId('listview')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    toList();
     fireEvent.click(screen.getByRole('button', { name: 'Home' }));
     // Tornato al benvenuto, "Sfoglia il menu" riapre la vista scelta per ultima.
     fireEvent.click(screen.getByRole('button', { name: 'Sfoglia il menu' }));
@@ -287,7 +295,7 @@ describe('Vista a lista', () => {
   test('la lista spiega che i piatti si toccano: frase d\'aiuto e freccia; la frase sparisce dopo il primo piatto aperto', () => {
     render(<ClientApp />);
     enterCategory('Antipasti');
-    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    toList();
     const list = screen.getByTestId('listview');
     expect(list).toHaveTextContent('Tocca un piatto per foto, dettagli e vino');
     expect(list.querySelectorAll('.row__chev').length).toBeGreaterThan(0);
@@ -359,7 +367,7 @@ describe('Prezzi', () => {
     const price = document.querySelector('.slide__price')!;
     expect(price).toHaveTextContent(/^\d+(,\d\d)?$/);
     expect(document.querySelector('.slide__price')!.textContent).not.toContain('€');
-    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    toList();
     const rows = [...document.querySelectorAll('.row__price')];
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.every(r => !r.textContent!.includes('€'))).toBe(true);
@@ -370,7 +378,7 @@ describe('Scheda del piatto', () => {
   const openDetails = (name: RegExp) => {
     render(<ClientApp />);
     enterCategory('Antipasti');
-    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    toList();
     fireEvent.click(within(screen.getByTestId('listview')).getByRole('button', { name }));
     return screen.getByRole('dialog');
   };
@@ -387,7 +395,7 @@ describe('Scheda del piatto', () => {
   test('con vino e contorno: il Maître li consiglia insieme e sotto si salvano al volo', () => {
     render(<ClientApp />);
     enterCategory('Secondi');
-    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    toList();
     fireEvent.click(within(screen.getByTestId('listview')).getByRole('button', { name: /Cotoletta alla milanese/ }));
     const sheet = screen.getByRole('dialog');
     expect(within(sheet).getByTestId('maitre-note')).toHaveTextContent(/come contorno .+ e un calice di /);
@@ -399,13 +407,13 @@ describe('Scheda del piatto', () => {
   test('un contorno o un vino aperti dalla scheda si sovrappongono; chiudendoli si torna alla scheda di prima', () => {
     render(<ClientApp />);
     enterCategory('Secondi');
-    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    toList();
     fireEvent.click(within(screen.getByTestId('listview')).getByRole('button', { name: /Cotoletta alla milanese/ }));
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     const body = document.querySelector('.sheet__body') as HTMLElement;
     body.scrollTop = 120;
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Insalata mista dell'orto/ }));
-    const dialogs = screen.getAllByRole('dialog', { hidden: true });
+    const dialogs = screen.getAllByRole('dialog', { hidden: true }).filter(d => d.getAttribute('aria-label') !== 'Indice'); // l'indice si sta chiudendo
     expect(dialogs).toHaveLength(2);
     expect(dialogs[0]).toHaveAttribute('aria-label', 'Cotoletta alla milanese');
     expect(dialogs[1]).toHaveAttribute('aria-label', "Insalata mista dell'orto");
@@ -456,7 +464,7 @@ describe('Scheda del piatto', () => {
   test('un vino non ha il messaggio di abbinamento', () => {
     render(<ClientApp />);
     enterCategory('Antipasti');
-    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    toList();
     fireEvent.click(within(screen.getByTestId('listview')).getByRole('tab', { name: /^Vini/ }));
     const first = within(screen.getByTestId('listview')).getAllByRole('button').find(b => b.classList.contains('row'))!;
     fireEvent.click(first);

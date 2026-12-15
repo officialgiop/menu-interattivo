@@ -281,6 +281,8 @@ export function ClientApp() {
       </TabBar>
 
       <IndexSheet
+        view={state.view}
+        onView={setView}
         open={sheet?.kind === 'index'}
         onClose={closeSheet}
         initialTab={sheet?.kind === 'index' ? sheet.tab : categoryId ?? OFFERS_TAB}

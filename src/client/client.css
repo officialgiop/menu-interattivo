@@ -1215,3 +1215,5 @@
 .slide.is-soldout .eyebrow { color: var(--muted); }
 .row.is-soldout { opacity: 0.55; }
 .row.is-soldout .thumb, .row.is-soldout img { filter: grayscale(1); }
+
+.index__view { display: flex; margin: 0 0 12px; }

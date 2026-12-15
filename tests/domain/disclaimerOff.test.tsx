@@ -4,6 +4,13 @@ import { ClientApp } from '../../src/client/ClientApp';
 import { ALLERGEN_DISCLAIMER, SHOW_ALLERGEN_DISCLAIMER } from '../../src/domain/allergens';
 import { answerQuestion } from '../../src/assistant/freeQuestion';
 import { SEED } from '../../src/data/seed';
+
+/** Il cambio vista sta nell'indice, aperto dalla voce "Menu" della barra in basso. */
+const switchView = (name: string) => {
+  fireEvent.click(screen.getByRole('button', { name: 'Indice del menu' }));
+  fireEvent.click(screen.getByRole('button', { name }));
+};
+const toList = () => switchView('Passa alla lista');
 import { resetDemo } from '../../src/store/menuStore';
 
 // Qui l'interruttore è quello reale dell'app: nessun mock.
@@ -22,7 +29,7 @@ describe('avvertenza allergeni spenta', () => {
     render(<ClientApp />);
     fireEvent.click(screen.getByRole('button', { name: 'Sfoglia il menu' }));
     expect(screen.queryAllByText(ALLERGEN_DISCLAIMER)).toHaveLength(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    toList();
     expect(screen.queryAllByText(ALLERGEN_DISCLAIMER)).toHaveLength(0);
   });
 
