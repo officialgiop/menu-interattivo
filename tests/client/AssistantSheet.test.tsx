@@ -313,6 +313,19 @@ describe('Suggerimenti spontanei', () => {
     expect(note()).toHaveTextContent('Con questo, un calice di Franciacorta Brut Cuvée Prestige?');
   });
 
+  test('tocco sul vino consigliato: si apre la sua scheda, senza lasciare il piatto', () => {
+    render(<ClientApp />);
+    advance(OPEN_NUDGE_DELAY_MS);
+    act(() => toggleFavorite(dish('Tagliata di controfiletto con rucola e Grana').id));
+    fireEvent.click(within(note()!).getByRole('button', { name: /Con questo, un calice di Barolo/ }));
+    const sheet = screen.getByRole('dialog');
+    expect(within(sheet).getByRole('heading', { name: /Barolo/ })).toBeInTheDocument();
+    expect(within(sheet).getByText(/Calice/)).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: /Aggiungi al mio ordine/ })).toBeInTheDocument();
+    // Si resta nel menu dei piatti: la slide sullo sfondo è ancora quella di prima.
+    expect(screen.queryByRole('tab', { name: /Vini/ , selected: true })).toBeNull();
+  });
+
   test('un primo nell\'ordine senza dolce: "Ti lascio spazio per…"', () => {
     render(<ClientApp />);
     advance(OPEN_NUDGE_DELAY_MS);

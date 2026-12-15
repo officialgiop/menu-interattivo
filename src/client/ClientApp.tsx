@@ -95,6 +95,16 @@ export function ClientApp() {
     closeSheet();
   };
 
+  /**
+   * Un vino consigliato (dal suggerimento, dal Maître, dal percorso o dall'ordine) si apre nella sua
+   * scheda, come i dettagli di un piatto, senza portare il cliente nel menu dei vini. Dall'indice,
+   * dove si sfogliano i vini, resta `openDish`.
+   */
+  const showDish = (dishId: string) => {
+    if (dishById(menu, dishId)?.wine) setSheet({ kind: 'details', dishId });
+    else openDish(dishId);
+  };
+
   const detailsDish = sheet?.kind === 'details' ? dishById(menu, sheet.dishId) ?? null : null;
   const wineDish = sheet?.kind === 'wine' ? dishById(menu, sheet.dishId) : undefined;
   const wine = wineDish ? wineFor(menu, wineDish) : null;
@@ -141,7 +151,7 @@ export function ClientApp() {
 
       <AssistantBar onOpen={() => setSheet({ kind: 'assistant' })}>
         {nudges.nudge && (
-          <NudgeToast key={nudges.nudge.id} nudge={nudges.nudge} onOpen={openDish} onDismiss={nudges.dismiss} />
+          <NudgeToast key={nudges.nudge.id} nudge={nudges.nudge} onOpen={showDish} onDismiss={nudges.dismiss} />
         )}
       </AssistantBar>
 
@@ -156,8 +166,8 @@ export function ClientApp() {
       <DishDetailsSheet dish={detailsDish} onClose={closeSheet} onOpenDish={openDish} />
       <WineSheet pairing={wineDish && wine ? { dish: wineDish, wine } : null} onClose={closeSheet} />
 
-      <OrderSheet open={sheet?.kind === 'order'} onClose={closeSheet} onOpenDish={openDish} />
-      <AssistantSheet open={sheet?.kind === 'assistant'} onClose={closeSheet} onOpenDish={openDish} />
+      <OrderSheet open={sheet?.kind === 'order'} onClose={closeSheet} onOpenDish={showDish} />
+      <AssistantSheet open={sheet?.kind === 'assistant'} onClose={closeSheet} onOpenDish={showDish} />
     </div>
   );
 }
