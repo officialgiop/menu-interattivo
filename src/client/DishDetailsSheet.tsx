@@ -1,4 +1,5 @@
 import { ALLERGEN_DISCLAIMER, ALLERGENS, SHOW_ALLERGEN_DISCLAIMER } from '../domain/allergens';
+import { formatAmount } from '../domain/format';
 import { sideFor, wineFor } from '../domain/selectors';
 import type { Dish } from '../domain/types';
 import { toggleFavorite, useOrder } from '../store/orderStore';
@@ -29,11 +30,53 @@ export function DishDetailsSheet({ dish, onClose, onOpenDish, onOpenWine, noPhot
   );
 }
 
+/** «Con questo, un contorno di X e un calice di Y?» */
+function maitreLine(wine: Dish | null, side: Dish | null): string {
+  const w = wine ? `un calice di ${wine.name}` : '';
+  const c = side ? `un contorno di ${side.name}` : '';
+  return `Con questo, ${[c, w].filter(Boolean).join(' e ')}?`;
+}
+
+const glassOrBottle = (wine: Dish): string => {
+  const w = wine.wine;
+  if (!w) return '';
+  return w.glassPrice !== null ? `Calice ${formatAmount(w.glassPrice)}` : w.bottlePrice !== null ? `Bottiglia ${formatAmount(w.bottlePrice)}` : '';
+};
+
+/** Riga di abbinamento: tocco per i dettagli, ♡ per salvarla al volo nella selezione. */
+function PairRow({ dish, note, price, onOpen }: { dish: Dish; note: string; price: string; onOpen: () => void }) {
+  const saved = useOrder().some(l => l.dishId === dish.id);
+  return (
+    <div className="pairrow">
+      <button type="button" className="row" onClick={onOpen}>
+        <MediaThumb media={dish.media} title={dish.name} />
+        <span className="row__main">
+          <span className="row__name">{dish.name}</span>
+          {note && <span className="row__note">{note}</span>}
+        </span>
+        <span className="row__price">{price}</span>
+      </button>
+      <button
+        type="button"
+        className={`pair__heart${saved ? ' is-saved' : ''}`}
+        aria-pressed={saved}
+        aria-label={`${saved ? 'Togli dalla mia selezione' : 'Salva nella mia selezione'}: ${dish.name}`}
+        onClick={() => toggleFavorite(dish.id)}
+      >
+        {Icons.heart(saved)}
+      </button>
+    </div>
+  );
+}
+
 function DetailsBody({ dish, onOpenDish, onOpenWine, noPhoto }: { dish: Dish; onOpenDish: (id: string) => void; onOpenWine?: (id: string) => void; noPhoto: boolean }) {
   const menu = useMenu();
   const inOrder = useOrder().some(l => l.dishId === dish.id);
   const side = sideFor(menu, dish);
   const wine = dish.wine ? null : wineFor(menu, dish);
+  const showWine = !!wine && !!onOpenWine;
+  const showSide = !!side && !dish.wine;
+  const hasPair = showWine || showSide;
   const needs = needLabels(dish);
   const allergens = dish.allergens === null ? null : ALLERGENS.filter(a => dish.allergens!.includes(a.id));
 
@@ -47,29 +90,23 @@ function DetailsBody({ dish, onOpenDish, onOpenWine, noPhoto }: { dish: Dish; on
       <p className="details__long">{dish.longDescription || dish.shortDescription}</p>
       {needs.length > 0 && <ul className="tags">{needs.map(n => <li key={n} className="tag">{n}</li>)}</ul>}
 
-      {/* Il Maître consiglia l'abbinamento: il vino, o in mancanza il contorno scelto dal ristoratore. */}
-      {wine && onOpenWine && (
-        <button type="button" className="maitre-note glass" data-testid="maitre-note" onClick={() => onOpenWine(dish.id)}>
-          <MaitreText text={`Con questo, un calice di ${wine.name}?`} />
-        </button>
-      )}
-      {!wine && side && !dish.wine && (
-        <button type="button" className="maitre-note glass" data-testid="maitre-note" onClick={() => onOpenDish(side.id)}>
-          <MaitreText text={`Con questo, un contorno di ${side.name}?`} />
+      {/* Il Maître consiglia l'abbinamento (vino e/o contorno) e sotto si possono salvare al volo. */}
+      {hasPair && (
+        <button
+          type="button" className="maitre-note glass" data-testid="maitre-note"
+          onClick={() => (wine && onOpenWine ? onOpenWine(dish.id) : side && onOpenDish(side.id))}
+        >
+          <MaitreText text={maitreLine(showWine ? wine : null, showSide ? side : null)} />
         </button>
       )}
 
-      {side && (
+      {hasPair && (
         <>
-          <h3 className="section-label">Contorno abbinato</h3>
-          <button type="button" className="row" onClick={() => onOpenDish(side.id)}>
-            <MediaThumb media={side.media} title={side.name} />
-            <span className="row__main">
-              <span className="row__name">{side.name}</span>
-              <span className="row__note">{side.shortDescription}</span>
-            </span>
-            <span className="row__price">{priceText(side)}</span>
-          </button>
+          <h3 className="section-label">{showWine && showSide ? 'Vino e contorno' : showWine ? 'Vino abbinato' : 'Contorno abbinato'}</h3>
+          {showSide && side && <PairRow dish={side} note={side.shortDescription} price={priceText(side)} onOpen={() => onOpenDish(side.id)} />}
+          {showWine && wine && onOpenWine && (
+            <PairRow dish={wine} note={wine.wine ? wineMeta(wine.wine) : ''} price={glassOrBottle(wine)} onOpen={() => onOpenWine(dish.id)} />
+          )}
         </>
       )}
 

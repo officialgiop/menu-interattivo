@@ -850,6 +850,8 @@
 }
 .details > .btn, .wine > .btn { margin-top: 28px; }
 
+.pairrow { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(245, 239, 230, 0.13); }
+.pairrow .row { flex: 1; min-width: 0; border-bottom: 0; }
 .pair__list { display: grid; gap: 14px; margin: 6px 0 0; padding: 0; list-style: none; }
 .pair__item { display: flex; align-items: center; gap: 14px; }
 .pair__item .thumb { flex: none; width: 68px; height: 68px; border-radius: 14px; }

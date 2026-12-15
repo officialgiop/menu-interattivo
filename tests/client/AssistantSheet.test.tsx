@@ -332,7 +332,7 @@ describe('Suggerimenti spontanei', () => {
     fireEvent.click(within(note()!).getByRole('button', { name: new RegExp(name) }));
     const sheet = screen.getByRole('dialog');
     expect(within(sheet).getByRole('heading', { name })).toBeInTheDocument();
-    expect(within(sheet).getByRole('button', { name: /Salva nella mia selezione/ })).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Salva nella mia selezione' })).toBeInTheDocument();
   });
 
   test('♡ su un secondo: il tocco sul contorno consigliato lo apre come scheda', () => {
@@ -340,7 +340,7 @@ describe('Suggerimenti spontanei', () => {
     advance(OPEN_NUDGE_DELAY_MS);
     act(() => toggleFavorite(dish('Tagliata di controfiletto con rucola e Grana').id));
     fireEvent.click(within(note()!).getByRole('button', { name: /Con questo, un contorno:/ }));
-    expect(within(screen.getByRole('dialog')).getByRole('button', { name: /Salva nella mia selezione/ })).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Salva nella mia selezione' })).toBeInTheDocument();
   });
 
   test('piatto salvato con vino consigliato: l\'icona 🍷 lampeggia finché non la si apre', () => {

@@ -331,6 +331,18 @@ describe('Scheda del piatto', () => {
     expect(within(sheet).queryByRole('button', { name: 'Vino abbinato' })).toBeNull();
   });
 
+  test('con vino e contorno: il Maître li consiglia insieme e sotto si salvano al volo', () => {
+    render(<ClientApp />);
+    enterCategory('Secondi');
+    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    fireEvent.click(within(screen.getByTestId('listview')).getByRole('button', { name: /Cotoletta alla milanese/ }));
+    const sheet = screen.getByRole('dialog');
+    expect(within(sheet).getByTestId('maitre-note')).toHaveTextContent(/un contorno di .+ e un calice di /);
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Salva nella mia selezione: Insalata/ }));
+    expect(within(sheet).getByRole('button', { name: /^Togli dalla mia selezione: Insalata/ })).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: /^Salva nella mia selezione: Franciacorta|^Salva nella mia selezione: \w/ })).toBeInTheDocument();
+  });
+
   test('da "Dettagli" sulla slide la foto non si ripete', () => {
     render(<ClientApp />);
     enterCategory('Antipasti');
