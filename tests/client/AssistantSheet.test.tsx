@@ -320,15 +320,24 @@ describe('Suggerimenti spontanei', () => {
     expect(within(sheet).getByRole('button', { name: /Aggiungi al mio ordine/ })).toBeInTheDocument();
   });
 
-  test('♡ su un primo: il tocco sul secondo consigliato porta alla slide, non a una scheda', () => {
+  test('♡ su un primo: il tocco sul secondo consigliato lo apre come scheda sopra la slide', () => {
     render(<ClientApp />);
     advance(OPEN_NUDGE_DELAY_MS);
     act(() => toggleFavorite(dish('Spaghetti alla carbonara').id));
     const text = note()!.textContent!;
     const name = getState().dishes.find(d => text.includes(d.name) && d.name !== 'Spaghetti alla carbonara')!.name;
     fireEvent.click(within(note()!).getByRole('button', { name: new RegExp(name) }));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByRole('heading', { name })).toBeInTheDocument();
+    const sheet = screen.getByRole('dialog');
+    expect(within(sheet).getByRole('heading', { name })).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: /Aggiungi al mio ordine/ })).toBeInTheDocument();
+  });
+
+  test('♡ su un secondo: il tocco sul contorno consigliato lo apre come scheda', () => {
+    render(<ClientApp />);
+    advance(OPEN_NUDGE_DELAY_MS);
+    act(() => toggleFavorite(dish('Tagliata di controfiletto con rucola e Grana').id));
+    fireEvent.click(within(note()!).getByRole('button', { name: /Con questo, un contorno:/ }));
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: /Aggiungi al mio ordine/ })).toBeInTheDocument();
   });
 
   test('piatto salvato con vino consigliato: l\'icona 🍷 lampeggia finché non la si apre', () => {
