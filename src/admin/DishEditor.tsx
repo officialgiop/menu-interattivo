@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type FormEvent } from 'react';
+import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { AllergenId, Dish, MediaRef, Pairing, Tag, WineInfo } from '../domain/types';
 import { parsePrice, validateDish } from '../domain/validation';
 import { newId } from '../store/ids';
@@ -45,9 +45,14 @@ export function DishEditor({ dishId, initialCategoryId, onClose }: Props) {
   const [media, setMedia] = useState<MediaRef[]>(existing?.media ?? []);
   const [allergens, setAllergens] = useState<AllergenId[] | null>(existing ? existing.allergens : null);
   const [tags, setTags] = useState<Tag[]>(existing?.tags ?? []);
-  const [available, setAvailable] = useState(existing?.available ?? true);
-  const [pushed, setPushed] = useState(existing?.pushed ?? false);
-  const [dailySpecial, setDailySpecial] = useState(existing?.dailySpecial ?? false);
+  const [available, setAvailableRaw] = useState(existing?.available ?? true);
+  const [pushed, setPushedRaw] = useState(existing?.pushed ?? false);
+  const [dailySpecial, setDailySpecialRaw] = useState(existing?.dailySpecial ?? false);
+  // Interruttori toccati qui: gli altri restano come sono nel menu in uso (il Servizio può cambiarli mentre si modifica).
+  const touchedFlags = useRef(new Set<'available' | 'pushed' | 'dailySpecial'>());
+  const setAvailable = (v: boolean) => { touchedFlags.current.add('available'); setAvailableRaw(v); };
+  const setPushed = (v: boolean) => { touchedFlags.current.add('pushed'); setPushedRaw(v); };
+  const setDailySpecial = (v: boolean) => { touchedFlags.current.add('dailySpecial'); setDailySpecialRaw(v); };
   const [pairing, setPairing] = useState<Pairing>(existing?.pairing ?? { wineId: null, sideId: null, reason: '' });
 
   const courseOf = (id: string) => menu.categories.find(c => c.id === id)?.course;
@@ -77,7 +82,8 @@ export function DishEditor({ dishId, initialCategoryId, onClose }: Props) {
   const formatErrors = [priceError, glassError, bottleError, vintageError].filter((e): e is string => !!e);
   // I prezzi scritti male hanno già il loro messaggio sotto il campo: qui non si ripetono.
   const missing = validateDish(draft).filter(e => !(formatErrors.length && e.startsWith('Inserisci il prezzo')));
-  const canSave = missing.length === 0 && formatErrors.length === 0 && categoryId !== '';
+  const gone = dishId !== null && existing === null;
+  const canSave = !gone && missing.length === 0 && formatErrors.length === 0 && categoryId !== '';
 
   const toggleTag = (t: Tag) => setTags(cur => (cur.includes(t) ? cur.filter(x => x !== t) : [...cur, t]));
 
@@ -89,16 +95,44 @@ export function DishEditor({ dishId, initialCategoryId, onClose }: Props) {
         const inCat = s.dishes.filter(d => d.categoryId === cat && d.id !== existing?.id);
         return inCat.length ? Math.max(...inCat.map(d => d.order)) + 1 : 0;
       };
-      if (dailySpecial) s.dishes.forEach(d => { d.dailySpecial = false; });
-      const at = existing ? s.dishes.findIndex(d => d.id === existing.id) : -1;
-      if (at >= 0) {
-        const order = s.dishes[at].categoryId === categoryId ? s.dishes[at].order : orderIn(categoryId);
-        s.dishes[at] = { ...draft, id: existing!.id, order };
+      const flags = touchedFlags.current;
+      const clearSpecials = existing ? flags.has('dailySpecial') && dailySpecial : dailySpecial;
+      if (clearSpecials) s.dishes.forEach(d => { d.dailySpecial = false; });
+      // Abbinamenti che puntano a piatti spariti o non più adatti diventano "nessuno".
+      let pairing = draft.pairing;
+      if (pairing) {
+        const wineOk = pairing.wineId && s.dishes.some(d => d.id === pairing!.wineId && d.wine !== null && d.id !== existing?.id);
+        const sideOk = pairing.sideId && s.dishes.some(d => d.id === pairing!.sideId && d.id !== existing?.id
+          && s.categories.find(c => c.id === d.categoryId)?.course === 'contorno');
+        pairing = { wineId: wineOk ? pairing.wineId : null, sideId: sideOk ? pairing.sideId : null, reason: pairing.reason };
+        if (!pairing.wineId && !pairing.sideId && !pairing.reason) pairing = null;
+      }
+      if (existing) {
+        const live = s.dishes.find(d => d.id === existing.id);
+        if (!live) return;   // eliminato altrove nel frattempo: non lo si riporta in vita
+        const order = live.categoryId === categoryId ? live.order : orderIn(categoryId);
+        Object.assign(live, {
+          categoryId, name: draft.name, shortDescription: draft.shortDescription, longDescription: draft.longDescription,
+          price: draft.price, media: draft.media, allergens: draft.allergens, tags: draft.tags,
+          pairing, wine: draft.wine, order,
+        });
+        if (flags.has('available')) live.available = available;
+        if (flags.has('pushed')) live.pushed = pushed;
+        if (flags.has('dailySpecial')) live.dailySpecial = dailySpecial;
       } else {
-        s.dishes.push({ ...draft, id: newId('d'), order: orderIn(categoryId) });
+        s.dishes.push({ ...draft, pairing, id: newId('d'), order: orderIn(categoryId) });
       }
     });
     onClose();
+  }
+
+  if (gone) {
+    return (
+      <div className="dish-editor">
+        <button type="button" className="btn-back" onClick={onClose}>← Torna all'elenco</button>
+        <p className="empty" role="alert">Questo piatto non esiste più</p>
+      </div>
+    );
   }
 
   return (

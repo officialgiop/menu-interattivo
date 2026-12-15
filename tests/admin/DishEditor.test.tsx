@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { DishEditor } from '../../src/admin/DishEditor';
-import { getState, resetDemo } from '../../src/store/menuStore';
+import { act } from '@testing-library/react';
+import { getState, resetDemo, update } from '../../src/store/menuStore';
 
 beforeEach(() => {
   localStorage.clear();
@@ -105,5 +106,41 @@ describe('DishEditor', () => {
     render(<DishEditor dishId="d-carbonara" onClose={onClose} />);
     fireEvent.click(save());
     expect(onClose).toHaveBeenCalled();
+  });
+
+  test('modifiche del Servizio fatte mentre l\'editor è aperto non vengono annullate', () => {
+    render(<DishEditor dishId="d-carbonara" onClose={() => {}} />);
+    act(() => update(s => { s.dishes.find(d => d.id === 'd-carbonara')!.available = false; }));
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Carbonara classica' } });
+    fireEvent.click(save());
+    expect(getState().dishes.find(d => d.id === 'd-carbonara')).toMatchObject({ name: 'Carbonara classica', available: false });
+  });
+
+  test('piatto eliminato altrove: messaggio e nessuna resurrezione', () => {
+    const before = getState().dishes.length;
+    render(<DishEditor dishId="d-carbonara" onClose={() => {}} />);
+    act(() => update(s => { s.dishes = s.dishes.filter(d => d.id !== 'd-carbonara'); }));
+    expect(screen.getByText('Questo piatto non esiste più')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Salva piatto' })).not.toBeInTheDocument();
+    expect(getState().dishes.length).toBe(before - 1);
+  });
+
+  test('abbinamenti verso piatti spariti diventano nessuno al salvataggio', () => {
+    update(s => { s.dishes.find(d => d.id === 'd-carbonara')!.pairing = { wineId: 'd-tiramisu', sideId: 'zzz', reason: '' }; });
+    render(<DishEditor dishId="d-carbonara" onClose={() => {}} />);
+    fireEvent.click(save());
+    expect(getState().dishes.find(d => d.id === 'd-carbonara')!.pairing).toBeNull();
+  });
+
+  test('cambio categoria cibo → vino → cibo: prezzo e wine coerenti', () => {
+    render(<DishEditor dishId="d-carbonara" onClose={() => {}} />);
+    fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: 'cat-vini' } });
+    fireEvent.change(screen.getByLabelText('Prezzo alla bottiglia'), { target: { value: '30' } });
+    fireEvent.click(save());
+    expect(getState().dishes.find(d => d.id === 'd-carbonara')).toMatchObject({ price: null, categoryId: 'cat-vini', wine: { bottlePrice: 30 } });
+    fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: 'cat-primi' } });
+    fireEvent.change(screen.getByLabelText('Prezzo'), { target: { value: '17' } });
+    fireEvent.click(save());
+    expect(getState().dishes.find(d => d.id === 'd-carbonara')).toMatchObject({ price: 17, wine: null, categoryId: 'cat-primi' });
   });
 });
