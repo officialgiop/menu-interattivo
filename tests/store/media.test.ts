@@ -23,3 +23,16 @@ test('resolveMedia è in cache per id', async () => {
 test('resolveMedia lascia invariati gli URL http', async () => {
   expect(await resolveMedia({ kind: 'image', src: 'https://a/b.jpg' })).toBe('https://a/b.jpg');
 });
+
+test('saveMedia funziona anche senza crypto.randomUUID (http in rete locale)', async () => {
+  const real = globalThis.crypto;
+  Object.defineProperty(globalThis, 'crypto', { value: {}, configurable: true });
+  try {
+    const a = await saveMedia(new Blob(['x'], { type: 'video/mp4' }));
+    const b = await saveMedia(new Blob(['y'], { type: 'video/mp4' }));
+    expect(a.src).toMatch(/^idb:.+/);
+    expect(a.src).not.toBe(b.src);
+  } finally {
+    Object.defineProperty(globalThis, 'crypto', { value: real, configurable: true });
+  }
+});

@@ -2,6 +2,7 @@ import { useId, useMemo, useState, type FormEvent } from 'react';
 import type { AllergenId, Dish, MediaRef } from '../domain/types';
 import { parsePrice, validateDish } from '../domain/validation';
 import { saveMedia } from '../store/media';
+import { newId } from '../store/ids';
 import { update } from '../store/menuStore';
 import { useMediaUrl, useMenu } from '../store/useMenu';
 import { AllergenPicker } from './AllergenPicker';
@@ -14,13 +15,7 @@ interface Props {
   onSaved?: (dish: Dish) => void;
 }
 
-/** `crypto.randomUUID` esiste solo in contesti sicuri: su http in rete locale (telefono in sala) manca. */
-export function newDishId(): string {
-  const uuid = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-    ? crypto.randomUUID().slice(0, 8)
-    : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-  return `d-${uuid}`;
-}
+export const newDishId = (): string => newId('d');
 
 /** Modulo corto per creare al volo il piatto del giorno (spec §7.1). */
 export function DailySpecialForm({ onClose, onSaved }: Props) {

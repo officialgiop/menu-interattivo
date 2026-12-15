@@ -1,5 +1,6 @@
 import { get, set } from 'idb-keyval';
 import type { MediaRef } from '../domain/types';
+import { randomId } from './ids';
 
 const MAX_SIDE = 1600;
 const urlCache = new Map<string, string>();
@@ -25,7 +26,7 @@ async function resizeImage(file: Blob): Promise<Blob> {
 export async function saveMedia(file: Blob): Promise<MediaRef> {
   const kind = file.type.startsWith('video/') ? 'video' : 'image';
   const blob = kind === 'image' ? await resizeImage(file) : file;
-  const id = crypto.randomUUID();
+  const id = randomId();
   await set(`media:${id}`, blob);
   return { kind, src: `idb:${id}` };
 }
