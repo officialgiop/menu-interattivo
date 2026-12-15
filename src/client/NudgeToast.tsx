@@ -81,6 +81,29 @@ export function useNudges(menu: MenuState, filters: Filters, paused: boolean) {
   return { nudge: shown, dismiss, markScroll };
 }
 
+/**
+ * Il messaggio del Maître: firma, tre puntini («sta scrivendo») e poi il consiglio parola per parola.
+ * Tutto in CSS: il testo è già nel DOM, quindi i lettori di schermo lo leggono subito.
+ */
+export function MaitreText({ text }: { text: string }) {
+  return (
+    <>
+      <span className="nudge__eyebrow">Il Maître consiglia</span>
+      <span className="nudge__body">
+        <span className="nudge__typing" aria-hidden="true"><i /><i /><i /></span>
+        <span className="nudge__msg">
+          {text.split(' ').map((w, i) => (
+            <Fragment key={i}>
+              {i > 0 && ' '}
+              <span className="nudge__w" style={{ '--n': i } as CSSProperties}>{w}</span>
+            </Fragment>
+          ))}
+        </span>
+      </span>
+    </>
+  );
+}
+
 interface NudgeToastProps {
   nudge: Nudge;
   onOpen: (dishId: string) => void;
@@ -150,19 +173,7 @@ export function NudgeToast({ nudge, onOpen, onDismiss }: NudgeToastProps) {
       onPointerLeave={onPointerEnd}
     >
       <button type="button" className="nudge__text" onClick={open}>
-        <span className="nudge__eyebrow">Il Maître consiglia</span>
-        <span className="nudge__body">
-          {/* Prima i tre puntini («sta scrivendo»), poi il consiglio parola per parola: tutto in CSS, il testo è già nel DOM. */}
-          <span className="nudge__typing" aria-hidden="true"><i /><i /><i /></span>
-          <span className="nudge__msg">
-            {nudge.text.split(' ').map((w, i) => (
-              <Fragment key={i}>
-                {i > 0 && ' '}
-                <span className="nudge__w" style={{ '--n': i } as CSSProperties}>{w}</span>
-              </Fragment>
-            ))}
-          </span>
-        </span>
+        <MaitreText text={nudge.text} />
       </button>
       <button type="button" className="nudge__close" aria-label="Chiudi il suggerimento" onClick={leave}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>

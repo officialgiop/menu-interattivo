@@ -286,6 +286,43 @@ describe('Vista a lista', () => {
   });
 });
 
+describe('Scheda del piatto', () => {
+  const openDetails = (name: RegExp) => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    fireEvent.click(within(screen.getByTestId('listview')).getByRole('button', { name }));
+    return screen.getByRole('dialog');
+  };
+
+  test('foto in alto, messaggio del Maître con l\'abbinamento e pulsante "Vino abbinato"', () => {
+    const sheet = openDetails(/Battuta di Fassona/);
+    expect(sheet.querySelector('.details__photo img')).not.toBeNull();
+    const note = within(sheet).getByTestId('maitre-note');
+    expect(note).toHaveTextContent('Il Maître consiglia');
+    expect(note).toHaveTextContent('Con questo, un calice di Franciacorta');
+    expect(within(sheet).getByRole('button', { name: 'Vino abbinato' })).toBeInTheDocument();
+  });
+
+  test('il tocco sul messaggio o sul pulsante apre la scheda del vino', () => {
+    const sheet = openDetails(/Battuta di Fassona/);
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Vino abbinato' }));
+    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: /Franciacorta/ })).toBeInTheDocument();
+  });
+
+  test('un vino non ha né messaggio né pulsante di abbinamento', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    fireEvent.click(within(screen.getByTestId('listview')).getByRole('tab', { name: /^Vini/ }));
+    const first = within(screen.getByTestId('listview')).getAllByRole('button').find(b => b.classList.contains('row'))!;
+    fireEvent.click(first);
+    const sheet = screen.getByRole('dialog');
+    expect(within(sheet).queryByTestId('maitre-note')).toBeNull();
+    expect(within(sheet).queryByRole('button', { name: 'Vino abbinato' })).toBeNull();
+  });
+});
+
 describe('Rifiniture (revisione finale)', () => {
   test('uno swipe che parte dalla fila delle categorie non cambia categoria (M3)', () => {
     render(<ClientApp />);

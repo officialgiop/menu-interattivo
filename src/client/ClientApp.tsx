@@ -136,6 +136,8 @@ export function ClientApp() {
     else openDish(dishId);
   };
 
+  const openWine = (id: string) => { setSeenWine(prev => new Set(prev).add(id)); setSheet({ kind: 'wine', dishId: id }); };
+
   const detailsDish = sheet?.kind === 'details' ? dishById(menu, sheet.dishId) ?? null : null;
   const wineDish = sheet?.kind === 'wine' ? dishById(menu, sheet.dishId) : undefined;
   const wine = wineDish ? wineFor(menu, wineDish) : null;
@@ -193,7 +195,7 @@ export function ClientApp() {
           onHome={() => setState(s => ({ ...s, screen: 'welcome' }))}
           onView={setView}
           onOpenDetails={id => setSheet({ kind: 'details', dishId: id })}
-          onOpenWine={id => { setSeenWine(prev => new Set(prev).add(id)); setSheet({ kind: 'wine', dishId: id }); }}
+          onOpenWine={openWine}
           wineHintIds={wineHintIds}
           onOpenOrder={() => setSheet({ kind: 'order' })}
           onScrollActivity={onScroll}
@@ -215,7 +217,7 @@ export function ClientApp() {
         onFiltersChange={setFilters}
         onPickDish={openDish}
       />
-      <DishDetailsSheet dish={detailsDish} onClose={closeSheet} onOpenDish={openDish} />
+      <DishDetailsSheet dish={detailsDish} onClose={closeSheet} onOpenDish={openDish} onOpenWine={openWine} />
       <WineSheet pairing={wineDish && wine ? { dish: wineDish, wine } : null} onClose={closeSheet} />
 
       <OrderSheet open={sheet?.kind === 'order'} onClose={closeSheet} onOpenDish={showDish} />
