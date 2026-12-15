@@ -101,7 +101,7 @@ export function TabBar(p: TabBarProps) {
       {p.children && <div className="assistant-dock__nudge">{p.children}</div>}
       <nav className="tabbar" aria-label="Navigazione principale">
         {item('home', 'Home', Icons.home(), p.onHome, 'Home')}
-        {item('menu', 'Indice', Icons.list(), p.onMenu, 'Indice del menu')}
+        {item('menu', 'Menu', Icons.list(), p.onMenu, 'Indice del menu')}
         <button type="button" className="tabbar__maitre" aria-label="Chiedi al Maître…" onClick={p.onMaitre}>
           <span className="tabbar__maitre-mark" aria-hidden="true">M</span>
           <span className="tabbar__label">Maître</span>
