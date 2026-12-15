@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMediaUrl, useMenu } from '../store/useMenu';
 import type { Filters } from '../domain/types';
 import { IndexBody, OFFERS_TAB } from './IndexSheet';
-import type { MenuView } from './ViewSwitch';
+import { ViewSwitch, type MenuView } from './ViewSwitch';
 
 interface ListViewProps {
   categoryId: string;
@@ -36,7 +36,7 @@ export function ListView(props: ListViewProps) {
           <button type="button" className="topbar__brand" onClick={props.onHome} aria-label={`${menu.identity.name}, torna al benvenuto`}>
             {logoUrl ? <img className="topbar__logo" src={logoUrl} alt={menu.identity.name} /> : menu.identity.name}
           </button>
-          <span aria-hidden="true" />
+          <ViewSwitch view="list" onChange={props.onView} />
         </div>
       </header>
       <IndexBody

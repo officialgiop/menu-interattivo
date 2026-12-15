@@ -5,11 +5,8 @@ import { ALLERGEN_DISCLAIMER, SHOW_ALLERGEN_DISCLAIMER } from '../../src/domain/
 import { answerQuestion } from '../../src/assistant/freeQuestion';
 import { SEED } from '../../src/data/seed';
 
-/** Il cambio vista sta nell'indice, aperto dalla voce "Menu" della barra in basso. */
-const switchView = (name: string) => {
-  fireEvent.click(screen.getByRole('button', { name: 'Indice del menu' }));
-  fireEvent.click(screen.getByRole('button', { name }));
-};
+/** Il cambio vista sta in alto a destra. */
+const switchView = (name: string) => { fireEvent.click(screen.getByRole('button', { name })); };
 const toList = () => switchView('Passa alla lista');
 import { resetDemo } from '../../src/store/menuStore';
 

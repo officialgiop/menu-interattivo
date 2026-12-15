@@ -101,7 +101,7 @@ export function TabBar(p: TabBarProps) {
       {p.children && <div className="assistant-dock__nudge">{p.children}</div>}
       <nav className="tabbar" aria-label="Navigazione principale">
         {item('home', 'Home', Icons.home(), p.onHome, 'Home')}
-        {item('menu', 'Menu', Icons.list(), p.onMenu, 'Indice del menu')}
+        {item('menu', 'Menu', Icons.photo(), p.onMenu, 'Menu')}
         <button type="button" className="tabbar__maitre" aria-label="Chiedi al Maître…" onClick={p.onMaitre}>
           <span className="tabbar__maitre-mark" aria-hidden="true">M</span>
           <span className="tabbar__label">Maître</span>
@@ -270,7 +270,7 @@ export function ClientApp() {
         orderCount={orderCount}
         showWine={wineCategory !== undefined}
         onHome={() => { closeSheet(); setState(s => ({ ...s, screen: 'welcome' })); }}
-        onMenu={() => setSheet({ kind: 'index', tab: categoryId ?? OFFERS_TAB })}
+        onMenu={() => { closeSheet(); enterCategory(categoryId ?? categories[0]?.id ?? '', 'scroll'); }}
         onMaitre={() => setSheet({ kind: 'assistant' })}
         onWine={() => { closeSheet(); if (wineCategory) enterCategory(wineCategory.id); }}
         onOrder={() => setSheet({ kind: 'order' })}
@@ -281,8 +281,6 @@ export function ClientApp() {
       </TabBar>
 
       <IndexSheet
-        view={state.view}
-        onView={setView}
         open={sheet?.kind === 'index'}
         onClose={closeSheet}
         initialTab={sheet?.kind === 'index' ? sheet.tab : categoryId ?? OFFERS_TAB}

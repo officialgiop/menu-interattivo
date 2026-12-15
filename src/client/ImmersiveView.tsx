@@ -5,7 +5,7 @@ import { useMediaUrl, useMenu } from '../store/useMenu';
 import { toggleFavorite, useOrder } from '../store/orderStore';
 import { DishSlide } from './DishSlide';
 import { filtersText, hasFilters } from './FilterChips';
-import type { MenuView } from './ViewSwitch';
+import { ViewSwitch, type MenuView } from './ViewSwitch';
 
 /** Soglie dello swipe orizzontale per cambiare categoria. */
 export const SWIPE = { minPx: 60, ratio: 1.5 };
@@ -168,7 +168,7 @@ export function ImmersiveView(props: ImmersiveViewProps) {
           <button type="button" className="topbar__brand" onClick={props.onHome} aria-label={`${menu.identity.name}, torna al benvenuto`}>
             {logoUrl ? <img className="topbar__logo" src={logoUrl} alt={menu.identity.name} /> : menu.identity.name}
           </button>
-          <span aria-hidden="true" />
+          <ViewSwitch view="scroll" onChange={props.onView} />
         </div>
         <CategoryStrip
           categories={categories.map(c => ({ id: c.id, name: c.name }))}

@@ -16,7 +16,7 @@ export function ViewSwitch({ view, onChange }: { view: MenuView; onChange: (v: M
       onClick={() => onChange(toList ? 'list' : 'scroll')}
     >
       {toList ? Icons.list() : Icons.swipe()}
-      <span>{toList ? 'Lista' : 'Scorri'}</span>
+      <span>{toList ? 'Classico' : 'Foto'}</span>
     </button>
   );
 }

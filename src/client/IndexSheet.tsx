@@ -9,7 +9,6 @@ import { FilterChips } from './FilterChips';
 import { centerInStrip } from './ImmersiveView';
 import { MediaThumb } from './MediaView';
 import { Sheet } from './Sheet';
-import { ViewSwitch, type MenuView } from './ViewSwitch';
 
 export const OFFERS_TAB = 'offerte';
 
@@ -23,13 +22,10 @@ interface IndexSheetProps {
   onPickDish: (dishId: string) => void;
 }
 
-interface IndexSheetViewProps { view: MenuView; onView: (v: MenuView) => void }
-
 /** Lista compatta per chi sa già cosa vuole: filtri, schede delle categorie e delle offerte. */
-export function IndexSheet({ open, onClose, view, onView, ...rest }: IndexSheetProps & IndexSheetViewProps) {
+export function IndexSheet({ open, onClose, ...rest }: IndexSheetProps) {
   return (
     <Sheet open={open} onClose={onClose} title="Indice" eyebrow="Il menu">
-      <div className="index__view"><ViewSwitch view={view} onChange={v => { onView(v); onClose(); }} /></div>
       <IndexBody {...rest} />
     </Sheet>
   );

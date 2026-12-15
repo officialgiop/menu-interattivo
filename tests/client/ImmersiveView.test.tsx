@@ -7,11 +7,8 @@ import { getOrder } from '../../src/store/orderStore';
 import { ALLERGEN_DISCLAIMER } from '../../src/domain/allergens';
 import { emptyCategoryMessage, NO_FILTERS } from '../../src/domain/selectors';
 
-/** Il cambio vista sta nell'indice, aperto dalla voce "Menu" della barra in basso. */
-const switchView = (name: string) => {
-  fireEvent.click(screen.getByRole('button', { name: 'Indice del menu' }));
-  fireEvent.click(screen.getByRole('button', { name }));
-};
+/** Il cambio vista sta in alto a destra. */
+const switchView = (name: string) => { fireEvent.click(screen.getByRole('button', { name })); };
 const toList = () => switchView('Passa alla lista');
 const toScroll = () => switchView('Passa allo scorrimento');
 import { SEED } from '../../src/data/seed';
@@ -413,7 +410,7 @@ describe('Scheda del piatto', () => {
     const body = document.querySelector('.sheet__body') as HTMLElement;
     body.scrollTop = 120;
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Insalata mista dell'orto/ }));
-    const dialogs = screen.getAllByRole('dialog', { hidden: true }).filter(d => d.getAttribute('aria-label') !== 'Indice'); // l'indice si sta chiudendo
+    const dialogs = screen.getAllByRole('dialog', { hidden: true })
     expect(dialogs).toHaveLength(2);
     expect(dialogs[0]).toHaveAttribute('aria-label', 'Cotoletta alla milanese');
     expect(dialogs[1]).toHaveAttribute('aria-label', "Insalata mista dell'orto");
@@ -545,6 +542,19 @@ describe('Home: il locale', () => {
     act(() => update(s => { delete s.identity.info; }));
     render(<ClientApp />);
     expect(screen.queryByRole('heading', { name: 'Il locale' })).toBeNull();
+  });
+});
+
+describe('Barra in basso: Menu', () => {
+  test('"Menu" porta alla vista fotografica, anche da lista e dalla home', () => {
+    render(<ClientApp />);
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(screen.getByTestId('immersive')).toBeInTheDocument();
+    toList();
+    expect(screen.getByTestId('listview')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(screen.getByTestId('immersive')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Passa alla lista' })).toHaveTextContent('Classico');
   });
 });
 
