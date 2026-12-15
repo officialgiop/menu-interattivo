@@ -262,6 +262,18 @@ describe('Vista a lista', () => {
     expect(screen.getByTestId('listview')).toBeInTheDocument();
   });
 
+  test('la lista spiega che i piatti si toccano: frase d\'aiuto e freccia; la frase sparisce dopo il primo piatto aperto', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    const list = screen.getByTestId('listview');
+    expect(list).toHaveTextContent('Tocca un piatto per foto, dettagli e vino');
+    expect(list.querySelectorAll('.row__chev').length).toBeGreaterThan(0);
+    fireEvent.click(within(list).getByRole('button', { name: /Polpettine di vitello alla piastra/ }));
+    expect(screen.getByTestId('listview')).not.toHaveTextContent('Tocca un piatto per foto');
+    expect(screen.getByTestId('listview').querySelectorAll('.row__chev').length).toBeGreaterThan(0);
+  });
+
   test('al primo accesso si parte dallo scorrimento; dal benvenuto un link porta alla lista', () => {
     render(<ClientApp />);
     fireEvent.click(screen.getByRole('button', { name: 'Sfoglia il menu' }));

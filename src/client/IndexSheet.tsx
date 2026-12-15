@@ -4,7 +4,7 @@ import { formatPrice } from '../domain/format';
 import { activeOffers, dishById, emptyCategoryMessage, isOffered, visibleCategories, visibleDishes } from '../domain/selectors';
 import type { Dish, Filters } from '../domain/types';
 import { useMenu } from '../store/useMenu';
-import { AllergenIcons } from './DishSlide';
+import { AllergenIcons, Icons } from './DishSlide';
 import { FilterChips } from './FilterChips';
 import { centerInStrip } from './ImmersiveView';
 import { MediaThumb } from './MediaView';
@@ -31,7 +31,7 @@ export function IndexSheet({ open, onClose, ...rest }: IndexSheetProps) {
   );
 }
 
-export function IndexBody({ initialTab, filters, onFiltersChange, onPickDish, onTabChange }: Omit<IndexSheetProps, 'open' | 'onClose'> & { onTabChange?: (tabId: string) => void }) {
+export function IndexBody({ initialTab, filters, onFiltersChange, onPickDish, onTabChange, hint }: Omit<IndexSheetProps, 'open' | 'onClose'> & { onTabChange?: (tabId: string) => void; /** Frase d'aiuto sopra le righe dei piatti. */ hint?: string }) {
   const menu = useMenu();
   const categories = visibleCategories(menu);
   const offers = activeOffers(menu);
@@ -68,6 +68,7 @@ export function IndexBody({ initialTab, filters, onFiltersChange, onPickDish, on
 
       <div role="tabpanel" className="index__panel">
         {current && dishes.length === 0 && <p className="index__empty">{emptyCategoryMessage(current, filters)}</p>}
+        {current && dishes.length > 0 && hint && <p className="index__hint">{Icons.touch()}{hint}</p>}
         {current && dishes.length > 0 && (
           <ul className="rows">
             {dishes.map(d => <li key={d.id}><DishRow dish={d} onPick={() => onPickDish(d.id)} /></li>)}
@@ -124,6 +125,7 @@ function DishRow({ dish, note, onPick }: { dish: Dish; note?: string | null; onP
             </>
           : dish.price !== null && formatPrice(dish.price)}
       </span>
+      {onPick && <span className="row__chev" aria-hidden="true">{Icons.chevron()}</span>}
     </button>
   );
 }

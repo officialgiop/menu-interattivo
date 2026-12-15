@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useMediaUrl, useMenu } from '../store/useMenu';
 import type { Filters } from '../domain/types';
 import { Icons } from './DishSlide';
@@ -17,10 +18,19 @@ interface ListViewProps {
   onPickDish: (dishId: string) => void;
 }
 
+export const LIST_HINT_KEY = 'menu-demo:list-hint-seen';
+const hintSeen = () => { try { return sessionStorage.getItem(LIST_HINT_KEY) === '1'; } catch { return false; } };
+
 /** Il menu "classico": tutto in lista, con categorie e filtri. Alternativa allo scorrimento a schermo intero. */
 export function ListView(props: ListViewProps) {
   const menu = useMenu();
   const logoUrl = useMediaUrl(menu.identity.logo);
+  // La frase d'aiuto compare finché il cliente non apre il primo piatto.
+  const [seen, setSeen] = useState(hintSeen);
+  const pick = (id: string) => {
+    if (!seen) { setSeen(true); try { sessionStorage.setItem(LIST_HINT_KEY, '1'); } catch { /* resta in memoria */ } }
+    props.onPickDish(id);
+  };
   return (
     <div className="listview" data-testid="listview">
       <header className="listview__top">
@@ -41,7 +51,8 @@ export function ListView(props: ListViewProps) {
         initialTab={props.categoryId}
         filters={props.filters}
         onFiltersChange={props.onFiltersChange}
-        onPickDish={props.onPickDish}
+        onPickDish={pick}
+        hint={seen ? undefined : 'Tocca un piatto per foto, dettagli e vino'}
         onTabChange={id => { if (id !== OFFERS_TAB) props.onCategory(id); }}
       />
     </div>

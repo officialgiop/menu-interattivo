@@ -734,6 +734,19 @@
   cursor: pointer;
 }
 .row:disabled { opacity: 0.45; cursor: default; }
+.row:not(:disabled):active { background: rgba(245, 239, 230, 0.05); }
+.row__chev { display: grid; flex: none; place-items: center; margin-right: -4px; color: var(--accent); }
+.row__chev svg { width: 17px; height: 17px; }
+.index__hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 2px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.index__hint svg { flex: none; width: 17px; height: 17px; color: var(--accent); }
 .row__main { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; }
 .row__name { font-family: var(--font-title); font-size: 19px; font-weight: 600; line-height: 1.15; }
 .row__star { color: var(--accent); }
