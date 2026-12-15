@@ -119,9 +119,16 @@ describe('orderChanged', () => {
       action: 'show', nudge: { id: 'orderChanged:d2', text: 'Ti lascio spazio per d2?', dishId: 'd2' },
     });
   });
-  test('nessun dolce spinto: primo dolce disponibile per ordine', () => {
-    const s = st([dish('s1', 'secondo'), dish('d1', 'dolce', { order: 2 }), dish('d2', 'dolce', { order: 1 }), dish('d0', 'dolce', { order: 0, available: false })]);
+  test('nessun dolce spinto: primo dolce abbinato disponibile per ordine', () => {
+    const paired = { pairing: { wineId: null, sideId: null, reason: 'x' } };
+    const s = st([dish('s1', 'secondo'), dish('d1', 'dolce', { order: 2, ...paired }), dish('d2', 'dolce', { order: 1, ...paired }), dish('d0', 'dolce', { order: 0, available: false, pushed: true })]);
     expect(decideNudge(s, ev, ctx({ orderDishIds: ['s1'] }))).toMatchObject({ nudge: { dishId: 'd2' } });
+  });
+  test('solo dolci né spinti né abbinati né in offerta: nessun suggerimento (M6)', () => {
+    const s = st([dish('s1', 'secondo'), dish('d1', 'dolce')]);
+    expect(decideNudge(s, ev, ctx({ orderDishIds: ['s1'] }))).toEqual({ action: 'none' });
+    const offer: Offer = { id: 'o', title: 'O', description: '', price: 1, dishIds: ['d1'], active: true };
+    expect(decideNudge(st(s.dishes, [offer]), ev, ctx({ orderDishIds: ['s1'] }))).toMatchObject({ nudge: { dishId: 'd1' } });
   });
   test('parità di punteggio: vince order più basso', () => {
     const s = st([dish('s1', 'secondo'), dish('d1', 'dolce', { pushed: true, order: 3 }), dish('d2', 'dolce', { pushed: true, order: 1 })]);
@@ -136,13 +143,26 @@ describe('orderChanged', () => {
     expect(decideNudge(s, ev, ctx({ orderDishIds: ['a1'] }))).toEqual({ action: 'none' });
   });
   test('rispetta filtri, categorie nascoste e già suggeriti', () => {
-    const s = st([dish('p1', 'primo'), dish('d1', 'dolce', { allergens: ['glutine'] }), dish('d2', 'dolce', { order: 1 })]);
+    const s = st([dish('p1', 'primo'), dish('d1', 'dolce', { allergens: ['glutine'], pushed: true }), dish('d2', 'dolce', { order: 1, pushed: true })]);
     const gf = { ...NO_FILTERS, glutenFree: true };
     expect(decideNudge(s, ev, ctx({ orderDishIds: ['p1'], filters: gf }))).toMatchObject({ nudge: { dishId: 'd2' } });
-    const allGluten = st([dish('p1', 'primo'), dish('d1', 'dolce', { allergens: ['glutine'] })]);
+    const allGluten = st([dish('p1', 'primo'), dish('d1', 'dolce', { allergens: ['glutine'], pushed: true })]);
     expect(decideNudge(allGluten, ev, ctx({ orderDishIds: ['p1'], filters: gf }))).toEqual({ action: 'none' });
     expect(decideNudge(s, ev, ctx({ orderDishIds: ['p1'], suggestedIds: ['d1'] }))).toMatchObject({ nudge: { dishId: 'd2' } });
     const hidden = cats.map(c => (c.course === 'dolce' ? { ...c, hidden: true } : c));
     expect(decideNudge(st(s.dishes, [], hidden), ev, ctx({ orderDishIds: ['p1'] }))).toEqual({ action: 'none' });
+  });
+});
+
+describe('categorie nascoste (I1)', () => {
+  const hide = (course: Course) => cats.map(c => (c.course === course ? { ...c, hidden: true } : c));
+  test('open: piatto del giorno in categoria nascosta ignorato, anche come piatto di un\'offerta', () => {
+    const offer: Offer = { id: 'o1', title: 'A', description: '', price: 1, dishIds: ['sp'], active: true };
+    const s = st([dish('sp', 'secondo', { dailySpecial: true })], [offer], hide('secondo'));
+    expect(decideNudge(s, { type: 'open' }, ctx())).toEqual({ action: 'none' });
+  });
+  test('favorite: vino in categoria nascosta saltato, ripiega sul contorno', () => {
+    const s = st([dish('s1', 'secondo', { pairing: { wineId: 'w1', sideId: 'c1', reason: '' } }), dish('w1', 'vino'), dish('c1', 'contorno')], [], hide('vino'));
+    expect(decideNudge(s, { type: 'favorite', dishId: 's1' }, ctx())).toMatchObject({ nudge: { dishId: 'c1' } });
   });
 });

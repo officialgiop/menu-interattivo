@@ -1,4 +1,4 @@
-import { activeOffers, dailySpecial, dishById, matchesFilters, sideFor, visibleCategories, wineFor } from '../domain/selectors';
+import { activeOffers, dailySpecial, dishById, isOffered, matchesFilters, sideFor, visibleCategories, wineFor } from '../domain/selectors';
 import type { Dish, Filters, MenuState } from '../domain/types';
 import { dishScore } from './path';
 
@@ -20,7 +20,7 @@ function courseOf(s: MenuState, d: Dish) {
 
 function candidate(s: MenuState, e: NudgeEvent, ctx: NudgeContext): Nudge | null {
   const ok = (d: Dish | null | undefined): d is Dish =>
-    !!d && d.available && !ctx.suggestedIds.includes(d.id) && matchesFilters(d, ctx.filters);
+    !!d && isOffered(s, d) && !ctx.suggestedIds.includes(d.id) && matchesFilters(d, ctx.filters);
   const inOrder = (d: Dish) => ctx.orderDishIds.includes(d.id);
   const make = (d: Dish, text: string): Nudge => ({ id: `${e.type}:${d.id}`, text, dishId: d.id });
 
@@ -49,8 +49,11 @@ function candidate(s: MenuState, e: NudgeEvent, ctx: NudgeContext): Nudge | null
   if (courses.includes('dolce')) return null;
   if (!courses.includes('primo') && !courses.includes('secondo')) return null;
   const dessertCats = new Set(visibleCategories(s).filter(c => c.course === 'dolce').map(c => c.id));
+  // Solo dolci che il ristoratore mette in evidenza (spec §6.3): mai un dolce qualsiasi.
+  const inOffer = new Set(activeOffers(s).flatMap(o => o.dishIds));
+  const featured = (d: Dish) => d.pushed || d.pairing !== null || d.dailySpecial || inOffer.has(d.id);
   const best = s.dishes
-    .filter(d => dessertCats.has(d.categoryId) && ok(d))
+    .filter(d => dessertCats.has(d.categoryId) && ok(d) && featured(d))
     .sort((a, b) => dishScore(b) - dishScore(a) || a.order - b.order)[0];
   return best ? make(best, `Ti lascio spazio per ${best.name}?`) : null;
 }

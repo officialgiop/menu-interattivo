@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   NO_FILTERS, activeOffers, dailySpecial, dishById, emptyCategoryMessage, matchesFilters,
-  sideFor, visibleCategories, visibleDishes, wineFor,
+  isOffered, sideFor, visibleCategories, visibleDishes, wineFor,
 } from '../../src/domain/selectors';
 import type { Category, Dish, MenuState, Offer } from '../../src/domain/types';
 
@@ -132,5 +132,28 @@ describe('wineFor, sideFor', () => {
     const s2 = state([dish('p', { pairing: pairing(null, 's') }), dish('s', { available: false })]);
     expect(sideFor(s2, dishById(s2, 'p')!)).toBeNull();
     expect(sideFor(s2, dish('q'))).toBeNull();
+  });
+});
+
+describe('categorie nascoste (I1) e offerte vuote (M10)', () => {
+  const cats = [cat('c1', 'Primi', 0), cat('cv', 'Vini', 1, true)];
+  const pairing = { wineId: 'w', sideId: 'cx', reason: '' };
+  test('isOffered: disponibile, categoria esistente e non nascosta', () => {
+    const s = state([dish('a'), dish('w', { categoryId: 'cv' }), dish('o', { categoryId: 'sparita' }), dish('x', { available: false })], cats);
+    expect(['a', 'w', 'o', 'x'].map(id => isOffered(s, dishById(s, id)!))).toEqual([true, false, false, false]);
+  });
+  test('wineFor e sideFor ignorano piatti di categorie nascoste', () => {
+    const s = state([dish('p', { pairing }), dish('w', { categoryId: 'cv', price: null }), dish('cx', { categoryId: 'cv' })], cats);
+    expect(wineFor(s, dishById(s, 'p')!)).toBeNull();
+    expect(sideFor(s, dishById(s, 'p')!)).toBeNull();
+  });
+  test('dailySpecial e visibleDishes ignorano categorie nascoste', () => {
+    const s = state([dish('g', { categoryId: 'cv', dailySpecial: true })], cats);
+    expect(dailySpecial(s)).toBeNull();
+    expect(visibleDishes(s, 'cv', NO_FILTERS)).toEqual([]);
+  });
+  test('un\'offerta senza piatti non è attiva', () => {
+    const s = state([dish('a')], cats, [{ id: 'vuota', title: 'V', description: '', price: 1, dishIds: [], active: true }]);
+    expect(activeOffers(s)).toEqual([]);
   });
 });

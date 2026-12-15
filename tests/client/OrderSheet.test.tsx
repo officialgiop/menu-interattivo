@@ -109,4 +109,14 @@ describe('Il mio ordine', () => {
     act(() => update(s => { s.dishes.find(d => d.name === TIRAMISU)!.available = true; }));
     expect(screen.getByRole('button', { name: 'Il mio ordine (3)' })).toBeInTheDocument();
   });
+
+  test('piatto di una categoria nascosta dalla lista: apre i dettagli, non entra nella categoria (I1)', () => {
+    act(() => { setQty(id(CARBONARA), 1); });
+    act(() => update(s => { s.categories.find(c => c.id === 'cat-primi')!.hidden = true; }));
+    render(<ClientApp />);
+    fireEvent.click(screen.getByRole('button', { name: 'Il mio ordine (1)' }));
+    fireEvent.click(within(line(CARBONARA)).getByRole('button', { name: CARBONARA }));
+    expect(screen.getByRole('dialog', { name: CARBONARA })).toBeInTheDocument();
+    expect(screen.queryByTestId('immersive')).toBeNull();
+  });
 });

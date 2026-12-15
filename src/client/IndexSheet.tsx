@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ALLERGEN_DISCLAIMER } from '../domain/allergens';
 import { formatPrice } from '../domain/format';
-import { activeOffers, dishById, emptyCategoryMessage, visibleCategories, visibleDishes } from '../domain/selectors';
+import { activeOffers, dishById, emptyCategoryMessage, isOffered, visibleCategories, visibleDishes } from '../domain/selectors';
 import type { Dish, Filters } from '../domain/types';
 import { useMenu } from '../store/useMenu';
 import { AllergenIcons } from './DishSlide';
@@ -87,7 +87,7 @@ function IndexBody({ initialTab, filters, onFiltersChange, onPickDish }: Omit<In
                 const d = dishById(menu, id);
                 if (!d) return null;
                 const visible = visibleDishes(menu, d.categoryId, filters).some(v => v.id === d.id);
-                const note = !d.available ? 'Non disponibile' : !visible ? 'Escluso dai filtri' : null;
+                const note = !isOffered(menu, d) ? 'Non disponibile' : !visible ? 'Escluso dai filtri' : null;
                 return (
                   <li key={id}>
                     <DishRow dish={d} note={note} onPick={note ? undefined : () => onPickDish(d.id)} />

@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { dishById, NO_FILTERS, visibleCategories, visibleDishes, wineFor } from '../domain/selectors';
+import { dishById, isOffered, NO_FILTERS, visibleCategories, visibleDishes, wineFor } from '../domain/selectors';
 import type { Filters } from '../domain/types';
 import { useMenu } from '../store/useMenu';
 import { AssistantSheet } from './AssistantSheet';
@@ -80,10 +80,14 @@ export function ClientApp() {
   };
   const enterCategory = (id: string) => setState(s => ({ ...s, screen: 'immersive', categoryId: id, dishIndex: 0 }));
 
-  /** Porta al piatto nella vista immersiva; se i filtri lo nascondono ne apre i dettagli. */
+  /**
+   * Porta al piatto nella vista immersiva; se i filtri lo nascondono, o non è in carta (esaurito,
+   * categoria nascosta), ne apre i dettagli: mai dentro una categoria nascosta.
+   */
   const openDish = (dishId: string) => {
     const d = dishById(menu, dishId);
     if (!d) return;
+    if (!isOffered(menu, d)) { setSheet({ kind: 'details', dishId }); return; }
     const pos = visibleDishes(menu, d.categoryId, state.filters).findIndex(v => v.id === dishId);
     if (pos === -1) { setSheet({ kind: 'details', dishId }); return; }
     setState(s => ({ ...s, screen: 'immersive', categoryId: d.categoryId, dishIndex: pos }));
