@@ -110,7 +110,6 @@ export function ClientApp() {
   };
 
   /**
-   * (Il consiglio sulla portata successiva, «next:», si apre sempre come scheda.)
    * Un vino consigliato (dal suggerimento, dal Maître, dal percorso o dall'ordine) si apre nella sua
    * scheda, come i dettagli di un piatto, senza portare il cliente nel menu dei vini. Dall'indice,
    * dove si sfogliano i vini, resta `openDish`.
@@ -165,9 +164,10 @@ export function ClientApp() {
         />
       )}
 
+      {/* Ogni consiglio (nota sopra la barra) si apre come scheda sopra la slide corrente, come i dettagli: mai un cambio di menu. */}
       <AssistantBar onOpen={() => setSheet({ kind: 'assistant' })}>
         {nudges.nudge && (
-          <NudgeToast key={nudges.nudge.id} nudge={nudges.nudge} onOpen={id => (nudges.nudge?.id.startsWith('next:') ? setSheet({ kind: 'details', dishId: id }) : showDish(id))} onDismiss={nudges.dismiss} />
+          <NudgeToast key={nudges.nudge.id} nudge={nudges.nudge} onOpen={id => setSheet({ kind: 'details', dishId: id })} onDismiss={nudges.dismiss} />
         )}
       </AssistantBar>
 

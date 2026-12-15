@@ -262,12 +262,13 @@ describe('Suggerimenti spontanei', () => {
     expect(note()).toBeNull();
   });
 
-  test('tocco sulla nota porta al piatto suggerito', () => {
+  test('tocco sulla nota: il piatto suggerito si apre come scheda, senza cambiare menu', () => {
     render(<ClientApp />);
     advance(OPEN_NUDGE_DELAY_MS);
     fireEvent.click(screen.getByRole('button', { name: /Stasera lo chef consiglia/ }));
-    const strip = screen.getByRole('navigation', { name: 'Categorie del menu' });
-    expect(within(strip).getByRole('button', { current: true })).toHaveTextContent('Primi');
+    const sheet = screen.getByRole('dialog');
+    expect(within(sheet).getByRole('heading', { name: /Risotto ai gamberi/ })).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: /Aggiungi al mio ordine/ })).toBeInTheDocument();
     advance(400);
     expect(note()).toBeNull();
   });
