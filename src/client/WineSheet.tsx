@@ -1,50 +1,52 @@
 import type { Dish } from '../domain/types';
 import { toggleFavorite, useOrder } from '../store/orderStore';
-import { Icons, priceText, WINE_TYPE_LABELS, wineMeta } from './DishSlide';
+import { glassOrBottle } from './DishDetailsSheet';
+import { Icons, WINE_TYPE_LABELS, wineMeta } from './DishSlide';
 import { MediaThumb } from './MediaView';
 import { Sheet } from './Sheet';
 
 interface WineSheetProps {
-  /** Piatto di cui mostrare il vino abbinato e il vino stesso; `null` chiude il pannello. */
-  pairing: { dish: Dish; wine: Dish } | null;
+  /** Piatto e vini consigliati per quel piatto esatto (il principale per primo); `null` chiude il pannello. */
+  pairing: { dish: Dish; wines: Dish[] } | null;
   onClose: () => void;
   covered?: boolean;
   stacked?: boolean;
 }
 
-/** L'abbinamento del Maître: il piatto e il suo calice, ciascuno con il proprio ♡, più «Salva tutti e due». */
+/** I vini che il Maître consiglia per questo piatto: solo vini, ciascuno con «Salva». */
 export function WineSheet({ pairing, onClose, covered, stacked }: WineSheetProps) {
   return (
     <Sheet
       open={pairing !== null}
       onClose={onClose}
-      title="Piatto e vino in abbinamento"
-      eyebrow="Il Maître consiglia"
+      title={pairing && pairing.wines.length > 1 ? 'I vini per questo piatto' : 'Il vino per questo piatto'}
+      eyebrow={pairing ? `Il Maître consiglia · ${pairing.dish.name}` : undefined}
       covered={covered}
       stacked={stacked}
     >
-      {pairing && <PairBody dish={pairing.dish} wine={pairing.wine} />}
+      {pairing && <WineList dish={pairing.dish} wines={pairing.wines} />}
     </Sheet>
   );
 }
 
-function PairItem({ dish, kind, meta }: { dish: Dish; kind: string; meta: string }) {
-  const saved = useOrder().some(l => l.dishId === dish.id);
+function WineItem({ wine }: { wine: Dish }) {
+  const saved = useOrder().some(l => l.dishId === wine.id);
+  const meta = wine.wine ? wineMeta(wine.wine) : '';
   return (
     <li className="pair__item">
-      <MediaThumb media={dish.media} title={dish.name} />
+      <MediaThumb media={wine.media} title={wine.name} />
       <span className="pair__text">
-        <span className="eyebrow eyebrow--accent">{kind}</span>
-        <span className="pair__name">{dish.name}</span>
+        {wine.wine && <span className="eyebrow eyebrow--accent">{WINE_TYPE_LABELS[wine.wine.type]}</span>}
+        <span className="pair__name">{wine.name}</span>
         {meta && <span className="pair__meta">{meta}</span>}
-        <span className="pair__price">{priceText(dish)}</span>
+        <span className="pair__price">{glassOrBottle(wine)}</span>
       </span>
       <button
         type="button"
         className={`pair__heart${saved ? ' is-saved' : ''}`}
         aria-pressed={saved}
-        aria-label={`${saved ? 'Togli dalla mia selezione' : 'Salva nella mia selezione'}: ${dish.name}`}
-        onClick={() => toggleFavorite(dish.id)}
+        aria-label={`${saved ? 'Togli dalla mia selezione' : 'Salva nella mia selezione'}: ${wine.name}`}
+        onClick={() => toggleFavorite(wine.id)}
       >
         {Icons.heart(saved)}
         <span>{saved ? 'Salvato' : 'Salva'}</span>
@@ -53,21 +55,11 @@ function PairItem({ dish, kind, meta }: { dish: Dish; kind: string; meta: string
   );
 }
 
-function PairBody({ dish, wine }: { dish: Dish; wine: Dish }) {
-  const order = useOrder();
-  const both = [dish, wine].every(d => order.some(l => l.dishId === d.id));
-  const saveBoth = () => [dish, wine].forEach(d => { if (!order.some(l => l.dishId === d.id)) toggleFavorite(d.id); });
+function WineList({ dish, wines }: { dish: Dish; wines: Dish[] }) {
   return (
     <div className="pair">
-      <ul className="pair__list">
-        <PairItem dish={dish} kind="Il piatto" meta="" />
-        <PairItem dish={wine} kind={wine.wine ? WINE_TYPE_LABELS[wine.wine.type] : 'Il vino'} meta={wine.wine ? wineMeta(wine.wine) : ''} />
-      </ul>
+      <ul className="pair__list">{wines.map(w => <WineItem key={w.id} wine={w} />)}</ul>
       {dish.pairing?.reason && <blockquote className="wine__reason">{dish.pairing.reason}</blockquote>}
-      <button type="button" className={`btn btn--block ${both ? 'btn--ghost' : 'btn--accent'}`} onClick={saveBoth} disabled={both}>
-        <span className="btn__icon">{Icons.heart(both)}</span>
-        {both ? 'Tutto salvato' : 'Salva tutti e due'}
-      </button>
     </div>
   );
 }

@@ -41,7 +41,7 @@ function maitreLine(wine: Dish | null, side: Dish | null, sideCourse: string): s
 
 const COURSE_LABEL: Record<string, string> = { primo: 'Primo', secondo: 'Secondo', contorno: 'Contorno' };
 
-const glassOrBottle = (wine: Dish): string => {
+export const glassOrBottle = (wine: Dish): string => {
   const w = wine.wine;
   if (!w) return '';
   return w.glassPrice !== null ? `Calice ${formatAmount(w.glassPrice)}` : w.bottlePrice !== null ? `Bottiglia ${formatAmount(w.bottlePrice)}` : '';

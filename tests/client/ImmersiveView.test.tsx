@@ -180,7 +180,7 @@ describe('Vista immersiva', () => {
     enterCategory('Antipasti');
     fireEvent.click(screen.getAllByRole('button', { name: 'Vino abbinato' })[0]); // Battuta → Franciacorta
     expect(screen.getByRole('dialog')).toHaveTextContent('Franciacorta Brut Cuvée Prestige');
-    act(() => update(s => { s.dishes.find(d => d.id === 'w-franciacorta')!.available = false; }));
+    act(() => update(s => { for (const id of ['w-franciacorta', 'w-prosecco']) s.dishes.find(d => d.id === id)!.available = false; }));
     fireEvent.keyDown(window, { key: 'ArrowRight' });
     expect(screen.getByRole('button', { name: /^Primi/, current: true })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -382,18 +382,22 @@ describe('Scheda del piatto', () => {
     expect(pair).toHaveTextContent('Franciacorta Brut Cuvée Prestige');
   });
 
-  test('nell\'abbinamento si salvano piatto e vino, uno alla volta o tutti e due', () => {
+  test('il pulsante VINO mostra solo i vini consigliati per quel piatto (uno o più), ciascuno salvabile', () => {
     render(<ClientApp />);
     enterCategory('Antipasti');
     fireEvent.click(screen.getAllByRole('button', { name: 'Vino abbinato' })[0]);
-    const pair = screen.getByRole('dialog');
-    fireEvent.click(within(pair).getByRole('button', { name: /^Salva nella mia selezione: Battuta/ }));
-    expect(within(pair).getByRole('button', { name: /^Togli dalla mia selezione: Battuta/ })).toBeInTheDocument();
-    expect(within(pair).getByRole('button', { name: /^Salva nella mia selezione: Franciacorta/ })).toBeInTheDocument();
-    fireEvent.click(within(pair).getByRole('button', { name: 'Salva tutti e due' }));
-    expect(within(pair).getByRole('button', { name: 'Tutto salvato' })).toBeDisabled();
-    expect(within(pair).getByRole('button', { name: /^Togli dalla mia selezione: Franciacorta/ })).toBeInTheDocument();
+    const sheet = screen.getByRole('dialog');
+    expect(sheet).toHaveTextContent('Il Maître consiglia');
+    expect(sheet).toHaveTextContent('I vini per questo piatto');
+    expect(sheet).toHaveTextContent('Franciacorta Brut Cuvée Prestige');
+    expect(sheet).toHaveTextContent('Valdobbiadene Prosecco');
+    expect(within(sheet).queryByRole('button', { name: /Salva nella mia selezione: Battuta/ })).toBeNull();
+    expect(within(sheet).queryByText('Salva tutti e due')).toBeNull();
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Salva nella mia selezione: Franciacorta/ }));
+    expect(within(sheet).getByRole('button', { name: /^Togli dalla mia selezione: Franciacorta/ })).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: /^Salva nella mia selezione: Valdobbiadene/ })).toBeInTheDocument();
   });
+
 
   test('un vino non ha il messaggio di abbinamento', () => {
     render(<ClientApp />);

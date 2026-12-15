@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { dishById, isOffered, NO_FILTERS, visibleCategories, visibleDishes, wineFor } from '../domain/selectors';
+import { dishById, isOffered, NO_FILTERS, visibleCategories, visibleDishes, wineFor, winesFor } from '../domain/selectors';
 import type { Filters } from '../domain/types';
 import { readableTextOn } from '../domain/color';
 import { useOrder } from '../store/orderStore';
@@ -90,7 +90,7 @@ export function ClientApp() {
   // Se il ristoratore toglie un piatto o un vino mentre la sua scheda è aperta sopra, quella scheda sparisce da sola.
   const overlayGone = (o: { kind: string; dishId: string }) => {
     const d = dishById(menu, o.dishId);
-    return !d || (o.kind === 'wine' && !wineFor(menu, d));
+    return !d || (o.kind === 'wine' && winesFor(menu, d).length === 0);
   };
   const hasGone = overlays.some(overlayGone);
   useEffect(() => { if (hasGone) setOverlays(o => o.filter(x => !overlayGone(x))); }, [hasGone]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -154,11 +154,11 @@ export function ClientApp() {
 
   const detailsDish = sheet?.kind === 'details' ? dishById(menu, sheet.dishId) ?? null : null;
   const wineDish = sheet?.kind === 'wine' ? dishById(menu, sheet.dishId) : undefined;
-  const wine = wineDish ? wineFor(menu, wineDish) : null;
+  const wines = wineDish ? winesFor(menu, wineDish) : [];
 
   // Il ristoratore può togliere il contenuto di un pannello aperto (vino esaurito, piatto
   // eliminato): il pannello si chiude e la vista torna subito a rispondere a swipe e frecce.
-  const stale = (sheet?.kind === 'wine' && !wine) || (sheet?.kind === 'details' && !detailsDish);
+  const stale = (sheet?.kind === 'wine' && wines.length === 0) || (sheet?.kind === 'details' && !detailsDish);
   const openSheet: OpenSheet = stale ? null : sheet;
   useEffect(() => { if (stale) setSheet(null); }, [stale]);
 
@@ -232,14 +232,14 @@ export function ClientApp() {
         onPickDish={openDish}
       />
       <DishDetailsSheet dish={detailsDish} noPhoto={sheet?.kind === 'details' && sheet.noPhoto === true} onClose={closeSheet} onOpenDish={pushDish} onOpenWine={pushWine} covered={overlays.length > 0} />
-      <WineSheet pairing={wineDish && wine ? { dish: wineDish, wine } : null} onClose={closeSheet} />
+      <WineSheet pairing={wineDish && wines.length > 0 ? { dish: wineDish, wines } : null} onClose={closeSheet} />
 
       {overlays.map((o, i) => {
         const d = dishById(menu, o.dishId) ?? null;
         const top = i === overlays.length - 1;
         if (o.kind === 'wine') {
-          const w = d ? wineFor(menu, d) : null;
-          return <WineSheet key={i} pairing={d && w ? { dish: d, wine: w } : null} onClose={popOverlay} covered={!top} stacked />;
+          const ws = d ? winesFor(menu, d) : [];
+          return <WineSheet key={i} pairing={d && ws.length > 0 ? { dish: d, wines: ws } : null} onClose={popOverlay} covered={!top} stacked />;
         }
         return <DishDetailsSheet key={i} dish={d} onClose={popOverlay} onOpenDish={pushDish} onOpenWine={pushWine} covered={!top} stacked />;
       })}

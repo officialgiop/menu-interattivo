@@ -62,6 +62,17 @@ export function wineFor(s: MenuState, d: Dish): Dish | null {
   return availableDish(s, d.pairing?.wineId);
 }
 
+/** Tutti i vini consigliati per il piatto (il principale per primo), solo quelli in carta. */
+export function winesFor(s: MenuState, d: Dish): Dish[] {
+  const ids = [d.pairing?.wineId, ...(d.pairing?.altWineIds ?? [])];
+  const out: Dish[] = [];
+  for (const id of ids) {
+    const w = availableDish(s, id);
+    if (w && w.wine && !out.some(x => x.id === w.id)) out.push(w);
+  }
+  return out;
+}
+
 /** Portata del piatto (dalla sua categoria). */
 export function courseOf(s: MenuState, d: Dish): Course | undefined {
   return s.categories.find(c => c.id === d.categoryId)?.course;
