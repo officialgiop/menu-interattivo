@@ -394,7 +394,7 @@ function PathView({ menu, answers, path, headingRef, onSwap, onOpenDish, onResta
         <span>Totale indicativo</span>
         <span>{formatPrice(path.total)}</span>
       </div>
-      <p className="path__fine">A persona{wine ? ', vino al calice' : ''}.</p>
+      <p className="path__fine">A persona{wine?.wine ? (wine.wine.glassPrice !== null ? ', vino al calice' : ', vino in bottiglia') : ''}.</p>
       {answers.allergens.length > 0 && <p className="disclaimer">{ALLERGEN_DISCLAIMER}</p>}
 
       <div className="path__actions">

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type TouchEvent, type WheelEvent } from 'react';
 import { dishById, emptyCategoryMessage, visibleCategories, visibleDishes, wineFor } from '../domain/selectors';
 import type { Dish, Filters } from '../domain/types';
-import { useMenu } from '../store/useMenu';
+import { useMediaUrl, useMenu } from '../store/useMenu';
 import { toggleFavorite, useOrder } from '../store/orderStore';
 import { DishSlide, Icons } from './DishSlide';
 import { filtersText, hasFilters } from './FilterChips';
@@ -54,6 +54,7 @@ interface ImmersiveViewProps {
 export function ImmersiveView(props: ImmersiveViewProps) {
   const { categoryId, dishIndex, filters, keyboard, onCategory, onDishIndex } = props;
   const menu = useMenu();
+  const logoUrl = useMediaUrl(menu.identity.logo);
   const order = useOrder();
   const categories = visibleCategories(menu);
   const catPos = Math.max(0, categories.findIndex(c => c.id === categoryId));
@@ -96,6 +97,8 @@ export function ImmersiveView(props: ImmersiveViewProps) {
 
   // ── Swipe orizzontale (dito, mouse trascinato, trackpad) ──
   const start = useRef<{ x: number; y: number } | null>(null);
+  // Gesti che partono dalla barra in alto (fila delle categorie, che scorre di lato): non sono swipe.
+  const fromTop = (t: EventTarget) => t instanceof Element && t.closest('.cat-strip, .immersive__top') !== null;
   const swipeEnd = (x: number, y: number) => {
     const s = start.current;
     start.current = null;
@@ -108,6 +111,7 @@ export function ImmersiveView(props: ImmersiveViewProps) {
     }
   };
   const onTouchStart = (e: TouchEvent) => {
+    if (fromTop(e.target)) { start.current = null; return; }
     const t = e.touches[0];
     start.current = t ? { x: t.clientX, y: t.clientY } : null;
   };
@@ -116,13 +120,14 @@ export function ImmersiveView(props: ImmersiveViewProps) {
     if (t) swipeEnd(t.clientX, t.clientY); else start.current = null;
   };
   const onPointerDown = (e: PointerEvent) => {
-    if (e.pointerType === 'mouse' && e.button === 0) start.current = { x: e.clientX, y: e.clientY };
+    if (e.pointerType === 'mouse' && e.button === 0) start.current = fromTop(e.target) ? null : { x: e.clientX, y: e.clientY };
   };
   const onPointerUp = (e: PointerEvent) => {
     if (e.pointerType === 'mouse') swipeEnd(e.clientX, e.clientY);
   };
   const wheel = useRef({ acc: 0, lockUntil: 0 });
   const onWheel = (e: WheelEvent) => {
+    if (fromTop(e.target)) return;
     if (Math.abs(e.deltaX) <= SWIPE.ratio * Math.abs(e.deltaY)) { wheel.current.acc = 0; return; }
     const now = Date.now();
     if (now < wheel.current.lockUntil) return;
@@ -162,7 +167,7 @@ export function ImmersiveView(props: ImmersiveViewProps) {
             {Icons.list()}
           </button>
           <button type="button" className="topbar__brand" onClick={props.onHome} aria-label={`${menu.identity.name}, torna al benvenuto`}>
-            {menu.identity.name}
+            {logoUrl ? <img className="topbar__logo" src={logoUrl} alt={menu.identity.name} /> : menu.identity.name}
           </button>
           <OrderButton onOpen={props.onOpenOrder} />
         </div>

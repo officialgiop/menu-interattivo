@@ -51,6 +51,7 @@ export function ServicePanel() {
   ).sort((a, b) => (catOrder.get(a.categoryId) ?? 0) - (catOrder.get(b.categoryId) ?? 0) || a.order - b.order);
 
   const soldOut = menu.dishes.filter(d => !d.available).length;
+  const hiddenCats = new Set(categories.filter(c => c.hidden).map(c => c.id));
 
   return (
     <section className="service" aria-label="Servizio">
@@ -94,7 +95,9 @@ export function ServicePanel() {
         ? <p className="svc-empty">{q ? 'Nessun piatto con questo nome' : 'Nessun piatto in questa categoria'}</p>
         : (
           <ul className="svc-list">
-            {rows.map(d => <DishRow key={d.id} dish={d} categoryName={q ? catName.get(d.categoryId) : undefined} />)}
+            {rows.map(d => (
+              <DishRow key={d.id} dish={d} categoryName={q ? catName.get(d.categoryId) : undefined} hiddenCategory={hiddenCats.has(d.categoryId)} />
+            ))}
           </ul>
         )}
 
@@ -117,7 +120,7 @@ export function ServicePanel() {
   );
 }
 
-function DishRow({ dish, categoryName }: { dish: Dish; categoryName?: string }) {
+function DishRow({ dish, categoryName, hiddenCategory = false }: { dish: Dish; categoryName?: string; hiddenCategory?: boolean }) {
   const image = dish.media.find(m => m.kind === 'image') ?? null;
   const thumb = useMediaUrl(image);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -146,6 +149,7 @@ function DishRow({ dish, categoryName }: { dish: Dish; categoryName?: string }) 
           <span className="svc-name">{dish.name}</span>
         </div>
         {categoryName && <span className="svc-cat">{categoryName}</span>}
+        {hiddenCategory && <span className="svc-hidden">Categoria nascosta</span>}
         <div className="svc-price">
           <PriceEditor value={dishPrice(dish)} onCommit={p => setPrice(dish.id, p)} />
           {dish.wine && <span className="svc-unit">{dish.wine.glassPrice !== null ? 'calice' : 'bottiglia'}</span>}

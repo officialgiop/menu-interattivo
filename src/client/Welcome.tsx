@@ -1,7 +1,7 @@
 import { formatPrice } from '../domain/format';
 import { activeOffers, dailySpecial, dishById, visibleCategories, visibleDishes } from '../domain/selectors';
 import type { Filters } from '../domain/types';
-import { useMenu } from '../store/useMenu';
+import { useMediaUrl, useMenu } from '../store/useMenu';
 import { priceText } from './DishSlide';
 import { FilterChips } from './FilterChips';
 import { OrderButton } from './ImmersiveView';
@@ -22,6 +22,7 @@ export function Welcome({ filters, onFiltersChange, onEnterCategory, onOpenDish,
   const special = dailySpecial(menu);
   const offers = activeOffers(menu);
   const categories = visibleCategories(menu);
+  const logoUrl = useMediaUrl(menu.identity.logo);
 
   return (
     <div className="welcome">
@@ -36,7 +37,9 @@ export function Welcome({ filters, onFiltersChange, onEnterCategory, onOpenDish,
         </div>
         <div className="hero__brand">
           <p className="eyebrow">Benvenuti</p>
-          <h1 className="hero__name">{menu.identity.name}</h1>
+          <h1 className="hero__name">
+            {logoUrl ? <img className="hero__logo" src={logoUrl} alt={menu.identity.name} /> : menu.identity.name}
+          </h1>
         </div>
 
         {special && (

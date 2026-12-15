@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FILTERS_KEY } from '../client/ClientApp';
 import { resetDemo } from '../store/menuStore';
 import { clearOrder } from '../store/orderStore';
 import './demo.css';
@@ -52,6 +53,8 @@ export function DemoPage() {
     if (!window.confirm('Ripristinare la demo? Le modifiche fatte al menu e la lista "Il mio ordine" andranno perse.')) return;
     resetDemo();
     clearOrder();
+    // I filtri del cliente stanno nella sessionStorage, condivisa con le cornici della stessa origine.
+    try { sessionStorage.removeItem(FILTERS_KEY); } catch { /* sessione non disponibile */ }
     setReloadKey((k) => k + 1); // ricarica il telefono del cliente: filtri e assistente ripartono da zero
     setDone(true);
     window.setTimeout(() => setDone(false), 2500);

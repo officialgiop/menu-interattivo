@@ -119,6 +119,7 @@
   background: var(--a-accent); color: #fff; font-size: 0.8rem;
 }
 .admin .svc-cat { font-size: 0.8rem; color: var(--a-muted); }
+.admin .svc-hidden { justify-self: start; padding: 1px 8px; border-radius: 999px; background: #eceae6; color: var(--a-muted); font-size: 0.75rem; font-weight: 600; }
 .admin .svc-price { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .admin .svc-unit { font-size: 0.8rem; color: var(--a-muted); }
 

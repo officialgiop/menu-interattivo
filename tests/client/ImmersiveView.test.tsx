@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ClientApp } from '../../src/client/ClientApp';
+import { DishDetailsSheet } from '../../src/client/DishDetailsSheet';
 import { resetDemo, update } from '../../src/store/menuStore';
 import { getOrder } from '../../src/store/orderStore';
 import { ALLERGEN_DISCLAIMER } from '../../src/domain/allergens';
@@ -238,5 +239,53 @@ describe('Indice', () => {
     fireEvent.click(within(sheet).getAllByRole('button', { name: /Tiramisù della casa/ })[0]); // in entrambe le offerte
     expect(screen.getByRole('button', { name: /^Dolci/, current: true })).toBeInTheDocument();
     expect(screen.getByText('1/6')).toBeInTheDocument();
+  });
+});
+
+describe('Rifiniture (revisione finale)', () => {
+  test('uno swipe che parte dalla fila delle categorie non cambia categoria (M3)', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    const strip = screen.getByRole('navigation', { name: 'Categorie del menu' });
+    fireEvent.touchStart(strip, { touches: [{ clientX: 300, clientY: 80 }] });
+    fireEvent.touchEnd(strip, { changedTouches: [{ clientX: 150, clientY: 80 }] });
+    fireEvent.pointerDown(strip, { pointerType: 'mouse', button: 0, clientX: 300, clientY: 80 });
+    fireEvent.pointerUp(strip, { pointerType: 'mouse', clientX: 150, clientY: 80 });
+    expect(screen.getByRole('button', { name: /^Antipasti/, current: true })).toBeInTheDocument();
+  });
+
+  test('il logo, se c\'è, compare nel benvenuto e nella barra in alto (I3)', async () => {
+    update(s => { s.identity.logo = { kind: 'image', src: 'https://example.test/logo.png' }; });
+    render(<ClientApp />);
+    const logo = await screen.findByRole('img', { name: 'Osteria del Borgo' });
+    expect(logo).toHaveAttribute('src', 'https://example.test/logo.png');
+    expect(screen.getByRole('heading', { level: 1 })).toContainElement(logo);
+    enterCategory('Antipasti');
+    const brand = screen.getByRole('button', { name: /Osteria del Borgo, torna al benvenuto/ });
+    expect(await within(brand).findByRole('img', { name: 'Osteria del Borgo' })).toHaveAttribute('src', 'https://example.test/logo.png');
+  });
+
+  test('senza logo resta il nome', () => {
+    render(<ClientApp />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Osteria del Borgo');
+    expect(screen.queryByRole('img', { name: 'Osteria del Borgo' })).toBeNull();
+  });
+
+  test('il colore del testo sull\'accento si adatta al colore scelto', () => {
+    update(s => { s.identity.accent = '#1a237e'; });
+    const { container } = render(<ClientApp />);
+    const root = container.querySelector('.client') as HTMLElement;
+    expect(root.style.getPropertyValue('--accent')).toBe('#1a237e');
+    expect(root.style.getPropertyValue('--on-accent')).toBe('#ffffff');
+  });
+
+  test('dettagli di un piatto esaurito: "Esaurito", niente aggiunta (M5)', () => {
+    const carbonara = { ...SEED.dishes.find(d => d.id === 'd-carbonara')!, available: false };
+    render(<DishDetailsSheet dish={carbonara} onClose={() => {}} onOpenDish={() => {}} />);
+    expect(screen.queryByRole('button', { name: /Aggiungi al mio ordine/ })).toBeNull();
+    const btn = screen.getByRole('button', { name: /Esaurito/ });
+    expect(btn).toBeDisabled();
+    fireEvent.click(btn);
+    expect(getOrder()).toEqual([]);
   });
 });

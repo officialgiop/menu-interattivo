@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { dishById, isOffered, NO_FILTERS, visibleCategories, visibleDishes, wineFor } from '../domain/selectors';
 import type { Filters } from '../domain/types';
+import { readableTextOn } from '../domain/color';
 import { useMenu } from '../store/useMenu';
 import { AssistantSheet } from './AssistantSheet';
 import { DishDetailsSheet } from './DishDetailsSheet';
@@ -107,7 +108,7 @@ export function ClientApp() {
   // Suggerimenti spontanei: mai sopra un pannello aperto, mai durante uno scorrimento.
   const nudges = useNudges(menu, state.filters, openSheet !== null);
 
-  const rootStyle = { '--accent': menu.identity.accent } as CSSProperties;
+  const rootStyle = { '--accent': menu.identity.accent, '--on-accent': readableTextOn(menu.identity.accent) } as CSSProperties;
 
   return (
     <div className="client" style={rootStyle} onScrollCapture={nudges.markScroll}>

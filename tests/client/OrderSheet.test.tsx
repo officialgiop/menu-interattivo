@@ -119,4 +119,13 @@ describe('Il mio ordine', () => {
     expect(screen.getByRole('dialog', { name: CARBONARA })).toBeInTheDocument();
     expect(screen.queryByTestId('immersive')).toBeNull();
   });
+
+  test('vino solo in bottiglia: niente "al calice" (M4)', () => {
+    act(() => update(s => { const w = s.dishes.find(d => d.id === 'w-barolo')!.wine!; w.glassPrice = null; }));
+    act(() => { setQty('w-barolo', 1); setQty('w-chianti', 1); });
+    renderSheet();
+    expect(line('Barolo')).not.toHaveTextContent('al calice');
+    expect(line('Barolo')).toHaveTextContent('bottiglia');
+    expect(line('Chianti')).toHaveTextContent('al calice');
+  });
 });

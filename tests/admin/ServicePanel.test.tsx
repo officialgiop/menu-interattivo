@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ServicePanel } from '../../src/admin/ServicePanel';
 import { AdminApp } from '../../src/admin/AdminApp';
-import { getState, resetDemo } from '../../src/store/menuStore';
+import { getState, resetDemo, update } from '../../src/store/menuStore';
 
 beforeEach(() => {
   localStorage.clear();
@@ -112,4 +112,12 @@ describe('AdminApp', () => {
     expect(screen.getByRole('tab', { name: 'Configurazione' })).toHaveAttribute('aria-selected', 'true');
     window.innerWidth = 1024;
   });
+});
+
+test('i piatti di una categoria nascosta restano in elenco con "Categoria nascosta" (M9)', () => {
+  update(s => { s.categories.find(c => c.id === 'cat-primi')!.hidden = true; });
+  openPrimi();
+  expect(within(row(CARBONARA)).getByText('Categoria nascosta')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: 'Secondi' }));
+  expect(screen.queryByText('Categoria nascosta')).toBeNull();
 });

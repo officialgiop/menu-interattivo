@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { DemoPage } from '../../src/demo/DemoPage';
 import { getState, update } from '../../src/store/menuStore';
+import { getOrder, setQty } from '../../src/store/orderStore';
+import { FILTERS_KEY } from '../../src/client/ClientApp';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -27,4 +29,19 @@ it('Ripristina demo ripristina i dati solo dopo conferma', () => {
   vi.spyOn(window, 'confirm').mockReturnValueOnce(true);
   fireEvent.click(screen.getByRole('button', { name: 'Ripristina demo' }));
   expect(getState().identity.name).not.toBe('Modificato');
+});
+
+it('Ripristina demo azzera anche filtri del cliente e ordine e ricarica il telefono del cliente (I2)', () => {
+  sessionStorage.setItem(FILTERS_KEY, JSON.stringify({ glutenFree: true }));
+  setQty('d-carbonara', 2);
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  const { container } = render(<DemoPage />);
+  const before = container.querySelectorAll('iframe')[0];
+  const admin = container.querySelectorAll('iframe')[1];
+  fireEvent.click(screen.getByRole('button', { name: 'Ripristina demo' }));
+  expect(sessionStorage.getItem(FILTERS_KEY)).toBeNull();
+  expect(getOrder()).toEqual([]);
+  const after = container.querySelectorAll('iframe');
+  expect(after[0]).not.toBe(before);
+  expect(after[1]).toBe(admin);
 });

@@ -76,7 +76,7 @@ function OrderLineRow({ line, onOpenDish }: { line: Line; onOpenDish: (dishId: s
         <span className="row__note">
           {unavailable
             ? 'Non più disponibile'
-            : unit !== null && `${formatPrice(unit * qty)}${dish?.wine ? ' · al calice' : ''}`}
+            : unit !== null && `${formatPrice(unit * qty)}${dish?.wine ? (dish.wine.glassPrice !== null ? ' · al calice' : ' · bottiglia') : ''}`}
         </span>
       </span>
       {unavailable ? (
