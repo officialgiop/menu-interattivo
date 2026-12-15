@@ -331,6 +331,15 @@ describe('Scheda del piatto', () => {
     expect(within(sheet).getByRole('button', { name: 'Vino abbinato' })).toBeInTheDocument();
   });
 
+  test('da "Dettagli" sulla slide la foto non si ripete', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Dettagli' })[0]);
+    const sheet = screen.getByRole('dialog');
+    expect(sheet.querySelector('.details__photo')).toBeNull();
+    expect(within(sheet).getByTestId('maitre-note')).toBeInTheDocument();
+  });
+
   test('il tocco sul messaggio o sul pulsante apre la scheda del vino', () => {
     const sheet = openDetails(/Battuta di Fassona/);
     fireEvent.click(within(sheet).getByRole('button', { name: 'Vino abbinato' }));

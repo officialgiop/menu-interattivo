@@ -15,19 +15,21 @@ interface DishDetailsSheetProps {
   onOpenDish: (dishId: string) => void;
   /** Apre la scheda del vino abbinato al piatto. */
   onOpenWine?: (dishId: string) => void;
+  /** Nasconde la foto (la scheda si apre sopra la slide dello stesso piatto). */
+  noPhoto?: boolean;
 }
 
 /** Dettagli: descrizione completa, tutti gli allergeni con nome, contorno abbinato. */
-export function DishDetailsSheet({ dish, onClose, onOpenDish, onOpenWine }: DishDetailsSheetProps) {
+export function DishDetailsSheet({ dish, onClose, onOpenDish, onOpenWine, noPhoto = false }: DishDetailsSheetProps) {
   const { identity } = useMenu();
   return (
     <Sheet open={dish !== null} onClose={onClose} title={dish?.name ?? ''} eyebrow={dish ? dishLabel(dish, identity.pushedLabel) ?? undefined : undefined}>
-      {dish && <DetailsBody dish={dish} onOpenDish={onOpenDish} onOpenWine={onOpenWine} />}
+      {dish && <DetailsBody dish={dish} onOpenDish={onOpenDish} onOpenWine={onOpenWine} noPhoto={noPhoto} />}
     </Sheet>
   );
 }
 
-function DetailsBody({ dish, onOpenDish, onOpenWine }: { dish: Dish; onOpenDish: (id: string) => void; onOpenWine?: (id: string) => void }) {
+function DetailsBody({ dish, onOpenDish, onOpenWine, noPhoto }: { dish: Dish; onOpenDish: (id: string) => void; onOpenWine?: (id: string) => void; noPhoto: boolean }) {
   const menu = useMenu();
   const inOrder = useOrder().some(l => l.dishId === dish.id);
   const side = sideFor(menu, dish);
@@ -37,7 +39,7 @@ function DetailsBody({ dish, onOpenDish, onOpenWine }: { dish: Dish; onOpenDish:
 
   return (
     <div className="details">
-      {dish.media.length > 0 && (
+      {!noPhoto && dish.media.length > 0 && (
         <div className="details__photo"><MediaView media={dish.media} title={dish.name} /></div>
       )}
       <p className="details__price">{priceText(dish)}</p>

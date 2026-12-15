@@ -36,7 +36,7 @@ export interface ClientState {
 /** Pannello aperto sopra la schermata. */
 export type OpenSheet =
   | { kind: 'index'; tab: string }
-  | { kind: 'details'; dishId: string }
+  | { kind: 'details'; dishId: string; /** Aperta dalla slide: la foto è già lì sopra, non si ripete. */ noPhoto?: boolean }
   | { kind: 'wine'; dishId: string }
   | { kind: 'order' }
   | { kind: 'assistant' }
@@ -194,7 +194,7 @@ export function ClientApp() {
           onClearFilters={() => setFilters(NO_FILTERS)}
           onHome={() => setState(s => ({ ...s, screen: 'welcome' }))}
           onView={setView}
-          onOpenDetails={id => setSheet({ kind: 'details', dishId: id })}
+          onOpenDetails={id => setSheet({ kind: 'details', dishId: id, noPhoto: true })}
           onOpenWine={openWine}
           wineHintIds={wineHintIds}
           onOpenOrder={() => setSheet({ kind: 'order' })}
@@ -217,7 +217,7 @@ export function ClientApp() {
         onFiltersChange={setFilters}
         onPickDish={openDish}
       />
-      <DishDetailsSheet dish={detailsDish} onClose={closeSheet} onOpenDish={openDish} onOpenWine={openWine} />
+      <DishDetailsSheet dish={detailsDish} noPhoto={sheet?.kind === 'details' && sheet.noPhoto === true} onClose={closeSheet} onOpenDish={openDish} onOpenWine={openWine} />
       <WineSheet pairing={wineDish && wine ? { dish: wineDish, wine } : null} onClose={closeSheet} />
 
       <OrderSheet open={sheet?.kind === 'order'} onClose={closeSheet} onOpenDish={showDish} />
