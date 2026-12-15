@@ -4,7 +4,7 @@ import type { Filters } from '../domain/types';
 import { useMediaUrl, useMenu } from '../store/useMenu';
 import { priceText } from './DishSlide';
 import { FilterChips } from './FilterChips';
-import { MediaView } from './MediaView';
+import { MediaThumb, MediaView } from './MediaView';
 import type { MenuView } from './ViewSwitch';
 
 interface WelcomeProps {
@@ -65,6 +65,30 @@ export function Welcome({ filters, onFiltersChange, onEnterCategory, view, onOpe
           </button>
         )}
 
+        <section className="w-section" aria-labelledby="w-menu">
+          <h2 id="w-menu" className="section-label">Il menu</h2>
+          <nav aria-label="Categorie">
+            <ul className="cat-cards">
+              {categories.map(c => {
+                const dishes = visibleDishes(menu, c.id, filters);
+                const n = dishes.length;
+                const cover = dishes.find(d => d.media.some(m => m.kind === 'image'));
+                return (
+                  <li key={c.id}>
+                    <button type="button" className="cat-card" onClick={() => onEnterCategory(c.id)}>
+                      <span className="cat-card__img">
+                        <MediaThumb media={cover?.media ?? []} title={c.name} />
+                      </span>
+                      <span className="cat-card__name">{c.name}</span>
+                      <span className="cat-card__count">{n === 0 ? 'nessun piatto' : n === 1 ? '1 piatto' : `${n} piatti`}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </section>
+
         {offers.length > 0 && (
           <section className="w-section" aria-labelledby="w-offers">
             <h2 id="w-offers" className="section-label">Offerte</h2>
@@ -88,24 +112,6 @@ export function Welcome({ filters, onFiltersChange, onEnterCategory, view, onOpe
           <FilterChips value={filters} onChange={onFiltersChange} />
         </section>
 
-        <section className="w-section" aria-labelledby="w-menu">
-          <h2 id="w-menu" className="section-label">Il menu</h2>
-          <nav aria-label="Categorie">
-            <ul className="cat-list">
-              {categories.map(c => {
-                const n = visibleDishes(menu, c.id, filters).length;
-                return (
-                  <li key={c.id}>
-                    <button type="button" className="cat-list__item" onClick={() => onEnterCategory(c.id)}>
-                      <span className="cat-list__name">{c.name}</span>
-                      <span className="cat-list__count">{n === 0 ? 'nessun piatto' : n === 1 ? '1 piatto' : `${n} piatti`}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-        </section>
       </div>
     </div>
   );
