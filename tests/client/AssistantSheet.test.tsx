@@ -7,7 +7,7 @@ import { NUDGE_LIMITS } from '../../src/assistant/nudges';
 import { ALLERGEN_DISCLAIMER } from '../../src/domain/allergens';
 import { getState, resetDemo, update } from '../../src/store/menuStore';
 import { clearOrder, getOrder, toggleFavorite } from '../../src/store/orderStore';
-import { OPEN_NUDGE_DELAY_MS } from '../../src/client/NudgeToast';
+const OPEN_NUDGE_DELAY_MS = 1500; // pausa di cortesia dopo l'apertura: i test la lasciano passare prima di toccare
 
 // Questi test verificano l'avvertenza sugli allergeni: la accendono, perché nell'app è spenta (SHOW_ALLERGEN_DISCLAIMER).
 vi.mock('../../src/domain/allergens', async (importOriginal) => {
@@ -254,11 +254,17 @@ describe('Suggerimenti spontanei', () => {
   const note = () => screen.queryByTestId('nudge');
   const closeNote = () => { fireEvent.click(within(note()!).getByRole('button', { name: /Chiudi il suggerimento/ })); advance(300); };
 
-  test('all\'apertura: piatto del giorno; resta fisso finché non si scorre', () => {
+  test('all\'apertura il Maître non consiglia nulla: il piatto del giorno è già in evidenza', () => {
     render(<ClientApp />);
-    expect(note()).toBeNull();
     advance(OPEN_NUDGE_DELAY_MS);
-    expect(note()).toHaveTextContent('Stasera lo chef consiglia: Risotto ai gamberi rossi e limone');
+    advance(10 * 60_000);
+    expect(note()).toBeNull();
+  });
+
+  test('il messaggio resta fisso finché non si scorre', () => {
+    render(<ClientApp />);
+    act(() => toggleFavorite(dish('Spaghetti alla carbonara').id));
+    expect(note()).not.toBeNull();
     advance(10 * 60_000);
     expect(note()).not.toBeNull();
     fireEvent.scroll(screen.getByTestId('client-root'));
@@ -267,53 +273,31 @@ describe('Suggerimenti spontanei', () => {
 
   test('il messaggio sparisce cambiando pagina o categoria', () => {
     render(<ClientApp />);
-    advance(OPEN_NUDGE_DELAY_MS);
-    expect(note()).not.toBeNull();
     choose('Sfoglia il menu');
-    expect(note()).toBeNull();
     act(() => toggleFavorite(dish('Spaghetti alla carbonara').id));
     expect(note()).not.toBeNull();
     choose(/^Secondi/);
     expect(note()).toBeNull();
   });
 
-  test('tocco sulla nota: il piatto suggerito si apre come scheda, senza cambiare menu', () => {
-    render(<ClientApp />);
-    advance(OPEN_NUDGE_DELAY_MS);
-    fireEvent.click(screen.getByRole('button', { name: /Stasera lo chef consiglia/ }));
-    const sheet = screen.getByRole('dialog');
-    expect(within(sheet).getByRole('heading', { name: /Risotto ai gamberi/ })).toBeInTheDocument();
-    expect(within(sheet).getByRole('button', { name: /Salva nella mia selezione/ })).toBeInTheDocument();
-    advance(400);
-    expect(note()).toBeNull();
-  });
-
   test('✕ chiude la nota', () => {
     render(<ClientApp />);
-    advance(OPEN_NUDGE_DELAY_MS);
-    fireEvent.click(screen.getByRole('button', { name: 'Chiudi il suggerimento' }));
-    advance(400);
+    act(() => toggleFavorite(dish('Spaghetti alla carbonara').id));
+    closeNote();
     expect(note()).toBeNull();
   });
 
-  test('apertura e ♡ su antipasti con vino: tre suggerimenti spontanei e mai un quarto', () => {
+  test('♡ su antipasti con vino: un consiglio, poi una pausa tra i suggerimenti spontanei', () => {
     render(<ClientApp />);
-    advance(OPEN_NUDGE_DELAY_MS);
-    expect(note()).toHaveTextContent('Risotto ai gamberi rossi e limone');
-    closeNote();
-    advance(NUDGE_LIMITS.minGapMs);
-
     act(() => toggleFavorite(dish('Battuta di Fassona al coltello').id));
     expect(note()).toHaveTextContent('Con questo, un calice di Franciacorta Brut Cuvée Prestige?');
     closeNote();
+    act(() => toggleFavorite(dish('Tagliere del Borgo').id));
+    expect(note()).toBeNull();
     advance(NUDGE_LIMITS.minGapMs);
-
+    act(() => toggleFavorite(dish('Tagliere del Borgo').id));
     act(() => toggleFavorite(dish('Tagliere del Borgo').id));
     expect(note()).toHaveTextContent('Con questo, un calice di');
-    closeNote();
-    advance(NUDGE_LIMITS.minGapMs);
-    act(() => toggleFavorite(dish('Vellutata di piselli e menta').id));
-    expect(note()).toBeNull();
   });
 
   test('♡ su un primo o un secondo: niente vino nel suggerimento, solo la portata successiva', () => {
@@ -405,23 +389,13 @@ describe('Suggerimenti spontanei', () => {
     expect(note()).toHaveTextContent('Per proseguire, un secondo:');
   });
 
-  test('il suggerimento rispetta i filtri attivi', () => {
-    render(<ClientApp />);
-    fireEvent.click(screen.getByRole('button', { name: 'Senza lattosio' }));
-    advance(OPEN_NUDGE_DELAY_MS);
-    // Il risotto del giorno contiene latte: si propone l'offerta che comincia con la Battuta.
-    expect(note()).not.toBeNull();
-    expect(note()).toHaveTextContent('Stasera: Menu degustazione');
-    expect(note()).not.toHaveTextContent('Risotto ai gamberi');
-  });
-
   test('nota nascosta da un filtro non ricompare quando il filtro si toglie', () => {
     render(<ClientApp />);
-    advance(OPEN_NUDGE_DELAY_MS);
-    expect(note()).toHaveTextContent('Risotto ai gamberi rossi e limone');
-    fireEvent.click(screen.getByRole('button', { name: 'Senza lattosio' }));
+    act(() => toggleFavorite(dish('Spaghetti alla carbonara').id));
+    expect(note()).toHaveTextContent('Per proseguire, un secondo:');
+    fireEvent.click(screen.getByRole('button', { name: 'Vegetariano' }));
     expect(note()).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Senza lattosio' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Vegetariano' }));
     expect(note()).toBeNull();
     advance(NUDGE_LIMITS.minGapMs);
     expect(note()).toBeNull();
@@ -429,8 +403,9 @@ describe('Suggerimenti spontanei', () => {
 
   test('nota il cui piatto si esaurisce non ricompare quando torna disponibile', () => {
     render(<ClientApp />);
-    advance(OPEN_NUDGE_DELAY_MS);
-    const id = dish('Risotto ai gamberi rossi e limone').id;
+    act(() => toggleFavorite(dish('Spaghetti alla carbonara').id));
+    const text = note()!.textContent!;
+    const id = getState().dishes.find(d => text.includes(d.name) && d.name !== 'Spaghetti alla carbonara')!.id;
     act(() => update(s => { s.dishes.find(d => d.id === id)!.available = false; }));
     expect(note()).toBeNull();
     act(() => update(s => { s.dishes.find(d => d.id === id)!.available = true; }));

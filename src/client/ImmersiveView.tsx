@@ -5,6 +5,7 @@ import { useMediaUrl, useMenu } from '../store/useMenu';
 import { toggleFavorite, useOrder } from '../store/orderStore';
 import { DishSlide, Icons } from './DishSlide';
 import { filtersText, hasFilters } from './FilterChips';
+import { ViewSwitch, type MenuView } from './ViewSwitch';
 
 /** Soglie dello swipe orizzontale per cambiare categoria. */
 export const SWIPE = { minPx: 60, ratio: 1.5 };
@@ -38,7 +39,8 @@ interface ImmersiveViewProps {
   onDishIndex: (index: number) => void;
   onClearFilters: () => void;
   onHome: () => void;
-  onOpenIndex: () => void;
+  /** Passa alla vista a lista. */
+  onView: (v: MenuView) => void;
   onOpenDetails: (dishId: string) => void;
   onOpenWine: (dishId: string) => void;
   /** Piatti salvati con un vino consigliato ancora da scoprire: il loro 🍷 lampeggia. */
@@ -170,9 +172,7 @@ export function ImmersiveView(props: ImmersiveViewProps) {
             <button type="button" className="icon-btn glass" aria-label="Home" onClick={props.onHome}>
               {Icons.home()}
             </button>
-            <button type="button" className="icon-btn glass" aria-label="Indice" onClick={props.onOpenIndex}>
-              {Icons.list()}
-            </button>
+            <ViewSwitch view="scroll" onChange={props.onView} />
           </div>
           <button type="button" className="topbar__brand" onClick={props.onHome} aria-label={`${menu.identity.name}, torna al benvenuto`}>
             {logoUrl ? <img className="topbar__logo" src={logoUrl} alt={menu.identity.name} /> : menu.identity.name}

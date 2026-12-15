@@ -222,30 +222,55 @@ describe('Vista immersiva', () => {
   });
 });
 
-describe('Indice', () => {
-  test('righe della categoria corrente; tocco → chiude e salta al piatto', async () => {
+describe('Vista a lista', () => {
+  test('si passa alla lista con il pulsante: righe della categoria corrente; tocco → scheda del piatto sopra la lista', () => {
     render(<ClientApp />);
     enterCategory('Antipasti');
-    fireEvent.click(screen.getByRole('button', { name: 'Indice' }));
-    const sheet = screen.getByRole('dialog', { name: 'Indice' });
-    fireEvent.click(within(sheet).getByRole('button', { name: /Polpettine di vitello alla piastra/ }));
-    expect(screen.getByText('5/5')).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    const list = screen.getByTestId('listview');
+    fireEvent.click(within(list).getByRole('button', { name: /Polpettine di vitello alla piastra/ }));
+    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: /Polpettine di vitello alla piastra/ })).toBeInTheDocument();
+    expect(screen.getByTestId('listview')).toBeInTheDocument();
   });
 
-  test('scheda di un\'altra categoria e scheda finale "Offerte" con piatti toccabili', () => {
+  test('categorie e scheda finale "Offerte" con piatti toccabili', () => {
     render(<ClientApp />);
     enterCategory('Antipasti');
-    fireEvent.click(screen.getByRole('button', { name: 'Indice' }));
-    const sheet = screen.getByRole('dialog', { name: 'Indice' });
-    const tabs = within(sheet).getAllByRole('tab');
+    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    const list = screen.getByTestId('listview');
+    const tabs = within(list).getAllByRole('tab');
     expect(tabs[tabs.length - 1]).toHaveTextContent('Offerte');
     fireEvent.click(tabs[tabs.length - 1]);
-    expect(sheet).toHaveTextContent('Menu degustazione');
-    expect(sheet).toHaveTextContent('55 €');
-    fireEvent.click(within(sheet).getAllByRole('button', { name: /Tiramisù della casa/ })[0]); // in entrambe le offerte
-    expect(screen.getByRole('button', { name: /^Dolci/, current: true })).toBeInTheDocument();
-    expect(screen.getByText('1/6')).toBeInTheDocument();
+    expect(list).toHaveTextContent('Menu degustazione');
+    expect(list).toHaveTextContent('55 €');
+    fireEvent.click(within(list).getAllByRole('button', { name: /Tiramisù della casa/ })[0]);
+    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: /Tiramisù della casa/ })).toBeInTheDocument();
+  });
+
+  test('si torna allo scorrimento nella categoria scelta in lista; la scelta resta per la sessione', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    fireEvent.click(within(screen.getByTestId('listview')).getByRole('tab', { name: 'Primi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Passa allo scorrimento' }));
+    expect(screen.getByRole('button', { name: /^Primi/, current: true })).toBeInTheDocument();
+    expect(screen.queryByTestId('listview')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Home' }));
+    // Tornato al benvenuto, "Sfoglia il menu" riapre la vista scelta per ultima.
+    fireEvent.click(screen.getByRole('button', { name: 'Sfoglia il menu' }));
+    expect(screen.getByTestId('listview')).toBeInTheDocument();
+  });
+
+  test('al primo accesso si parte dallo scorrimento; dal benvenuto un link porta alla lista', () => {
+    render(<ClientApp />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sfoglia il menu' }));
+    expect(screen.getByTestId('immersive')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Home' }));
+    fireEvent.click(screen.getByRole('button', { name: /Preferisci una lista/ }));
+    expect(screen.getByTestId('listview')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Home' }));
+    expect(screen.getByRole('button', { name: /Preferisci scorrere i piatti/ })).toBeInTheDocument();
   });
 });
 

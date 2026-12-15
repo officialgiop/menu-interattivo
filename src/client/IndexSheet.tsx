@@ -31,7 +31,7 @@ export function IndexSheet({ open, onClose, ...rest }: IndexSheetProps) {
   );
 }
 
-function IndexBody({ initialTab, filters, onFiltersChange, onPickDish }: Omit<IndexSheetProps, 'open' | 'onClose'>) {
+export function IndexBody({ initialTab, filters, onFiltersChange, onPickDish, onTabChange }: Omit<IndexSheetProps, 'open' | 'onClose'> & { onTabChange?: (tabId: string) => void }) {
   const menu = useMenu();
   const categories = visibleCategories(menu);
   const offers = activeOffers(menu);
@@ -58,7 +58,7 @@ function IndexBody({ initialTab, filters, onFiltersChange, onPickDish }: Omit<In
               role="tab"
               aria-selected={t.id === tabId}
               className="tabs__tab"
-              onClick={() => setTab(t.id)}
+              onClick={() => { setTab(t.id); onTabChange?.(t.id); }}
             >
               {t.name}
             </button>

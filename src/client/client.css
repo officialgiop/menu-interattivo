@@ -638,6 +638,51 @@
   padding: 4px 22px calc(26px + var(--safe-b));
 }
 
+/* Vista a lista e passaggio tra le due viste */
+.view-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 14px 0 11px;
+  border-radius: 999px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+.view-switch svg { width: 18px; height: 18px; }
+.listview {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 22px calc(var(--dock-h) + 34px + var(--safe-b));
+  background: var(--sheet-bg);
+}
+.listview__top {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: 0 -22px;
+  padding: calc(10px + var(--safe-t)) 14px 10px;
+  background: var(--sheet-bg);
+}
+.listview .index__sticky { top: calc(60px + var(--safe-t)); }
+.welcome__alt {
+  margin: -22px 0 0;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 /* Indice */
 .index__sticky { position: sticky; top: -4px; z-index: 1; margin: -4px -22px 0; padding: 4px 22px 0; background: var(--sheet-bg); }
 .tabs {

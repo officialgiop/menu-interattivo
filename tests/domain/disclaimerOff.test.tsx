@@ -22,7 +22,7 @@ describe('avvertenza allergeni spenta', () => {
     render(<ClientApp />);
     fireEvent.click(screen.getByRole('button', { name: 'Sfoglia il menu' }));
     expect(screen.queryAllByText(ALLERGEN_DISCLAIMER)).toHaveLength(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Indice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));
     expect(screen.queryAllByText(ALLERGEN_DISCLAIMER)).toHaveLength(0);
   });
 

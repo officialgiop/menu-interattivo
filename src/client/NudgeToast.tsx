@@ -4,15 +4,13 @@ import { dishById, matchesFilters } from '../domain/selectors';
 import type { Filters, MenuState } from '../domain/types';
 import { getOrder, useOrder } from '../store/orderStore';
 
-/** Pausa dopo l'apertura del menu prima del primo suggerimento: prima si guarda, poi si consiglia. */
-export const OPEN_NUDGE_DELAY_MS = 1500;
 const EXIT_MS = 220;
 const SWIPE_DISMISS_PX = 48;
 
 interface Session { lastScrollAt: number; shownCount: number; lastShownAt: number | null; suggestedIds: string[] }
 
 /**
- * Suggerimenti spontanei della sessione (in memoria). Chiede a `decideNudge` all'apertura, a ogni
+ * Suggerimenti spontanei della sessione (in memoria). Chiede a `decideNudge` a ogni
  * piatto aggiunto (♡ ovunque) e a ogni cambio dell'ordine. Se c'è uno scorrimento recente o un
  * pannello aperto, riprova più tardi.
  */
@@ -52,11 +50,8 @@ export function useNudges(menu: MenuState, filters: Filters, paused: boolean) {
     }
   }, []);
 
-  // Apertura del menu.
-  useEffect(() => {
-    const t = setTimeout(() => attempt({ type: 'open' }), OPEN_NUDGE_DELAY_MS);
-    return () => { clearTimeout(t); clearTimeout(retry.current); };
-  }, [attempt]);
+  // Niente suggerimento all'apertura: il piatto del giorno è già in evidenza nel benvenuto.
+  useEffect(() => () => clearTimeout(retry.current), []);
 
   // ♡ e cambi dell'ordine, da qualunque punto (slide, dettagli, vino, assistente, lista).
   const previous = useRef(order);

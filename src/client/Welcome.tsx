@@ -6,18 +6,21 @@ import { priceText } from './DishSlide';
 import { FilterChips } from './FilterChips';
 import { OrderButton } from './ImmersiveView';
 import { MediaView } from './MediaView';
+import type { MenuView } from './ViewSwitch';
 
 interface WelcomeProps {
   filters: Filters;
   onFiltersChange: (f: Filters) => void;
-  onEnterCategory: (categoryId: string) => void;
+  onEnterCategory: (categoryId: string, view?: MenuView) => void;
+  /** Vista con cui si entra col pulsante principale. */
+  view: MenuView;
   onOpenDish: (dishId: string) => void;
   onOpenOffers: () => void;
   onOpenOrder: () => void;
 }
 
 /** Benvenuto: identità, piatto del giorno, offerte attive, filtri e ingresso nelle categorie. */
-export function Welcome({ filters, onFiltersChange, onEnterCategory, onOpenDish, onOpenOffers, onOpenOrder }: WelcomeProps) {
+export function Welcome({ filters, onFiltersChange, onEnterCategory, view, onOpenDish, onOpenOffers, onOpenOrder }: WelcomeProps) {
   const menu = useMenu();
   const special = dailySpecial(menu);
   const offers = activeOffers(menu);
@@ -59,6 +62,11 @@ export function Welcome({ filters, onFiltersChange, onEnterCategory, onOpenDish,
         {categories[0] && (
           <button type="button" className="btn btn--accent btn--block" onClick={() => onEnterCategory(categories[0].id)}>
             Sfoglia il menu
+          </button>
+        )}
+        {categories[0] && (
+          <button type="button" className="welcome__alt" onClick={() => onEnterCategory(categories[0].id, view === 'scroll' ? 'list' : 'scroll')}>
+            {view === 'scroll' ? 'Preferisci una lista? Apri il menu in lista' : 'Preferisci scorrere i piatti? Apri lo scorrimento'}
           </button>
         )}
 

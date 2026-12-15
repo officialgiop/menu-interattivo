@@ -7,6 +7,8 @@ import { useMenu } from '../store/useMenu';
 import { AssistantSheet } from './AssistantSheet';
 import { DishDetailsSheet } from './DishDetailsSheet';
 import { ImmersiveView } from './ImmersiveView';
+import { ListView } from './ListView';
+import type { MenuView } from './ViewSwitch';
 import { IndexSheet, OFFERS_TAB } from './IndexSheet';
 import { NudgeToast, useNudges } from './NudgeToast';
 import { OrderSheet } from './OrderSheet';
@@ -15,12 +17,20 @@ import { WineSheet } from './WineSheet';
 import './client.css';
 
 export const FILTERS_KEY = 'menu-demo:filters';
+export const VIEW_KEY = 'menu-demo:view';
+
+function loadView(): MenuView {
+  try { if (sessionStorage.getItem(VIEW_KEY) === 'list') return 'list'; } catch { /* sessione non disponibile */ }
+  return 'scroll';
+}
 
 export interface ClientState {
   screen: 'welcome' | 'immersive';
   categoryId: string | null;
   dishIndex: number;
   filters: Filters;
+  /** Vista del menu: a scorrimento (predefinita) o a lista. */
+  view: MenuView;
 }
 
 /** Pannello aperto sopra la schermata. */
@@ -66,7 +76,7 @@ export function AssistantBar({ onOpen, children }: { onOpen: () => void; childre
 export function ClientApp() {
   const menu = useMenu();
   const [state, setState] = useState<ClientState>(() => ({
-    screen: 'welcome', categoryId: null, dishIndex: 0, filters: loadFilters(),
+    screen: 'welcome', categoryId: null, dishIndex: 0, filters: loadFilters(), view: loadView(),
   }));
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const closeSheet = () => setSheet(null);
@@ -93,7 +103,14 @@ export function ClientApp() {
     saveFilters(filters);
     setState(s => ({ ...s, filters, dishIndex: 0 }));
   };
-  const enterCategory = (id: string) => setState(s => ({ ...s, screen: 'immersive', categoryId: id, dishIndex: 0 }));
+  const setView = (view: MenuView) => {
+    try { sessionStorage.setItem(VIEW_KEY, view); } catch { /* resta in memoria */ }
+    setState(s => ({ ...s, view }));
+  };
+  const enterCategory = (id: string, view?: MenuView) => {
+    if (view) setView(view);
+    setState(s => ({ ...s, screen: 'immersive', categoryId: id, dishIndex: 0 }));
+  };
 
   /**
    * Porta al piatto nella vista immersiva; se i filtri lo nascondono, o non è in carta (esaurito,
@@ -136,7 +153,7 @@ export function ClientApp() {
   const onScroll = () => { nudges.markScroll(); nudges.dismiss(); };
   const { screen, categoryId: pageCategory, dishIndex } = state;
   const panelOpen = openSheet !== null;
-  useEffect(() => { nudges.dismiss(); }, [screen, pageCategory, dishIndex]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { nudges.dismiss(); }, [screen, pageCategory, dishIndex, state.view]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (panelOpen) nudges.dismiss(); }, [panelOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const rootStyle = { '--accent': menu.identity.accent, '--on-accent': readableTextOn(menu.identity.accent) } as CSSProperties;
@@ -148,9 +165,21 @@ export function ClientApp() {
           filters={state.filters}
           onFiltersChange={setFilters}
           onEnterCategory={enterCategory}
+          view={state.view}
           onOpenDish={openDish}
           onOpenOffers={() => setSheet({ kind: 'index', tab: OFFERS_TAB })}
           onOpenOrder={() => setSheet({ kind: 'order' })}
+        />
+      ) : state.view === 'list' ? (
+        <ListView
+          categoryId={categoryId}
+          filters={state.filters}
+          onFiltersChange={setFilters}
+          onCategory={id => setState(s => ({ ...s, categoryId: id, dishIndex: 0 }))}
+          onHome={() => setState(s => ({ ...s, screen: 'welcome' }))}
+          onView={setView}
+          onOpenOrder={() => setSheet({ kind: 'order' })}
+          onPickDish={id => setSheet({ kind: 'details', dishId: id })}
         />
       ) : (
         <ImmersiveView
@@ -162,7 +191,7 @@ export function ClientApp() {
           onDishIndex={i => setState(s => ({ ...s, dishIndex: i }))}
           onClearFilters={() => setFilters(NO_FILTERS)}
           onHome={() => setState(s => ({ ...s, screen: 'welcome' }))}
-          onOpenIndex={() => setSheet({ kind: 'index', tab: categoryId })}
+          onView={setView}
           onOpenDetails={id => setSheet({ kind: 'details', dishId: id })}
           onOpenWine={id => { setSeenWine(prev => new Set(prev).add(id)); setSheet({ kind: 'wine', dishId: id }); }}
           wineHintIds={wineHintIds}

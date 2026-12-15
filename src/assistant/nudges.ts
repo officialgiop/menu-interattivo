@@ -1,8 +1,8 @@
-import { activeOffers, dailySpecial, dishById, isOffered, isSeafood, matchesFilters, sideFor, visibleCategories, wineFor } from '../domain/selectors';
+import { activeOffers, dishById, isOffered, isSeafood, matchesFilters, sideFor, visibleCategories, wineFor } from '../domain/selectors';
 import type { Dish, Filters, MenuState } from '../domain/types';
 import { dishScore } from './path';
 
-export type NudgeEvent = { type: 'open' } | { type: 'favorite'; dishId: string } | { type: 'orderChanged' };
+export type NudgeEvent = { type: 'favorite'; dishId: string } | { type: 'orderChanged' };
 export interface NudgeContext {
   now: number; lastScrollAt: number; shownCount: number; lastShownAt: number | null;
   suggestedIds: string[]; orderDishIds: string[]; filters: Filters;
@@ -24,16 +24,6 @@ function candidate(s: MenuState, e: NudgeEvent, ctx: NudgeContext): Nudge | null
     !!d && isOffered(s, d) && !ctx.suggestedIds.includes(d.id) && matchesFilters(d, ctx.filters);
   const inOrder = (d: Dish) => ctx.orderDishIds.includes(d.id);
   const make = (d: Dish, text: string): Nudge => ({ id: `${e.type}:${d.id}`, text, dishId: d.id });
-
-  if (e.type === 'open') {
-    const special = dailySpecial(s);
-    if (ok(special)) return make(special, `Stasera lo chef consiglia: ${special.name}`);
-    for (const offer of activeOffers(s)) {
-      const first = dishById(s, offer.dishIds[0]);
-      if (ok(first)) return make(first, `Stasera: ${offer.title}`);
-    }
-    return null;
-  }
 
   if (e.type === 'favorite') {
     const fav = dishById(s, e.dishId);
