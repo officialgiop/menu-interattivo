@@ -322,13 +322,13 @@ describe('Scheda del piatto', () => {
     return screen.getByRole('dialog');
   };
 
-  test('foto in alto, messaggio del Maître con l\'abbinamento e pulsante "Vino abbinato"', () => {
+  test('foto in alto e messaggio del Maître con l\'abbinamento (senza pulsante doppio)', () => {
     const sheet = openDetails(/Battuta di Fassona/);
     expect(sheet.querySelector('.details__photo img')).not.toBeNull();
     const note = within(sheet).getByTestId('maitre-note');
     expect(note).toHaveTextContent('Il Maître consiglia');
     expect(note).toHaveTextContent('Con questo, un calice di Franciacorta');
-    expect(within(sheet).getByRole('button', { name: 'Vino abbinato' })).toBeInTheDocument();
+    expect(within(sheet).queryByRole('button', { name: 'Vino abbinato' })).toBeNull();
   });
 
   test('da "Dettagli" sulla slide la foto non si ripete', () => {
@@ -340,13 +340,13 @@ describe('Scheda del piatto', () => {
     expect(within(sheet).getByTestId('maitre-note')).toBeInTheDocument();
   });
 
-  test('il tocco sul messaggio o sul pulsante apre la scheda del vino', () => {
+  test('il tocco sul messaggio del Maître apre la scheda del vino', () => {
     const sheet = openDetails(/Battuta di Fassona/);
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Vino abbinato' }));
+    fireEvent.click(within(sheet).getByTestId('maitre-note'));
     expect(within(screen.getByRole('dialog')).getByRole('heading', { name: /Franciacorta/ })).toBeInTheDocument();
   });
 
-  test('un vino non ha né messaggio né pulsante di abbinamento', () => {
+  test('un vino non ha il messaggio di abbinamento', () => {
     render(<ClientApp />);
     enterCategory('Antipasti');
     fireEvent.click(screen.getByRole('button', { name: 'Passa alla lista' }));

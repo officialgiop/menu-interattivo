@@ -49,15 +49,9 @@ function DetailsBody({ dish, onOpenDish, onOpenWine, noPhoto }: { dish: Dish; on
 
       {/* Il Maître consiglia l'abbinamento: il vino, o in mancanza il contorno scelto dal ristoratore. */}
       {wine && onOpenWine && (
-        <>
-          <button type="button" className="maitre-note glass" data-testid="maitre-note" onClick={() => onOpenWine(dish.id)}>
-            <MaitreText text={`Con questo, un calice di ${wine.name}?`} />
-          </button>
-          <button type="button" className="btn btn--block btn--ghost details__wine" onClick={() => onOpenWine(dish.id)}>
-            <span className="btn__icon">{Icons.wine()}</span>
-            Vino abbinato
-          </button>
-        </>
+        <button type="button" className="maitre-note glass" data-testid="maitre-note" onClick={() => onOpenWine(dish.id)}>
+          <MaitreText text={`Con questo, un calice di ${wine.name}?`} />
+        </button>
       )}
       {!wine && side && !dish.wine && (
         <button type="button" className="maitre-note glass" data-testid="maitre-note" onClick={() => onOpenDish(side.id)}>
