@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { dishById, isOffered, NO_FILTERS, visibleCategories, visibleDishes, wineFor, winesFor } from '../domain/selectors';
 import type { Filters } from '../domain/types';
+import { ALLERGENS } from '../domain/allergens';
 import { readableTextOn } from '../domain/color';
 import { useOrder } from '../store/orderStore';
 import { useMenu } from '../store/useMenu';
@@ -51,6 +52,7 @@ function loadFilters(): Filters {
       return {
         glutenFree: f.glutenFree === true, lactoseFree: f.lactoseFree === true,
         vegetarian: f.vegetarian === true, vegan: f.vegan === true,
+        avoid: Array.isArray(f.avoid) ? f.avoid.filter(id => ALLERGENS.some(a => a.id === id)) : [],
       };
     }
   } catch { /* sessione non disponibile o dato rovinato */ }

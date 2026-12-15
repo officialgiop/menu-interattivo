@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type TouchEvent, type WheelEvent } from 'react';
-import { dishById, emptyCategoryMessage, visibleCategories, visibleDishes, wineFor } from '../domain/selectors';
+import { dishById, emptyCategoryMessage, menuDishes, visibleCategories, wineFor } from '../domain/selectors';
 import type { Dish, Filters } from '../domain/types';
 import { useMediaUrl, useMenu } from '../store/useMenu';
 import { toggleFavorite, useOrder } from '../store/orderStore';
@@ -53,7 +53,7 @@ export function ImmersiveView(props: ImmersiveViewProps) {
   const categories = visibleCategories(menu);
   const catPos = Math.max(0, categories.findIndex(c => c.id === categoryId));
   const category = categories[catPos];
-  const dishes = category ? visibleDishes(menu, category.id, filters) : [];
+  const dishes = category ? menuDishes(menu, category.id, filters) : [];
   const index = Math.min(dishIndex, Math.max(0, dishes.length - 1));
 
   // Direzione dell'ultimo cambio di categoria, per l'entrata della nuova.
@@ -154,6 +154,12 @@ export function ImmersiveView(props: ImmersiveViewProps) {
           wineHintIds={props.wineHintIds}
           onScrollActivity={props.onScrollActivity}
         />
+      )}
+
+      {dishes.length > 1 && (
+        <ol className="progress" aria-hidden="true">
+          {dishes.map((d, i) => <li key={d.id} className={`progress__dot${i === index ? ' is-current' : ''}`} />)}
+        </ol>
       )}
 
       <header className="immersive__top">

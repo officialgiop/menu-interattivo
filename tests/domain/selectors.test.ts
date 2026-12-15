@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   NO_FILTERS, activeOffers, dailySpecial, dishById, emptyCategoryMessage, matchesFilters,
-  isOffered, searchDishes, sideFor, visibleCategories, visibleDishes, wineFor,
+  isOffered, menuDishes, searchDishes, sideFor, visibleCategories, visibleDishes, wineFor,
 } from '../../src/domain/selectors';
 import type { Category, Dish, MenuState, Offer } from '../../src/domain/types';
 
@@ -171,5 +171,21 @@ describe('searchDishes', () => {
   test('ricerca vuota o senza risultati: lista vuota', () => {
     expect(searchDishes(menu, '  ', NO_FILTERS)).toEqual([]);
     expect(searchDishes(menu, 'pizza', NO_FILTERS)).toEqual([]);
+  });
+});
+
+describe('filtro per allergene e piatti esauriti', () => {
+  const menu = state([
+    dish('a', { allergens: ['uova'] }),
+    dish('b', { allergens: [] }),
+    dish('c', { allergens: null }),
+    dish('x', { allergens: [], available: false }),
+  ]);
+  test('avoid toglie chi contiene l\'allergene e chi non lo dichiara', () => {
+    expect(visibleDishes(menu, 'c1', { ...NO_FILTERS, avoid: ['uova'] }).map(d => d.id)).toEqual(['b']);
+  });
+  test('menuDishes mette in fondo gli esauriti, visibili ma separati', () => {
+    expect(menuDishes(menu, 'c1', NO_FILTERS).map(d => d.id)).toEqual(['a', 'b', 'c', 'x']);
+    expect(visibleDishes(menu, 'c1', NO_FILTERS).map(d => d.id)).not.toContain('x');
   });
 });

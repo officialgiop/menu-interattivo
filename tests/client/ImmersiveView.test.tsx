@@ -56,13 +56,35 @@ describe('Vista immersiva', () => {
     expect(screen.getByText('1/5')).toBeInTheDocument();
   });
 
-  test('piatto esaurito sparisce dalla vista immersiva quando lo stato cambia', () => {
+  test('piatto esaurito: resta in fondo alla categoria, "Finito per oggi", senza Salva', () => {
     render(<ClientApp />);
     enterCategory('Antipasti');
-    expect(screen.getAllByText('Battuta di Fassona al coltello').length).toBeGreaterThan(0);
     act(() => update(s => { s.dishes.find(d => d.id === 'd-battuta-fassona')!.available = false; }));
-    expect(screen.queryByText('Battuta di Fassona al coltello')).toBeNull();
-    expect(screen.getAllByTestId('dish-slide')).toHaveLength(4);
+    const slides = screen.getAllByTestId('dish-slide');
+    expect(slides).toHaveLength(5);
+    const last = slides[slides.length - 1]!;
+    expect(last).toHaveTextContent('Battuta di Fassona al coltello');
+    expect(last).toHaveTextContent('Finito per oggi');
+    expect(within(last).queryByRole('button', { name: /Salva nella mia selezione/ })).toBeNull();
+    expect(within(last).getByRole('button', { name: 'Dettagli' })).toBeInTheDocument();
+  });
+
+  test('indicatore di avanzamento: un puntino per piatto, quello attuale in evidenza', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    const dots = document.querySelectorAll('.progress__dot');
+    expect(dots).toHaveLength(5);
+    expect(dots[0]).toHaveClass('is-current');
+  });
+
+  test('filtro per allergene: tocco su un allergeno toglie i piatti che lo contengono', () => {
+    render(<ClientApp />);
+    fireEvent.click(screen.getByRole('button', { name: /Allergeni/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Uova/ }));
+    expect(screen.getByRole('button', { name: /Allergeni \(1\)/ })).toBeInTheDocument();
+    enterCategory('Antipasti');
+    expect(screen.getAllByTestId('dish-slide').every(sl => !sl.textContent!.includes('Battuta di Fassona'))).toBe(true);
+    expect(screen.getByText(/senza uova/)).toBeInTheDocument();
   });
 
   test('categoria svuotata dal filtro mostra il messaggio', () => {

@@ -103,7 +103,9 @@ interface DishSlideProps {
 export function DishSlide({
   dish, wine, active, near, inOrder, wineHint = false, showHint, onToggleOrder, onOpenWine, onOpenDetails,
 }: DishSlideProps) {
-  const label = dishLabel(dish, useMenu().identity.pushedLabel);
+  const soldOut = !dish.available;
+  const pushedLabel = useMenu().identity.pushedLabel;
+  const label = soldOut ? 'Finito per oggi' : dishLabel(dish, pushedLabel);
   const needs = needLabels(dish);
   const price = priceText(dish);
 
@@ -117,7 +119,7 @@ export function DishSlide({
   const onPointerUp = (e: PointerEvent<HTMLElement>) => {
     const d = down.current;
     down.current = null;
-    if (!d) return;
+    if (!d || soldOut) return;
     if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) { lastTap.current = null; return; } // era uno scorrimento
     const now = Date.now();
     const prev = lastTap.current;
@@ -132,7 +134,7 @@ export function DishSlide({
   };
 
   return (
-    <section className="slide" data-testid="dish-slide" aria-label={dish.name} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
+    <section className={`slide${soldOut ? ' is-soldout' : ''}`} data-testid="dish-slide" aria-label={dish.name} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
       {near ? <MediaView media={dish.media} title={dish.name} active={active} /> : <div className="media" />}
       <div className="slide__shade" aria-hidden="true" />
       {burst && (
@@ -161,7 +163,7 @@ export function DishSlide({
         </div>
 
         <div className="slide__actions">
-          <button
+          {!soldOut && <button
             type="button"
             className={`action${inOrder ? ' is-on' : ''}`}
             aria-label={inOrder ? 'Togli dalla mia selezione' : 'Salva nella mia selezione'}
@@ -170,8 +172,8 @@ export function DishSlide({
           >
             <span className="action__icon">{Icons.heart(inOrder)}</span>
             <span className="action__label" aria-hidden="true">{inOrder ? 'Salvato' : 'Salva'}</span>
-          </button>
-          {wine && (
+          </button>}
+          {wine && !soldOut && (
             <button type="button" className={`action${wineHint ? ' action--hint' : ''}`} aria-label="Vino abbinato" onClick={onOpenWine}>
               <span className="action__icon">{Icons.wine()}</span>
               <span className="action__label" aria-hidden="true">Vino</span>

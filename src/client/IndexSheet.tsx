@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ALLERGEN_DISCLAIMER, SHOW_ALLERGEN_DISCLAIMER } from '../domain/allergens';
 import { formatAmount } from '../domain/format';
-import { activeOffers, dishById, emptyCategoryMessage, isOffered, searchDishes, visibleCategories, visibleDishes } from '../domain/selectors';
+import { activeOffers, dishById, emptyCategoryMessage, isOffered, menuDishes, searchDishes, visibleCategories, visibleDishes } from '../domain/selectors';
 import type { Dish, Filters } from '../domain/types';
 import { useMenu } from '../store/useMenu';
 import { AllergenIcons, Icons } from './DishSlide';
@@ -43,7 +43,7 @@ export function IndexBody({ initialTab, filters, onFiltersChange, onPickDish, on
   useEffect(() => { centerInStrip(selected.current, 'smooth'); }, [tabId]);
 
   const tabs = [...categories.map(c => ({ id: c.id, name: c.name })), { id: OFFERS_TAB, name: 'Offerte' }];
-  const dishes = current ? visibleDishes(menu, current.id, filters) : [];
+  const dishes = current ? menuDishes(menu, current.id, filters) : [];
   const [query, setQuery] = useState('');
   const searching = query.trim().length > 0;
   const found = searching ? searchDishes(menu, query, filters) : [];
@@ -93,7 +93,7 @@ export function IndexBody({ initialTab, filters, onFiltersChange, onPickDish, on
         {current && dishes.length > 0 && hint && <p className="index__hint">{Icons.touch()}{hint}</p>}
         {current && dishes.length > 0 && (
           <ul className="rows">
-            {dishes.map(d => <li key={d.id}><DishRow dish={d} onPick={() => onPickDish(d.id)} /></li>)}
+            {dishes.map(d => <li key={d.id}><DishRow dish={d} note={d.available ? null : 'Finito per oggi'} onPick={d.available ? () => onPickDish(d.id) : undefined} /></li>)}
           </ul>
         )}
 
@@ -128,7 +128,7 @@ export function IndexBody({ initialTab, filters, onFiltersChange, onPickDish, on
 
 function DishRow({ dish, note, onPick }: { dish: Dish; note?: string | null; onPick?: () => void }) {
   return (
-    <button type="button" className="row" onClick={onPick} disabled={!onPick}>
+    <button type="button" className={`row${dish.available ? '' : ' is-soldout'}`} onClick={onPick} disabled={!onPick}>
       <MediaThumb media={dish.media} title={dish.name} />
       <span className="row__main">
         <span className="row__name">

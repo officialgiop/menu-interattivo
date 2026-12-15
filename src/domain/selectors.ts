@@ -1,3 +1,4 @@
+import { ALLERGENS } from './allergens';
 import type { Category, Course, Dish, Filters, MenuState, Offer } from './types';
 
 export const NO_FILTERS: Filters = { glutenFree: false, lactoseFree: false, vegetarian: false, vegan: false };
@@ -6,6 +7,7 @@ export function matchesFilters(d: Dish, f: Filters): boolean {
   // Allergeni non dichiarati (null): per prudenza non passano i filtri "senza".
   if (f.glutenFree && (d.allergens === null || d.allergens.includes('glutine'))) return false;
   if (f.lactoseFree && (d.allergens === null || d.allergens.includes('latte'))) return false;
+  if (f.avoid?.length && (d.allergens === null || d.allergens.some(a => f.avoid!.includes(a)))) return false;
   if (f.vegan && !d.tags.includes('vegano')) return false;
   if (f.vegetarian && !(d.tags.includes('vegetariano') || d.tags.includes('vegano'))) return false;
   return true;
@@ -29,12 +31,24 @@ export function visibleDishes(s: MenuState, categoryId: string, f: Filters): Dis
     .sort((a, b) => rank(a) - rank(b) || a.order - b.order);
 }
 
+/**
+ * Piatti da mostrare nelle liste e nelle slide: quelli in carta, poi in fondo quelli finiti per oggi
+ * (visibili ma non salvabili). Restano fuori solo le categorie nascoste e ciò che i filtri escludono.
+ */
+export function menuDishes(s: MenuState, categoryId: string, f: Filters): Dish[] {
+  const soldOut = s.dishes
+    .filter(d => d.categoryId === categoryId && !d.available && matchesFilters(d, f) && s.categories.some(c => c.id === categoryId && !c.hidden))
+    .sort((a, b) => a.order - b.order);
+  return [...visibleDishes(s, categoryId, f), ...soldOut];
+}
+
 export function emptyCategoryMessage(c: Category, f: Filters): string {
   const labels: string[] = [];
   if (f.glutenFree) labels.push('senza glutine');
   if (f.lactoseFree) labels.push('senza lattosio');
   if (f.vegetarian) labels.push('vegetariani');
   if (f.vegan) labels.push('vegani');
+  for (const id of f.avoid ?? []) labels.push(`senza ${ALLERGENS.find(a => a.id === id)?.label.toLowerCase() ?? id}`);
   if (labels.length === 0) return 'Al momento non ci sono piatti disponibili in questa categoria';
   return `Nessun piatto ${labels.join(' e ')} tra i ${c.name.toLowerCase()}, chiedi allo staff`;
 }
