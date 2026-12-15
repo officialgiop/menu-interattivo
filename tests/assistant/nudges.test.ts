@@ -21,7 +21,7 @@ const ctx = (over: Partial<NudgeContext> = {}): NudgeContext => ({
 describe('limiti', () => {
   const s = st([dish('sp', 'secondo', { dailySpecial: true })]);
   test('limiti esportati', () => {
-    expect(NUDGE_LIMITS).toEqual({ maxPerSession: 3, minGapMs: 60_000, scrollQuietMs: 3_000, visibleMs: 8_000 });
+    expect(NUDGE_LIMITS).toEqual({ maxPerSession: 3, minGapMs: 60_000, scrollQuietMs: 3_000 });
   });
   test('mostra quando tutto è libero', () => {
     expect(decideNudge(s, { type: 'open' }, ctx())).toEqual({

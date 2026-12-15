@@ -252,13 +252,28 @@ describe('Suggerimenti spontanei', () => {
 
   const advance = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
   const note = () => screen.queryByTestId('nudge');
+  const closeNote = () => { fireEvent.click(within(note()!).getByRole('button', { name: /Chiudi il suggerimento/ })); advance(300); };
 
-  test('all\'apertura: piatto del giorno; svanisce dopo visibleMs', () => {
+  test('all\'apertura: piatto del giorno; resta fisso finché non si scorre', () => {
     render(<ClientApp />);
     expect(note()).toBeNull();
     advance(OPEN_NUDGE_DELAY_MS);
     expect(note()).toHaveTextContent('Stasera lo chef consiglia: Risotto ai gamberi rossi e limone');
-    advance(NUDGE_LIMITS.visibleMs + 400);
+    advance(10 * 60_000);
+    expect(note()).not.toBeNull();
+    fireEvent.scroll(screen.getByTestId('client-root'));
+    expect(note()).toBeNull();
+  });
+
+  test('il messaggio sparisce cambiando pagina o categoria', () => {
+    render(<ClientApp />);
+    advance(OPEN_NUDGE_DELAY_MS);
+    expect(note()).not.toBeNull();
+    choose('Sfoglia il menu');
+    expect(note()).toBeNull();
+    act(() => toggleFavorite(dish('Spaghetti alla carbonara').id));
+    expect(note()).not.toBeNull();
+    choose(/^Secondi/);
     expect(note()).toBeNull();
   });
 
@@ -285,14 +300,17 @@ describe('Suggerimenti spontanei', () => {
     render(<ClientApp />);
     advance(OPEN_NUDGE_DELAY_MS);
     expect(note()).toHaveTextContent('Risotto ai gamberi rossi e limone');
+    closeNote();
     advance(NUDGE_LIMITS.minGapMs);
 
     act(() => toggleFavorite(dish('Battuta di Fassona al coltello').id));
     expect(note()).toHaveTextContent('Con questo, un calice di Franciacorta Brut Cuvée Prestige?');
+    closeNote();
     advance(NUDGE_LIMITS.minGapMs);
 
     act(() => toggleFavorite(dish('Tagliere del Borgo').id));
     expect(note()).toHaveTextContent('Con questo, un calice di');
+    closeNote();
     advance(NUDGE_LIMITS.minGapMs);
     act(() => toggleFavorite(dish('Vellutata di piselli e menta').id));
     expect(note()).toBeNull();
@@ -405,7 +423,7 @@ describe('Suggerimenti spontanei', () => {
     expect(note()).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Senza lattosio' }));
     expect(note()).toBeNull();
-    advance(NUDGE_LIMITS.visibleMs);
+    advance(NUDGE_LIMITS.minGapMs);
     expect(note()).toBeNull();
   });
 

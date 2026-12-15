@@ -132,10 +132,17 @@ export function ClientApp() {
   // Suggerimenti spontanei: mai sopra un pannello aperto, mai durante uno scorrimento.
   const nudges = useNudges(menu, state.filters, openSheet !== null);
 
+  // Il messaggio del Maître resta finché il cliente non lo chiude, scorre o cambia pagina.
+  const onScroll = () => { nudges.markScroll(); nudges.dismiss(); };
+  const { screen, categoryId: pageCategory, dishIndex } = state;
+  const panelOpen = openSheet !== null;
+  useEffect(() => { nudges.dismiss(); }, [screen, pageCategory, dishIndex]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (panelOpen) nudges.dismiss(); }, [panelOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const rootStyle = { '--accent': menu.identity.accent, '--on-accent': readableTextOn(menu.identity.accent) } as CSSProperties;
 
   return (
-    <div className="client" style={rootStyle} onScrollCapture={nudges.markScroll}>
+    <div className="client" data-testid="client-root" style={rootStyle} onScrollCapture={onScroll}>
       {state.screen === 'welcome' || !categoryId ? (
         <Welcome
           filters={state.filters}
@@ -160,7 +167,7 @@ export function ClientApp() {
           onOpenWine={id => { setSeenWine(prev => new Set(prev).add(id)); setSheet({ kind: 'wine', dishId: id }); }}
           wineHintIds={wineHintIds}
           onOpenOrder={() => setSheet({ kind: 'order' })}
-          onScrollActivity={nudges.markScroll}
+          onScrollActivity={onScroll}
         />
       )}
 

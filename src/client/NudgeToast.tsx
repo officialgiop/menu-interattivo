@@ -92,7 +92,7 @@ interface NudgeToastProps {
   onDismiss: () => void;
 }
 
-/** Piccola nota sopra la barra dell'assistente: svanisce da sola, si chiude con ✕ o con uno swipe. */
+/** Messaggio del Maître sopra la barra dell'assistente: resta finché non si chiude con ✕ o con uno swipe. */
 export function NudgeToast({ nudge, onOpen, onDismiss }: NudgeToastProps) {
   const [leaving, setLeaving] = useState(false);
   const exit = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -105,10 +105,8 @@ export function NudgeToast({ nudge, onOpen, onDismiss }: NudgeToastProps) {
     exit.current = setTimeout(() => dismissRef.current(), EXIT_MS);
   }, []);
 
-  useEffect(() => {
-    const t = setTimeout(leave, NUDGE_LIMITS.visibleMs);
-    return () => { clearTimeout(t); clearTimeout(exit.current); };
-  }, [leave]);
+  // Resta fisso: lo chiude solo il cliente (✕, swipe) oppure ClientApp quando scorre o cambia pagina.
+  useEffect(() => () => clearTimeout(exit.current), []);
 
   // Swipe di lato o in giù per chiuderla.
   const note = useRef<HTMLDivElement>(null);
