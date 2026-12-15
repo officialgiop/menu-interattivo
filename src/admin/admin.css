@@ -318,7 +318,7 @@
 .admin .editor { display: grid; gap: 14px; min-width: 0; }
 .admin .editor-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .admin .editor h2 { margin: 0; }
-.admin .editor h3 { margin: 0; font-size: 1rem; }
+.admin .editor h3 { margin: 0; font-family: var(--font-body); font-size: 1rem; }
 .admin .hint { margin: 0; font-size: 0.85rem; color: var(--a-muted); }
 .admin .empty { margin: 0; padding: 12px 4px; color: var(--a-muted); }
 .admin .card { display: grid; gap: 14px; padding: 16px; background: var(--a-surface); border: 1px solid var(--a-line); border-radius: var(--a-radius); }
