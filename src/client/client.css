@@ -610,7 +610,6 @@
   transition: transform 200ms ease;
   animation: sheet-in 280ms var(--ease-out);
 }
-.is-stacked .sheet { max-height: 80%; }
 .is-stacked .sheet-backdrop { background: rgba(5, 4, 3, 0.42); }
 .is-closing .sheet { animation: sheet-out 220ms ease forwards; }
 .is-closing .sheet-backdrop { animation: fade-out 220ms ease forwards; }
