@@ -11,7 +11,7 @@ export interface Nudge { id: string; text: string; dishId: string }
 /** `direct`: risposta a un gesto del cliente (♡ su un primo o un secondo), non un suggerimento spontaneo. */
 export type NudgeDecision = { action: 'show'; nudge: Nudge; direct?: boolean } | { action: 'defer' } | { action: 'none' };
 
-export const NUDGE_LIMITS = { maxPerSession: 3, minGapMs: 60_000, scrollQuietMs: 3_000, visibleMs: 6_000 };
+export const NUDGE_LIMITS = { maxPerSession: 3, minGapMs: 60_000, scrollQuietMs: 3_000, visibleMs: 8_000 };
 
 const NONE: NudgeDecision = { action: 'none' };
 

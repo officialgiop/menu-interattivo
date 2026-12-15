@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { decideNudge, NUDGE_LIMITS, type Nudge, type NudgeEvent } from '../assistant/nudges';
 import { dishById, matchesFilters } from '../domain/selectors';
 import type { Filters, MenuState } from '../domain/types';
@@ -157,8 +157,19 @@ export function NudgeToast({ nudge, onOpen, onDismiss }: NudgeToastProps) {
       onPointerLeave={onPointerEnd}
     >
       <button type="button" className="nudge__text" onClick={open}>
-        <span className="nudge__dot" aria-hidden="true" />
-        {nudge.text}
+        <span className="nudge__eyebrow">Il Maître consiglia</span>
+        <span className="nudge__body">
+          {/* Prima i tre puntini («sta scrivendo»), poi il consiglio parola per parola: tutto in CSS, il testo è già nel DOM. */}
+          <span className="nudge__typing" aria-hidden="true"><i /><i /><i /></span>
+          <span className="nudge__msg">
+            {nudge.text.split(' ').map((w, i) => (
+              <Fragment key={i}>
+                {i > 0 && ' '}
+                <span className="nudge__w" style={{ '--n': i } as CSSProperties}>{w}</span>
+              </Fragment>
+            ))}
+          </span>
+        </span>
       </button>
       <button type="button" className="nudge__close" aria-label="Chiudi il suggerimento" onClick={leave}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>

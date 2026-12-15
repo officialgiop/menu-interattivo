@@ -472,12 +472,21 @@
   cursor: pointer;
 }
 .assistant-bar__dot {
-  width: 8px;
-  height: 8px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-left: -6px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--on-accent);
+  font-family: var(--font-title);
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1;
 }
+.assistant-bar__dot::after { content: 'M'; }
 
 /* ───────── Benvenuto ───────── */
 
@@ -781,40 +790,61 @@
 
 /* ───────── Suggerimento spontaneo ───────── */
 
+/* Il suggerimento è un messaggio del Maître: esce da dietro la sua barra, «scrive» e poi parla. */
 .nudge {
+  position: relative;
+  z-index: 0;
   display: flex;
-  align-items: center;
-  gap: 4px;
+  align-items: flex-start;
+  gap: 2px;
   /* Lascia libera la colonna di azioni della slide (♡ 🍷 ⓘ) sulla destra. */
   max-width: calc(100% - 64px);
   align-self: flex-start;
-  padding: 4px 4px 4px 0;
-  border-radius: 16px;
+  padding: 2px 2px 2px 0;
+  border-radius: 18px 18px 18px 6px;
   touch-action: none;
-  animation: nudge-in 280ms var(--ease-out);
-  transition: opacity 220ms ease, transform 220ms ease;
+  transform-origin: left bottom;
+  animation: nudge-in 520ms cubic-bezier(0.22, 1.3, 0.36, 1);
+  transition: opacity 260ms ease-in, transform 260ms ease-in;
 }
-.nudge.is-leaving { opacity: 0; transform: translateY(6px); }
-@keyframes nudge-in { from { opacity: 0; transform: translateY(8px); } }
+.nudge.is-leaving { opacity: 0; transform: translateY(46px) scale(0.93); }
+@keyframes nudge-in { from { opacity: 0; transform: translateY(46px) scale(0.93); } 35% { opacity: 1; } }
+.assistant-bar { position: relative; z-index: 1; }
 .nudge__text {
   display: flex;
   flex: 1;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  gap: 3px;
   min-width: 0;
-  padding: 9px 4px 9px 14px;
+  padding: 9px 4px 10px 14px;
   border: 0;
   background: none;
-  font-family: var(--font-title);
-  font-size: 17px;
-  font-style: italic;
-  line-height: 1.25;
+  color: inherit;
   text-align: left;
   cursor: pointer;
 }
-.nudge__dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.nudge__eyebrow { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.nudge__body { position: relative; display: block; }
+.nudge__msg { display: block; font-family: var(--font-title); font-size: 17px; font-style: italic; line-height: 1.25; }
+.nudge__w { display: inline-block; opacity: 0; animation: nudge-word 240ms ease forwards; animation-delay: calc(1000ms + var(--n) * 70ms); }
+@keyframes nudge-word { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.nudge__typing { position: absolute; left: 0; top: 4px; display: inline-flex; gap: 4px; animation: nudge-typing-out 200ms ease 950ms forwards; }
+.nudge__typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: nudge-dot 700ms ease-in-out 3; }
+.nudge__typing i:nth-child(2) { animation-delay: 120ms; }
+.nudge__typing i:nth-child(3) { animation-delay: 240ms; }
+@keyframes nudge-dot { 0%, 100% { opacity: 0.3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+@keyframes nudge-typing-out { to { opacity: 0; } }
+/* L'avatar del Maître sulla barra si illumina quando arriva il messaggio. */
+.nudge:not(.is-leaving) ~ .assistant-bar .assistant-bar__dot { animation: avatar-ping 600ms ease; }
+@keyframes avatar-ping { 50% { transform: scale(1.18); box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 28%, transparent); } }
+@media (prefers-reduced-motion: reduce) {
+  .nudge, .nudge.is-leaving { animation: none; transform: none; }
+  .nudge__w { opacity: 1; animation: none; }
+  .nudge__typing { display: none; }
+}
 .nudge__close {
   display: grid;
+  margin-top: 2px;
   flex: none;
   place-items: center;
   width: 32px;
