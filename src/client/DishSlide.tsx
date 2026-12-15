@@ -116,10 +116,10 @@ export function DishSlide({
               {needs.map(n => <li key={n} className="tag">{n}</li>)}
             </ul>
           )}
-          <div className="slide__allergens">
-            <AllergenIcons allergens={dish.allergens} />
-            {SHOW_ALLERGEN_DISCLAIMER && <p className="disclaimer">{ALLERGEN_DISCLAIMER}</p>}
-          </div>
+          {/* Le icone degli allergeni non stanno sulla slide: si leggono in «Dettagli» (e nell'indice). */}
+          {SHOW_ALLERGEN_DISCLAIMER && (
+            <div className="slide__allergens"><p className="disclaimer">{ALLERGEN_DISCLAIMER}</p></div>
+          )}
           {showHint && <p className="slide__hint" aria-hidden="true">Scorri per il prossimo piatto</p>}
         </div>
 
