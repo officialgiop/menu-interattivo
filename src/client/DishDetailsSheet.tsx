@@ -108,7 +108,7 @@ function DetailsBody({ dish, onOpenDish, onOpenWine, noPhoto }: { dish: Dish; on
 
       {hasPair && (
         <>
-          <h3 className="section-label">{showWine && showSide ? `Vino e ${sideCourse}` : showWine ? 'Vino abbinato' : `${COURSE_LABEL[sideCourse] ?? 'Piatto'} abbinato`}</h3>
+          <h3 className="section-label">{showWine && showSide ? `${COURSE_LABEL[sideCourse] ?? 'Piatto'} e vino` : showWine ? 'Vino abbinato' : `${COURSE_LABEL[sideCourse] ?? 'Piatto'} abbinato`}</h3>
           {showSide && side && <PairRow dish={side} note={side.shortDescription} price={priceText(side)} onOpen={() => onOpenDish(side.id)} />}
           {showWine && wine && onOpenWine && (
             <PairRow dish={wine} note={wine.wine ? wineMeta(wine.wine) : ''} price={glassOrBottle(wine)} onOpen={() => onOpenWine(dish.id)} />
