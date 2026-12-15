@@ -25,7 +25,7 @@ function renderSheet() {
 
 const line = (name: string) => screen.getAllByTestId('order-line').find(l => l.textContent!.includes(name))!;
 
-describe('Il mio ordine', () => {
+describe('La mia selezione', () => {
   test('lista vuota: messaggio gentile', () => {
     renderSheet();
     expect(screen.getByText('La tua lista è vuota')).toBeInTheDocument();
@@ -92,11 +92,11 @@ describe('Il mio ordine', () => {
     expect(onOpenDish).toHaveBeenCalledWith(id(CARBONARA));
   });
 
-  test('il pulsante in alto apre "Il mio ordine" con il contatore', () => {
+  test('il pulsante in alto apre "La mia selezione" con il contatore', () => {
     act(() => { setQty(id(CARBONARA), 2); });
     render(<ClientApp />);
-    fireEvent.click(screen.getByRole('button', { name: 'Il mio ordine (2)' }));
-    const sheet = screen.getByRole('dialog', { name: 'Il mio ordine' });
+    fireEvent.click(screen.getByRole('button', { name: 'La mia selezione (2)' }));
+    const sheet = screen.getByRole('dialog', { name: 'La mia selezione' });
     expect(sheet).toHaveTextContent(CARBONARA);
     expect(sheet).toHaveTextContent('Mostra questa lista al cameriere');
   });
@@ -105,16 +105,16 @@ describe('Il mio ordine', () => {
     act(() => { setQty(id(CARBONARA), 2); setQty(id(TIRAMISU), 1); setQty('d-sparito', 1); });
     act(() => update(s => { s.dishes.find(d => d.name === TIRAMISU)!.available = false; }));
     render(<ClientApp />);
-    expect(screen.getByRole('button', { name: 'Il mio ordine (2)' })).toHaveTextContent('2');
+    expect(screen.getByRole('button', { name: 'La mia selezione (2)' })).toHaveTextContent('2');
     act(() => update(s => { s.dishes.find(d => d.name === TIRAMISU)!.available = true; }));
-    expect(screen.getByRole('button', { name: 'Il mio ordine (3)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'La mia selezione (3)' })).toBeInTheDocument();
   });
 
   test('piatto di una categoria nascosta dalla lista: apre i dettagli, non entra nella categoria (I1)', () => {
     act(() => { setQty(id(CARBONARA), 1); });
     act(() => update(s => { s.categories.find(c => c.id === 'cat-primi')!.hidden = true; }));
     render(<ClientApp />);
-    fireEvent.click(screen.getByRole('button', { name: 'Il mio ordine (1)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'La mia selezione (1)' }));
     fireEvent.click(within(line(CARBONARA)).getByRole('button', { name: CARBONARA }));
     expect(screen.getByRole('dialog', { name: CARBONARA })).toBeInTheDocument();
     expect(screen.queryByTestId('immersive')).toBeNull();

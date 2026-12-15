@@ -39,7 +39,7 @@ function WineBody({ dish, wine }: { dish: Dish; wine: Dish }) {
       {dish.pairing?.reason && <blockquote className="wine__reason">{dish.pairing.reason}</blockquote>}
       <button type="button" className={`btn btn--block ${inOrder ? 'btn--ghost' : 'btn--accent'}`} onClick={() => toggleFavorite(wine.id)} aria-pressed={inOrder}>
         <span className="btn__icon">{Icons.heart(inOrder)}</span>
-        {inOrder ? 'Nel tuo ordine' : 'Aggiungi al mio ordine'}
+        {inOrder ? 'Nella tua selezione' : 'Salva nella mia selezione'}
       </button>
     </div>
   );

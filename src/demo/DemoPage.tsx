@@ -50,7 +50,7 @@ export function DemoPage() {
   }, []);
 
   function restore() {
-    if (!window.confirm('Ripristinare la demo? Le modifiche fatte al menu e la lista "Il mio ordine" andranno perse.')) return;
+    if (!window.confirm('Ripristinare la demo? Le modifiche fatte al menu e la lista "La mia selezione" andranno perse.')) return;
     resetDemo();
     clearOrder();
     // I filtri del cliente stanno nella sessionStorage, condivisa con le cornici della stessa origine.

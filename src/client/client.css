@@ -857,7 +857,7 @@
 }
 .nudge__close svg { width: 14px; height: 14px; }
 
-/* ───────── Il mio ordine ───────── */
+/* ───────── La mia selezione ───────── */
 
 .order { display: flex; flex-direction: column; }
 .order__group .section-label { margin-top: 18px; }

@@ -129,7 +129,7 @@ export function DishSlide({
           <button
             type="button"
             className={`action${inOrder ? ' is-on' : ''}`}
-            aria-label={inOrder ? 'Togli da Il mio ordine' : 'Aggiungi a Il mio ordine'}
+            aria-label={inOrder ? 'Togli dalla mia selezione' : 'Salva nella mia selezione'}
             aria-pressed={inOrder}
             onClick={onToggleOrder}
           >

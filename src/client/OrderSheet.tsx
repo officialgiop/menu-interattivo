@@ -16,10 +16,10 @@ interface OrderSheetProps {
   onOpenDish: (dishId: string) => void;
 }
 
-/** "Il mio ordine": lista per portata da mostrare al cameriere. Nessun invio, nessun pagamento. */
+/** "La mia selezione": lista per portata da mostrare al cameriere. Nessun invio, nessun pagamento. */
 export function OrderSheet({ open, onClose, onOpenDish }: OrderSheetProps) {
   return (
-    <Sheet open={open} onClose={onClose} title="Il mio ordine">
+    <Sheet open={open} onClose={onClose} title="La mia selezione">
       <OrderBody onOpenDish={onOpenDish} />
     </Sheet>
   );

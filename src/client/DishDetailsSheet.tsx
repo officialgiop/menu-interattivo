@@ -66,7 +66,7 @@ function DetailsBody({ dish, onOpenDish }: { dish: Dish; onOpenDish: (id: string
       {dish.available ? (
         <button type="button" className={`btn btn--block ${inOrder ? 'btn--ghost' : 'btn--accent'}`} onClick={() => toggleFavorite(dish.id)} aria-pressed={inOrder}>
           <span className="btn__icon">{Icons.heart(inOrder)}</span>
-          {inOrder ? 'Nel tuo ordine' : 'Aggiungi al mio ordine'}
+          {inOrder ? 'Nella tua selezione' : 'Salva nella mia selezione'}
         </button>
       ) : (
         <button type="button" className="btn btn--block btn--ghost" disabled>Esaurito</button>

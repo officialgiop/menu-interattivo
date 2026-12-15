@@ -400,7 +400,7 @@ function PathView({ menu, answers, path, headingRef, onSwap, onOpenDish, onResta
       <div className="path__actions">
         <button type="button" className={`btn btn--block ${allIn ? 'btn--ghost' : 'btn--accent'}`} onClick={addAll} disabled={allIn}>
           <span className="btn__icon">{Icons.heart(allIn)}</span>
-          {allIn ? 'Tutto nel tuo ordine' : 'Aggiungi tutto'}
+          {allIn ? 'Tutto salvato' : 'Salva tutto'}
         </button>
         <button type="button" className="btn btn--ghost btn--block" onClick={onRestart}>Ricomincia</button>
       </div>

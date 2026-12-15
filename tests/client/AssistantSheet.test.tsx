@@ -105,17 +105,17 @@ describe('Percorso guidato', () => {
     expect(after.filter((id, i) => id !== before[i])).toHaveLength(1);
   });
 
-  test('"♡ Aggiungi tutto" mette in "Il mio ordine" piatti e vino', () => {
+  test('"♡ Salva tutto" mette in "La mia selezione" piatti e vino', () => {
     renderSheet();
     answerPath({ hunger: 'Normale', wine: 'Rosso', budget: 'Senza limiti' });
     const ids = rowIds();
     const wineId = screen.getByTestId('path-wine').getAttribute('data-dish-id');
     expect(wineId).toBeTruthy();
-    choose(/Aggiungi tutto/);
+    choose(/Salva tutto/);
     const ordered = getOrder().map(l => l.dishId);
     expect(ordered).toEqual(expect.arrayContaining([...ids, wineId]));
     expect(ordered).toHaveLength(ids.length + 1);
-    expect(screen.getByRole('button', { name: /Tutto nel tuo ordine/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Tutto salvato/ })).toBeDisabled();
   });
 
   test('budget superato: avviso "Il percorso più vicino al tuo budget"', () => {
@@ -163,7 +163,7 @@ describe('Percorso guidato', () => {
     expect(screen.getByRole('heading', { name: 'Ecco il tuo percorso' })).toBeInTheDocument();
     expect(screen.queryByTestId('path-wine')).toBeNull();
     expect(screen.queryByText('Calice del sommelier')).toBeNull();
-    choose(/Aggiungi tutto/);
+    choose(/Salva tutto/);
     expect(getOrder().every(l => getState().dishes.find(d => d.id === l.dishId)!.wine === null)).toBe(true);
   });
 
@@ -268,7 +268,7 @@ describe('Suggerimenti spontanei', () => {
     fireEvent.click(screen.getByRole('button', { name: /Stasera lo chef consiglia/ }));
     const sheet = screen.getByRole('dialog');
     expect(within(sheet).getByRole('heading', { name: /Risotto ai gamberi/ })).toBeInTheDocument();
-    expect(within(sheet).getByRole('button', { name: /Aggiungi al mio ordine/ })).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: /Salva nella mia selezione/ })).toBeInTheDocument();
     advance(400);
     expect(note()).toBeNull();
   });
@@ -318,7 +318,7 @@ describe('Suggerimenti spontanei', () => {
     fireEvent.click(within(note()!).getByRole('button', { name: /Con questo, un calice di Franciacorta/ }));
     const sheet = screen.getByRole('dialog');
     expect(within(sheet).getByRole('heading', { name: /Franciacorta/ })).toBeInTheDocument();
-    expect(within(sheet).getByRole('button', { name: /Aggiungi al mio ordine/ })).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: /Salva nella mia selezione/ })).toBeInTheDocument();
   });
 
   test('♡ su un primo: il tocco sul secondo consigliato lo apre come scheda sopra la slide', () => {
@@ -330,7 +330,7 @@ describe('Suggerimenti spontanei', () => {
     fireEvent.click(within(note()!).getByRole('button', { name: new RegExp(name) }));
     const sheet = screen.getByRole('dialog');
     expect(within(sheet).getByRole('heading', { name })).toBeInTheDocument();
-    expect(within(sheet).getByRole('button', { name: /Aggiungi al mio ordine/ })).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: /Salva nella mia selezione/ })).toBeInTheDocument();
   });
 
   test('♡ su un secondo: il tocco sul contorno consigliato lo apre come scheda', () => {
@@ -338,7 +338,7 @@ describe('Suggerimenti spontanei', () => {
     advance(OPEN_NUDGE_DELAY_MS);
     act(() => toggleFavorite(dish('Tagliata di controfiletto con rucola e Grana').id));
     fireEvent.click(within(note()!).getByRole('button', { name: /Con questo, un contorno:/ }));
-    expect(within(screen.getByRole('dialog')).getByRole('button', { name: /Aggiungi al mio ordine/ })).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: /Salva nella mia selezione/ })).toBeInTheDocument();
   });
 
   test('piatto salvato con vino consigliato: l\'icona 🍷 lampeggia finché non la si apre', () => {
@@ -347,7 +347,7 @@ describe('Suggerimenti spontanei', () => {
     choose(/^Primi/);
     const wineBtn = () => screen.getAllByRole('button', { name: 'Vino abbinato' })[0];
     expect(wineBtn()).not.toHaveClass('action--hint');
-    fireEvent.click(screen.getAllByRole('button', { name: /^Aggiungi a Il mio ordine$/ })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Salva nella mia selezione$/ })[0]);
     expect(wineBtn()).toHaveClass('action--hint');
     fireEvent.click(wineBtn());
     fireEvent.click(screen.getByRole('button', { name: 'Chiudi' }));

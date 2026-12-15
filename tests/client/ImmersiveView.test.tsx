@@ -153,13 +153,13 @@ describe('Vista immersiva', () => {
     expect(screen.getByRole('button', { name: /^Dolci/, current: true })).toBeInTheDocument();
   });
 
-  test('♡ aggiunge a "Il mio ordine" e aggiorna il contatore', () => {
+  test('♡ aggiunge a "La mia selezione" e aggiorna il contatore', () => {
     render(<ClientApp />);
     enterCategory('Antipasti');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Aggiungi a Il mio ordine' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Salva nella mia selezione' })[0]);
     expect(getOrder()).toEqual([{ dishId: 'd-battuta-fassona', qty: 1 }]);
-    expect(screen.getAllByRole('button', { name: 'Togli da Il mio ordine' })).toHaveLength(1);
-    expect(screen.getByRole('button', { name: /^Il mio ordine/ })).toHaveTextContent('1');
+    expect(screen.getAllByRole('button', { name: 'Togli dalla mia selezione' })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /^La mia selezione/ })).toHaveTextContent('1');
   });
 
   test('🍷 solo se c\'è un vino abbinato disponibile; apre la scheda del vino', () => {
@@ -298,7 +298,7 @@ describe('Rifiniture (revisione finale)', () => {
   test('dettagli di un piatto esaurito: "Esaurito", niente aggiunta (M5)', () => {
     const carbonara = { ...SEED.dishes.find(d => d.id === 'd-carbonara')!, available: false };
     render(<DishDetailsSheet dish={carbonara} onClose={() => {}} onOpenDish={() => {}} />);
-    expect(screen.queryByRole('button', { name: /Aggiungi al mio ordine/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Salva nella mia selezione/ })).toBeNull();
     const btn = screen.getByRole('button', { name: /Esaurito/ });
     expect(btn).toBeDisabled();
     fireEvent.click(btn);

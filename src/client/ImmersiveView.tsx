@@ -14,14 +14,14 @@ const WHEEL = { minPx: 24, quietMs: 160 };
 const SCROLL_SETTLE_MS = 900;
 
 /**
- * Pulsante "Il mio ordine" con il numero di piatti salvati. Come il totale, conta solo i piatti
+ * Pulsante "La mia selezione" con il numero di piatti salvati. Come il totale, conta solo i piatti
  * ancora disponibili: quelli esauriti o tolti dal menu restano in lista ma non nel numero.
  */
 export function OrderButton({ onOpen }: { onOpen: () => void }) {
   const menu = useMenu();
   const count = useOrder().reduce((n, l) => (dishById(menu, l.dishId)?.available ? n + l.qty : n), 0);
   return (
-    <button type="button" className="icon-btn glass order-btn" aria-label={`Il mio ordine (${count})`} onClick={onOpen}>
+    <button type="button" className="icon-btn glass order-btn" aria-label={`La mia selezione (${count})`} onClick={onOpen}>
       {Icons.order()}
       {count > 0 && <span className="order-btn__count">{count}</span>}
     </button>
@@ -43,7 +43,7 @@ interface ImmersiveViewProps {
   onOpenWine: (dishId: string) => void;
   /** Piatti salvati con un vino consigliato ancora da scoprire: il loro 🍷 lampeggia. */
   wineHintIds?: ReadonlySet<string>;
-  /** Apre "Il mio ordine". */
+  /** Apre "La mia selezione". */
   onOpenOrder: () => void;
   /** Ogni scorrimento o swipe: i suggerimenti spontanei aspettano una pausa. */
   onScrollActivity?: () => void;
