@@ -1242,4 +1242,4 @@
 .info__wifi { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .info__pass { color: var(--accent); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
 .info__btn { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--accent); border-radius: 999px; background: none; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; }
-.info a.info__call { color: var(--text); text-decoration: none; }
+a.info__call { color: var(--text); text-decoration: none; }
