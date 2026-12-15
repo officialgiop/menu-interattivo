@@ -172,7 +172,7 @@ describe('Vista immersiva', () => {
     expect(sheet).toHaveTextContent('Franciacorta Brut Cuvée Prestige');
     expect(sheet).toHaveTextContent("Ca' del Bosco");
     expect(sheet).toHaveTextContent('Calice 12');
-    expect(sheet).toHaveTextContent('Le bollicine fini del Franciacorta');
+    expect(sheet).toHaveTextContent('Franciacorta o Prosecco');
   });
 
   test('vino esaurito mentre la sua scheda è aperta: la scheda si chiude e → funziona ancora', async () => {
@@ -378,7 +378,6 @@ describe('Scheda del piatto', () => {
     fireEvent.click(within(sheet).getByTestId('maitre-note'));
     const pair = screen.getByRole('dialog');
     expect(pair).toHaveTextContent('Il Maître consiglia');
-    expect(pair).toHaveTextContent('Battuta di Fassona al coltello');
     expect(pair).toHaveTextContent('Franciacorta Brut Cuvée Prestige');
   });
 
@@ -388,7 +387,9 @@ describe('Scheda del piatto', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Vino abbinato' })[0]);
     const sheet = screen.getByRole('dialog');
     expect(sheet).toHaveTextContent('Il Maître consiglia');
+    expect(sheet).not.toHaveTextContent('Battuta di Fassona');
     expect(sheet).toHaveTextContent('I vini per questo piatto');
+    expect(sheet).toHaveTextContent('Franciacorta o Prosecco'); // la descrizione vale per entrambi i vini
     expect(sheet).toHaveTextContent('Franciacorta Brut Cuvée Prestige');
     expect(sheet).toHaveTextContent('Valdobbiadene Prosecco');
     expect(within(sheet).queryByRole('button', { name: /Salva nella mia selezione: Battuta/ })).toBeNull();

@@ -7,7 +7,7 @@ export interface MediaRef { kind: 'image'|'video'; src: string }   // src: URL h
 export interface Category { id: string; name: string; course: Course; order: number; hidden: boolean }
 export interface WineInfo { type: WineType; glassPrice: number|null; bottlePrice: number|null; winery: string; region: string; vintage: number|null }
 /** `sideId`: il piatto consigliato della portata successiva (antipasto→primo, primo→secondo, secondo→contorno). */
-export interface Pairing { wineId: string|null; sideId: string|null; reason: string; /** Altri vini che stanno bene con il piatto, oltre a `wineId`. */ altWineIds?: string[] }
+export interface Pairing { wineId: string|null; sideId: string|null; reason: string; /** Altri vini che stanno bene con il piatto, oltre a `wineId`. */ altWineIds?: string[]; /** Perché stanno bene i vini insieme: si mostra quando i vini consigliati sono più d'uno. */ winesReason?: string }
 export interface Dish {
   id: string; categoryId: string; name: string; shortDescription: string; longDescription: string;
   price: number|null;            // null solo per i vini (usano WineInfo)

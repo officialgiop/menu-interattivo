@@ -20,7 +20,7 @@ export function WineSheet({ pairing, onClose, covered, stacked }: WineSheetProps
       open={pairing !== null}
       onClose={onClose}
       title={pairing && pairing.wines.length > 1 ? 'I vini per questo piatto' : 'Il vino per questo piatto'}
-      eyebrow={pairing ? `Il Maître consiglia · ${pairing.dish.name}` : undefined}
+      eyebrow="Il Maître consiglia"
       covered={covered}
       stacked={stacked}
     >
@@ -56,10 +56,12 @@ function WineItem({ wine }: { wine: Dish }) {
 }
 
 function WineList({ dish, wines }: { dish: Dish; wines: Dish[] }) {
+  // Con più vini la descrizione deve valere per tutti: se manca, meglio nessuna frase che quella di un vino solo.
+  const why = wines.length > 1 ? dish.pairing?.winesReason : dish.pairing?.reason;
   return (
     <div className="pair">
       <ul className="pair__list">{wines.map(w => <WineItem key={w.id} wine={w} />)}</ul>
-      {dish.pairing?.reason && <blockquote className="wine__reason">{dish.pairing.reason}</blockquote>}
+      {why && <blockquote className="wine__reason">{why}</blockquote>}
     </div>
   );
 }

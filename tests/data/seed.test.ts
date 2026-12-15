@@ -89,6 +89,7 @@ describe('SEED Osteria del Borgo', () => {
       for (const id of d.pairing?.altWineIds ?? []) {
         expect(SEED.dishes.find((x) => x.id === id)?.wine, `${d.id} -> ${id}`).toBeTruthy();
         expect(id, d.id).not.toBe(d.pairing!.wineId);
+        expect(d.pairing!.winesReason?.length ?? 0, `${d.id} winesReason`).toBeGreaterThan(10);
       }
     }
   });
