@@ -265,6 +265,15 @@ describe('Rifiniture (revisione finale)', () => {
     expect(await within(brand).findByRole('img', { name: 'Osteria del Borgo' })).toHaveAttribute('src', 'https://example.test/logo.png');
   });
 
+  test('il pulsante Home in alto riporta al benvenuto', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Home' }));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Osteria del Borgo');
+    expect(screen.getByRole('button', { name: 'Sfoglia il menu' })).toBeInTheDocument();
+  });
+
   test('senza logo resta il nome', () => {
     render(<ClientApp />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Osteria del Borgo');
