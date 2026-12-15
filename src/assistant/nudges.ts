@@ -1,4 +1,4 @@
-import { activeOffers, dailySpecial, dishById, isOffered, matchesFilters, sideFor, visibleCategories, wineFor } from '../domain/selectors';
+import { activeOffers, dailySpecial, dishById, isOffered, isSeafood, matchesFilters, sideFor, visibleCategories, wineFor } from '../domain/selectors';
 import type { Dish, Filters, MenuState } from '../domain/types';
 import { dishScore } from './path';
 
@@ -9,7 +9,7 @@ export interface NudgeContext {
 }
 export interface Nudge { id: string; text: string; dishId: string }
 /** `direct`: risposta a un gesto del cliente (♡ su un primo o un secondo), non un suggerimento spontaneo. */
-export type NudgeDecision = { action: 'show'; nudge: Nudge; direct?: boolean } | { action: 'defer' } | { action: 'none' };
+export type NudgeDecision = { action: 'show'; nudge: Nudge; direct?: boolean; then?: Nudge } | { action: 'defer' } | { action: 'none' };
 
 export const NUDGE_LIMITS = { maxPerSession: 3, minGapMs: 60_000, scrollQuietMs: 3_000, visibleMs: 6_000 };
 
@@ -74,9 +74,39 @@ function wineForSavedMain(s: MenuState, e: NudgeEvent, ctx: NudgeContext): Nudge
   return { id: `favorite:${wine.id}`, text: `Con questo, un calice di ${wine.name}?`, dishId: wine.id };
 }
 
+/**
+ * ♡ su un primo: si propone un secondo; ♡ su un secondo: un contorno. Come il vino, risponde a un gesto
+ * del cliente. Il secondo è dello stesso "mondo" del primo (mare con mare, terra con terra) quando c'è;
+ * il contorno è quello abbinato dal ristoratore, altrimenti il più in evidenza. Mai un secondo se ce n'è
+ * già uno in ordine, mai un contorno se ce n'è già uno.
+ */
+function nextCourseForSaved(s: MenuState, e: NudgeEvent, ctx: NudgeContext): Nudge | null {
+  if (e.type !== 'favorite') return null;
+  const fav = dishById(s, e.dishId);
+  if (!fav) return null;
+  const course = courseOf(s, fav);
+  if (course !== 'primo' && course !== 'secondo') return null;
+  const next = course === 'primo' ? 'secondo' : 'contorno';
+  if (ctx.orderDishIds.some(id => { const d = dishById(s, id); return d && courseOf(s, d) === next; })) return null;
+  const usable = (d: Dish) => isOffered(s, d) && courseOf(s, d) === next && matchesFilters(d, ctx.filters) && !ctx.orderDishIds.includes(d.id);
+  const ranked = s.dishes.filter(usable).sort((a, b) => dishScore(b) - dishScore(a) || a.order - b.order);
+  let pick: Dish | undefined;
+  if (course === 'secondo') {
+    const paired = sideFor(s, fav);
+    pick = paired && usable(paired) ? paired : ranked[0];
+  } else {
+    pick = ranked.find(d => isSeafood(d) === isSeafood(fav)) ?? ranked[0];
+  }
+  if (!pick) return null;
+  const text = course === 'primo' ? `Per proseguire, un secondo: ${pick.name}?` : `Con questo, un contorno: ${pick.name}?`;
+  return { id: `next:${pick.id}`, text, dishId: pick.id };
+}
+
 export function decideNudge(s: MenuState, e: NudgeEvent, ctx: NudgeContext): NudgeDecision {
-  const direct = wineForSavedMain(s, e, ctx);
-  if (direct) return { action: 'show', nudge: direct, direct: true };
+  const wine = wineForSavedMain(s, e, ctx);
+  const next = nextCourseForSaved(s, e, ctx);
+  if (wine) return { action: 'show', nudge: wine, direct: true, ...(next ? { then: next } : {}) };
+  if (next) return { action: 'show', nudge: next, direct: true };
   if (ctx.shownCount >= NUDGE_LIMITS.maxPerSession) return NONE;
   if (ctx.lastShownAt !== null && ctx.now - ctx.lastShownAt < NUDGE_LIMITS.minGapMs) return NONE;
   const nudge = candidate(s, e, ctx);

@@ -326,14 +326,42 @@ describe('Suggerimenti spontanei', () => {
     expect(screen.queryByRole('tab', { name: /Vini/ , selected: true })).toBeNull();
   });
 
+  test('♡ su un primo: prima il vino, poi un secondo; il tocco porta alla slide del secondo', () => {
+    render(<ClientApp />);
+    advance(OPEN_NUDGE_DELAY_MS);
+    act(() => toggleFavorite(dish('Spaghetti alla carbonara').id));
+    expect(note()).toHaveTextContent('Con questo, un calice di');
+    act(() => { fireEvent.click(within(note()!).getByRole('button', { name: /Chiudi il suggerimento/ })); });
+    advance(300);
+    advance(500);
+    expect(note()).toHaveTextContent('Per proseguire, un secondo:');
+    const text = note()!.textContent!;
+    const name = getState().dishes.find(d => text.includes(d.name) && d.name !== 'Spaghetti alla carbonara')!.name;
+    fireEvent.click(within(note()!).getByRole('button', { name: new RegExp(name) }));
+    // Slide (vista immersiva sul secondo), non una scheda di dettaglio.
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('heading', { name })).toBeInTheDocument();
+  });
+
+  test('♡ su un secondo: dopo il vino, un contorno', () => {
+    render(<ClientApp />);
+    advance(OPEN_NUDGE_DELAY_MS);
+    act(() => toggleFavorite(dish('Tagliata di controfiletto con rucola e Grana').id));
+    expect(note()).toHaveTextContent('Con questo, un calice di Barolo');
+    act(() => { fireEvent.click(within(note()!).getByRole('button', { name: /Chiudi il suggerimento/ })); });
+    advance(300);
+    advance(500);
+    expect(note()).toHaveTextContent('Con questo, un contorno:');
+  });
+
   test('un primo nell\'ordine senza dolce: "Ti lascio spazio per…"', () => {
     render(<ClientApp />);
     advance(OPEN_NUDGE_DELAY_MS);
     advance(NUDGE_LIMITS.minGapMs);
-    // Il vino della carbonara è già in lista: resta il dolce.
-    act(() => toggleFavorite('w-pinotgrigio'));
-    expect(note()).toBeNull();
     act(() => toggleFavorite(dish('Spaghetti alla carbonara').id));
+    advance(NUDGE_LIMITS.minGapMs);
+    // Un piatto senza abbinamenti (l'acqua) vale come cambio dell'ordine: resta il dolce.
+    act(() => toggleFavorite(dish('Acqua minerale 75 cl').id));
     expect(note()).toHaveTextContent('Ti lascio spazio per Tiramisù della casa?');
   });
 
