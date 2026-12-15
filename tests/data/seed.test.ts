@@ -11,7 +11,8 @@ const FOOD = ['antipasto', 'primo', 'secondo', 'contorno', 'dolce'];
 describe('SEED Osteria del Borgo', () => {
   test('identità e categorie nell\'ordine previsto', () => {
     expect(SEED.schemaVersion).toBe(1);
-    expect(SEED.identity).toEqual({ name: 'Osteria del Borgo', logo: null, accent: '#e3b873' });
+    expect(SEED.identity).toMatchObject({ name: 'Osteria del Borgo', logo: null, accent: '#e3b873' });
+    expect(SEED.identity.info?.phone).toBeTruthy();
     expect([...SEED.categories].sort((a, b) => a.order - b.order).map((c) => [c.name, c.course])).toEqual([
       ['Antipasti', 'antipasto'], ['Primi', 'primo'], ['Secondi', 'secondo'], ['Contorni', 'contorno'],
       ['Dolci', 'dolce'], ['Bibite', 'bibita'], ['Vini', 'vino'],

@@ -16,7 +16,9 @@ export interface Dish {
   pairing: Pairing|null; wine: WineInfo|null;
 }
 export interface Offer { id: string; title: string; description: string; price: number; dishIds: string[]; active: boolean }
-export interface Identity { name: string; logo: MediaRef|null; accent: string; /** Etichetta dei piatti consigliati (predefinita: «Consigliato dallo chef»). */ pushedLabel?: string }
+/** Informazioni pratiche mostrate nella home: ogni voce è facoltativa. */
+export interface VenueInfo { address?: string; phone?: string; /** Una riga per fascia (es. «Lun–Ven 12–15»). */ hours?: string; wifiName?: string; wifiPassword?: string }
+export interface Identity { name: string; logo: MediaRef|null; accent: string; /** Etichetta dei piatti consigliati (predefinita: «Consigliato dallo chef»). */ pushedLabel?: string; info?: VenueInfo }
 export interface MenuState { schemaVersion: 1; seedVersion?: number; identity: Identity; categories: Category[]; dishes: Dish[]; offers: Offer[] }
 export interface Filters {
   glutenFree: boolean; lactoseFree: boolean; vegetarian: boolean; vegan: boolean;

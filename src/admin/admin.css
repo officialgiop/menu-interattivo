@@ -259,7 +259,7 @@
 .admin .field-row { display: grid; grid-template-columns: 1fr 1.2fr; gap: 12px; align-items: start; }
 .admin .field > label, .admin .field-label { font-size: 0.85rem; font-weight: 700; color: var(--a-text); }
 .admin .optional { font-weight: 500; color: var(--a-muted); }
-.admin .field input[type='text'], .admin .field select, .admin .field textarea {
+.admin .field input[type='text'], .admin .field input[type='tel'], .admin .field select, .admin .field textarea {
   width: 100%; min-height: 48px; padding: 10px 12px;
   border: 1.5px solid #cfc7ba; border-radius: 10px; background: #fff;
   font: inherit; font-size: 1rem; color: var(--a-text);
@@ -367,7 +367,7 @@
 .admin .editor-head h2 { margin: 0; }
 .admin .field-row.even { grid-template-columns: 1fr 1fr; }
 .admin .input-euro.narrow { max-width: 180px; }
-.admin .field input[type='text'], .admin .field input[type='search'] { max-width: 100%; }
+.admin .field input[type='text'], .admin .field input[type='tel'], .admin .field input[type='search'] { max-width: 100%; }
 .admin .check-grid { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .admin .check { display: inline-flex; align-items: center; gap: 10px; min-height: var(--a-tap); font-size: 1rem; }
 .admin .check input { width: 22px; height: 22px; accent-color: var(--a-accent); flex: none; }
@@ -403,3 +403,5 @@
   .admin .field-row { grid-template-columns: 1fr; }
   .admin .field-row.even { grid-template-columns: 1fr 1fr; }
 }
+
+.admin .card-subtitle { margin: 22px 0 2px; font-size: 14px; font-weight: 600; }

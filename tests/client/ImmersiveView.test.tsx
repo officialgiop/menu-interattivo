@@ -530,3 +530,21 @@ describe('Rifiniture (revisione finale)', () => {
     expect(getOrder()).toEqual([]);
   });
 });
+
+describe('Home: il locale', () => {
+  test('mostra orari, indirizzo, Wi-Fi e il pulsante Chiama', () => {
+    render(<ClientApp />);
+    const sec = screen.getByRole('heading', { name: 'Il locale' }).closest('section')!;
+    expect(sec).toHaveTextContent('Lun–Ven');
+    expect(within(sec).getByRole('link', { name: /Via del Borgo 12/ })).toHaveAttribute('href', expect.stringContaining('maps.google.com'));
+    expect(within(sec).getByRole('link', { name: /Chiama/ })).toHaveAttribute('href', 'tel:+390551234567');
+    expect(within(sec).getByRole('button', { name: 'Copia la password del Wi-Fi' })).toBeInTheDocument();
+  });
+
+  test('senza informazioni il blocco non compare', () => {
+    act(() => update(s => { delete s.identity.info; }));
+    render(<ClientApp />);
+    expect(screen.queryByRole('heading', { name: 'Il locale' })).toBeNull();
+  });
+});
+

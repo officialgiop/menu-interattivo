@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { formatAmount } from '../domain/format';
 import { activeOffers, dailySpecial, dishById, visibleCategories, visibleDishes } from '../domain/selectors';
 import type { Filters } from '../domain/types';
@@ -17,6 +18,15 @@ interface WelcomeProps {
   onOpenOffers: () => void;
 }
 
+/** Copia negli appunti; se il browser non lo permette, la password resta comunque visibile e selezionabile. */
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [done, setDone] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 2000); } catch { /* si legge e si copia a mano */ }
+  };
+  return <button type="button" className="info__btn" aria-label={label} onClick={() => { void copy(); }}>{done ? 'Copiato' : 'Copia'}</button>;
+}
+
 /** Benvenuto: identità, piatto del giorno, offerte attive, filtri e ingresso nelle categorie. */
 export function Welcome({ filters, onFiltersChange, onEnterCategory, view, onOpenDish, onOpenOffers }: WelcomeProps) {
   const menu = useMenu();
@@ -24,6 +34,8 @@ export function Welcome({ filters, onFiltersChange, onEnterCategory, view, onOpe
   const offers = activeOffers(menu);
   const categories = visibleCategories(menu);
   const logoUrl = useMediaUrl(menu.identity.logo);
+  const info = menu.identity.info ?? {};
+  const hasInfo = Boolean(info.hours || info.address || info.phone || info.wifiName);
 
   return (
     <div className="welcome">
@@ -112,6 +124,37 @@ export function Welcome({ filters, onFiltersChange, onEnterCategory, view, onOpe
           <FilterChips value={filters} onChange={onFiltersChange} />
         </section>
 
+        {hasInfo && (
+          <section className="w-section" aria-labelledby="w-info">
+            <h2 id="w-info" className="section-label">Il locale</h2>
+            <dl className="info">
+              {info.hours && (
+                <div className="info__row">
+                  <dt>Orari</dt>
+                  <dd>{info.hours.split('\n').map((l, i) => <span key={i} className="info__line">{l}</span>)}</dd>
+                </div>
+              )}
+              {info.address && (
+                <div className="info__row">
+                  <dt>Dove siamo</dt>
+                  <dd>
+                    <a href={`https://maps.google.com/?q=${encodeURIComponent(info.address)}`} target="_blank" rel="noopener noreferrer">{info.address}</a>
+                  </dd>
+                </div>
+              )}
+              {info.wifiName && (
+                <div className="info__row">
+                  <dt>Wi-Fi</dt>
+                  <dd className="info__wifi">
+                    <span><span className="info__line">{info.wifiName}</span>{info.wifiPassword && <span className="info__line info__pass">{info.wifiPassword}</span>}</span>
+                    {info.wifiPassword && <CopyButton text={info.wifiPassword} label="Copia la password del Wi-Fi" />}
+                  </dd>
+                </div>
+              )}
+            </dl>
+            {info.phone && <a className="btn btn--ghost btn--block info__call" href={`tel:${info.phone.replace(/[^\d+]/g, '')}`}>Chiama {info.phone}</a>}
+          </section>
+        )}
       </div>
     </div>
   );

@@ -433,12 +433,21 @@ const wines: Dish[] = [
  * Versione dei dati di esempio: aumentarla quando il SEED cambia, così i dati salvati con una
  * versione precedente vengono scartati al prossimo avvio.
  */
-export const SEED_VERSION = 8;
+export const SEED_VERSION = 9;
 
 export const SEED: MenuState = {
   schemaVersion: 1,
   seedVersion: SEED_VERSION,
-  identity: { name: 'Osteria del Borgo', logo: null, accent: '#e3b873' },
+  identity: {
+    name: 'Osteria del Borgo', logo: null, accent: '#e3b873',
+    info: {
+      address: 'Via del Borgo 12, Firenze',
+      phone: '+39 055 123 4567',
+      hours: 'Lun–Ven 12–15 · 19–23\nSab–Dom 12–23:30',
+      wifiName: 'OsteriaDelBorgo',
+      wifiPassword: 'benvenuti2026',
+    },
+  },
   categories: [
     { id: 'cat-antipasti', name: 'Antipasti', course: 'antipasto', order: 0, hidden: false },
     { id: 'cat-primi', name: 'Primi', course: 'primo', order: 1, hidden: false },

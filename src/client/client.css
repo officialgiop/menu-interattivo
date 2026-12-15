@@ -1231,3 +1231,15 @@
 .cat-card__img .thumb__initial { font-size: 40px; }
 .cat-card__name { margin-top: 6px; font-family: var(--font-title); font-size: 24px; font-weight: 500; line-height: 1.1; }
 .cat-card__count { font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
+
+/* Informazioni sul locale (home) */
+.info { margin: 0 0 14px; }
+.info__row { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.info dt { font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint); padding-top: 3px; }
+.info dd { margin: 0; font-size: 15px; line-height: 1.5; }
+.info__line { display: block; }
+.info a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(245, 239, 230, 0.35); }
+.info__wifi { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.info__pass { color: var(--accent); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.info__btn { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--accent); border-radius: 999px; background: none; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; }
+.info a.info__call { color: var(--text); text-decoration: none; }

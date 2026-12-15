@@ -33,6 +33,17 @@ describe('ConfigPanel', () => {
     expect(getState().identity.pushedLabel).toBeUndefined();
   });
 
+  test('informazioni per i clienti: si salvano e, se svuotate, spariscono', () => {
+    render(<ConfigPanel />);
+    goTo('Identità');
+    fireEvent.change(screen.getByLabelText('Telefono'), { target: { value: ' +39 06 1234567 ' } });
+    expect(getState().identity.info?.phone).toBe('+39 06 1234567');
+    fireEvent.change(screen.getByLabelText('Orari'), { target: { value: 'Tutti i giorni 12–23' } });
+    expect(getState().identity.info?.hours).toBe('Tutti i giorni 12–23');
+    fireEvent.change(screen.getByLabelText('Telefono'), { target: { value: '  ' } });
+    expect(getState().identity.info?.phone).toBeUndefined();
+  });
+
   test('duplica crea " (copia)" con id diverso', () => {
     render(<ConfigPanel />);
     goTo('Piatti');
