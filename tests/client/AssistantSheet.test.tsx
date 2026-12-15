@@ -323,3 +323,40 @@ describe('Suggerimenti spontanei', () => {
     expect(note()).toBeNull();
   });
 });
+
+describe('scorrimento del pannello', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const spyScroll = () => {
+    const fn = vi.fn();
+    const body = document.querySelector('.sheet__body') as HTMLElement;
+    body.scrollTo = fn as unknown as typeof body.scrollTo;
+    return fn;
+  };
+  const askSomething = () => {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Oppure chiedimi quello che vuoi…' }), { target: { value: 'cosa mi consigli di leggero?' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Chiedi' }));
+  };
+
+  test('dopo una domanda la risposta sale in vista dentro il pannello, con animazione', () => {
+    render(<AssistantSheet open onClose={() => {}} onOpenDish={() => {}} />);
+    const scrollTo = spyScroll();
+    askSomething();
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
+  });
+
+  test('con movimento ridotto lo scorrimento è immediato', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }));
+    render(<AssistantSheet open onClose={() => {}} onOpenDish={() => {}} />);
+    const scrollTo = spyScroll();
+    askSomething();
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'instant' }));
+  });
+
+  test('quando compare il percorso il pannello torna in cima al percorso', () => {
+    render(<AssistantSheet open onClose={() => {}} onOpenDish={() => {}} />);
+    const scrollTo = spyScroll();
+    answerPath({ hunger: 'Normale', wine: 'Fai tu', budget: 'Senza limiti' });
+    expect(scrollTo).toHaveBeenCalled();
+  });
+});

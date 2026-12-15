@@ -32,6 +32,15 @@ const COURSE_LABELS: Record<Course, string> = {
 };
 const QUESTIONS = ['Che fame hai?', 'Allergie o esigenze?', 'Vino?', 'Budget a persona?'];
 
+/** Porta `el` in cima all'area scorrevole del pannello (mai lo scroll della pagina, che dentro l'iframe della demo si sposterebbe). */
+export function scrollSheetTo(el: HTMLElement | null) {
+  const body = el?.closest('.sheet__body');
+  if (!el || !body || typeof body.scrollTo !== 'function') return;
+  const top = el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 8;
+  const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  body.scrollTo({ top: Math.max(0, top), behavior: reduce ? 'instant' : 'smooth' });
+}
+
 const EMPTY_ANSWERS: PathAnswers = { hunger: 'normale', allergens: [], diet: null, wine: 'fai_tu', budget: null };
 
 type Outcome = { kind: 'path'; path: PathResult } | { kind: 'none' };
@@ -104,13 +113,16 @@ export function AssistantSheet({ open, onClose, onOpenDish }: AssistantSheetProp
     heading.current?.focus({ preventScroll: true });
   });
 
+  // Quando compare il percorso, si porta in vista dall'inizio (la domanda libera resta sotto).
+  const pathShown = outcome?.kind === 'path';
+  useEffect(() => { if (pathShown) scrollSheetTo(pathTop.current); }, [pathShown]);
+
   const goTo = (n: number) => { focusNext.current = true; setStep(n); };
   const restart = () => {
     setAnswers(EMPTY_ANSWERS);
     setOutcome(null);
     goTo(0);
-    const body = pathTop.current?.closest('.sheet__body');
-    if (body && typeof body.scrollTo === 'function') body.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollSheetTo(pathTop.current);
   };
   const finish = (a: PathAnswers) => {
     setAnswers(a);
@@ -119,17 +131,12 @@ export function AssistantSheet({ open, onClose, onOpenDish }: AssistantSheetProp
   };
 
   // Dopo una domanda: la risposta sale in vista e prende il fuoco (su telefono si chiude la tastiera).
-  const askForm = useRef<HTMLFormElement>(null);
   const answerBox = useRef<HTMLDivElement>(null);
   const [askCount, setAskCount] = useState(0);
   useEffect(() => {
     if (askCount === 0) return;
     answerBox.current?.focus({ preventScroll: true });
-    const form = askForm.current;
-    const body = form?.closest('.sheet__body');
-    if (!form || !body || typeof body.scrollTo !== 'function') return;
-    const top = form.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 8;
-    body.scrollTo({ top, behavior: 'smooth' });
+    scrollSheetTo(answerBox.current);
   }, [askCount]);
 
   const ask = (e: FormEvent) => {
@@ -173,7 +180,7 @@ export function AssistantSheet({ open, onClose, onOpenDish }: AssistantSheetProp
           )}
         </div>
 
-        <form ref={askForm} className="ask" onSubmit={ask}>
+        <form className="ask" onSubmit={ask}>
           <input
             className="ask__input"
             type="text"

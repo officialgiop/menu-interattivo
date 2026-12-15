@@ -137,6 +137,14 @@
   color: var(--accent);
 }
 
+.question .chip[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1a1209;
+  font-weight: 600;
+}
+.question .chip[aria-pressed='true']::before { content: '✓'; margin-right: 6px; font-size: 12px; }
+
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
 .tag {
   padding: 3px 10px;
