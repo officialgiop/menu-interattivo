@@ -1,6 +1,7 @@
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import { AdminApp } from './admin/AdminApp';
 import { ClientApp } from './client/ClientApp';
+import { DemoPage } from './demo/DemoPage';
 
 export default function App() {
   return (
@@ -8,7 +9,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<ClientApp />} />
         <Route path="/admin" element={<AdminApp />} />
-        <Route path="/demo" element={<div>Demo</div>} />
+        <Route path="/demo" element={<DemoPage />} />
       </Routes>
     </HashRouter>
   );
