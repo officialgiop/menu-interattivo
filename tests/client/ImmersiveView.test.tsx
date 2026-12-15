@@ -301,16 +301,17 @@ describe('Vista a lista', () => {
     expect(screen.getByTestId('listview').querySelectorAll('.row__chev').length).toBeGreaterThan(0);
   });
 
-  test('al primo accesso si parte dallo scorrimento; dal benvenuto un link porta alla lista', () => {
+  test('al primo accesso si parte dallo scorrimento; la scelta della lista resta al ritorno in home', () => {
     render(<ClientApp />);
     fireEvent.click(screen.getByRole('button', { name: 'Sfoglia il menu' }));
     expect(screen.getByTestId('immersive')).toBeInTheDocument();
+    toList();
     fireEvent.click(screen.getByRole('button', { name: 'Home' }));
-    fireEvent.click(screen.getByRole('button', { name: /Preferisci una lista/ }));
+    expect(screen.queryByRole('button', { name: /Preferisci/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Sfoglia il menu' }));
     expect(screen.getByTestId('listview')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Home' }));
-    expect(screen.getByRole('button', { name: /Preferisci scorrere i piatti/ })).toBeInTheDocument();
   });
+
 });
 
 describe('Etichetta dei piatti consigliati', () => {

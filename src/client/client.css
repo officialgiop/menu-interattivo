@@ -717,19 +717,6 @@
   background: var(--sheet-bg);
 }
 .listview .index__sticky { top: calc(60px + var(--safe-t)); }
-.welcome__alt {
-  margin: -22px 0 0;
-  min-height: 44px;
-  padding: 8px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font-family: var(--font-body);
-  font-size: 13.5px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
 
 /* Indice */
 .index__sticky { position: sticky; top: -4px; z-index: 1; margin: -4px -22px 0; padding: 4px 22px 0; background: var(--sheet-bg); }

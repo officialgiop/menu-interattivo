@@ -232,7 +232,6 @@ export function ClientApp() {
           filters={state.filters}
           onFiltersChange={setFilters}
           onEnterCategory={enterCategory}
-          view={state.view}
           onOpenDish={openDish}
           onOpenOffers={() => setSheet({ kind: 'index', tab: OFFERS_TAB })}
         />
