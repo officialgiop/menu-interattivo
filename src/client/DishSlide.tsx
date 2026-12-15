@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ALLERGEN_DISCLAIMER, ALLERGENS } from '../domain/allergens';
+import { ALLERGEN_DISCLAIMER, ALLERGENS, SHOW_ALLERGEN_DISCLAIMER } from '../domain/allergens';
 import { formatPrice } from '../domain/format';
 import type { AllergenId, Dish, Tag, WineInfo, WineType } from '../domain/types';
 import { MediaView } from './MediaView';
@@ -118,7 +118,7 @@ export function DishSlide({
           )}
           <div className="slide__allergens">
             <AllergenIcons allergens={dish.allergens} />
-            <p className="disclaimer">{ALLERGEN_DISCLAIMER}</p>
+            {SHOW_ALLERGEN_DISCLAIMER && <p className="disclaimer">{ALLERGEN_DISCLAIMER}</p>}
           </div>
           {showHint && <p className="slide__hint" aria-hidden="true">Scorri per il prossimo piatto</p>}
         </div>

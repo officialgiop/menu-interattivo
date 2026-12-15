@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ALLERGEN_DISCLAIMER } from '../domain/allergens';
+import { ALLERGEN_DISCLAIMER, SHOW_ALLERGEN_DISCLAIMER } from '../domain/allergens';
 import { formatPrice } from '../domain/format';
 import { activeOffers, dishById, emptyCategoryMessage, isOffered, visibleCategories, visibleDishes } from '../domain/selectors';
 import type { Dish, Filters } from '../domain/types';
@@ -97,7 +97,7 @@ function IndexBody({ initialTab, filters, onFiltersChange, onPickDish }: Omit<In
             </ul>
           </article>
         ))}
-        <p className="disclaimer index__disclaimer">{ALLERGEN_DISCLAIMER}</p>
+        {SHOW_ALLERGEN_DISCLAIMER && <p className="disclaimer index__disclaimer">{ALLERGEN_DISCLAIMER}</p>}
       </div>
     </div>
   );

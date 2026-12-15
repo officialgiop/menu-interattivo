@@ -9,6 +9,13 @@ import { getState, resetDemo, update } from '../../src/store/menuStore';
 import { clearOrder, getOrder, toggleFavorite } from '../../src/store/orderStore';
 import { OPEN_NUDGE_DELAY_MS } from '../../src/client/NudgeToast';
 
+// Questi test verificano l'avvertenza sugli allergeni: la accendono, perché nell'app è spenta (SHOW_ALLERGEN_DISCLAIMER).
+vi.mock('../../src/domain/allergens', async (importOriginal) => {
+  const m = await importOriginal<typeof import('../../src/domain/allergens')>();
+  return { ...m, SHOW_ALLERGEN_DISCLAIMER: true, disclaimerTail: () => ` ${m.ALLERGEN_DISCLAIMER}.` };
+});
+
+
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
@@ -273,7 +280,7 @@ describe('Suggerimenti spontanei', () => {
     expect(note()).toBeNull();
   });
 
-  test('apertura, ♡ con vino, ♡ con vino: tre suggerimenti e mai un quarto', () => {
+  test('apertura e ♡ su antipasti con vino: tre suggerimenti spontanei e mai un quarto', () => {
     render(<ClientApp />);
     advance(OPEN_NUDGE_DELAY_MS);
     expect(note()).toHaveTextContent('Risotto ai gamberi rossi e limone');
@@ -283,14 +290,27 @@ describe('Suggerimenti spontanei', () => {
     expect(note()).toHaveTextContent('Con questo, un calice di Franciacorta Brut Cuvée Prestige?');
     advance(NUDGE_LIMITS.minGapMs);
 
+    act(() => toggleFavorite(dish('Tagliere del Borgo').id));
+    expect(note()).toHaveTextContent('Con questo, un calice di');
+    advance(NUDGE_LIMITS.minGapMs);
+    act(() => toggleFavorite(dish('Vellutata di piselli e menta').id));
+    expect(note()).toBeNull();
+  });
+
+  test('♡ su un primo o un secondo: il vino compare sempre, anche oltre il tetto e senza pausa', () => {
+    render(<ClientApp />);
+    advance(OPEN_NUDGE_DELAY_MS);
+    // Il suggerimento di apertura è appena comparso: per gli altri varrebbe la pausa di un minuto.
     act(() => toggleFavorite(dish('Tagliata di controfiletto con rucola e Grana').id));
     expect(note()).toHaveTextContent('Con questo, un calice di Barolo');
-    advance(NUDGE_LIMITS.minGapMs);
-    act(() => toggleFavorite(dish('Brasato di manzo al Barolo').id));
-    expect(note()).toBeNull();
-    advance(NUDGE_LIMITS.minGapMs * 3);
     act(() => toggleFavorite(dish('Cotoletta alla milanese').id));
-    expect(note()).toBeNull();
+    expect(note()).toHaveTextContent('Con questo, un calice di Franciacorta');
+    act(() => toggleFavorite(dish('Spaghetti alla carbonara').id));
+    expect(note()).toHaveTextContent('Con questo, un calice di');
+    // E non consuma il tetto: gli altri suggerimenti spontanei restano disponibili.
+    advance(NUDGE_LIMITS.minGapMs);
+    act(() => toggleFavorite(dish('Battuta di Fassona al coltello').id));
+    expect(note()).toHaveTextContent('Con questo, un calice di Franciacorta Brut Cuvée Prestige?');
   });
 
   test('un primo nell\'ordine senza dolce: "Ti lascio spazio per…"', () => {
@@ -309,7 +329,7 @@ describe('Suggerimenti spontanei', () => {
     advance(OPEN_NUDGE_DELAY_MS);
     advance(NUDGE_LIMITS.minGapMs);
     fireEvent.scroll(document.querySelector('.welcome')!);
-    act(() => toggleFavorite(dish('Spaghetti alla carbonara').id));
+    act(() => toggleFavorite(dish('Battuta di Fassona al coltello').id));
     expect(note()).toBeNull();
     advance(NUDGE_LIMITS.scrollQuietMs);
     expect(note()).toHaveTextContent('Con questo, un calice di');

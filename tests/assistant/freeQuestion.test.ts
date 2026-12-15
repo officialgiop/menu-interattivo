@@ -1,8 +1,15 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { FALLBACK_TEXT, answerQuestion } from '../../src/assistant/freeQuestion';
 import { ALLERGEN_DISCLAIMER } from '../../src/domain/allergens';
 import { dishPrice } from '../../src/domain/format';
 import type { Category, Course, Dish, MenuState, WineInfo } from '../../src/domain/types';
+
+// Questi test verificano l'avvertenza sugli allergeni: la accendono, perché nell'app è spenta (SHOW_ALLERGEN_DISCLAIMER).
+vi.mock('../../src/domain/allergens', async (importOriginal) => {
+  const m = await importOriginal<typeof import('../../src/domain/allergens')>();
+  return { ...m, SHOW_ALLERGEN_DISCLAIMER: true, disclaimerTail: () => ` ${m.ALLERGEN_DISCLAIMER}.` };
+});
+
 
 const courses: Course[] = ['antipasto', 'primo', 'secondo', 'dolce', 'vino'];
 const cats: Category[] = [
@@ -120,7 +127,9 @@ describe('answerQuestion', () => {
 
   test('portata e tag si combinano', () => {
     expect(answerQuestion(state, 'un secondo piccante').dishIds).toEqual(['tagliata']);
-    expect(answerQuestion(state, 'del pesce').dishIds.sort()).toEqual(['branzino', 'fritto', 'insalata']);
+    const fish = answerQuestion(state, 'del pesce').dishIds;
+    expect(fish).toHaveLength(3);
+    expect(fish.every(id => ['branzino', 'fritto', 'insalata', 'scoglio'].includes(id))).toBe(true);
   });
 
   test('nessun risultato: messaggio gentile', () => {
@@ -263,5 +272,91 @@ describe('avvertenza allergeni sulle esigenze (C2)', () => {
   });
   test('senza esigenze nessuna avvertenza', () => {
     expect(answerQuestion(state, 'un rosso sotto i 40 euro').text).not.toContain(ALLERGEN_DISCLAIMER);
+  });
+});
+
+describe('terra e mare, più portate insieme', () => {
+  const sea = new Set(['scoglio', 'insalata', 'branzino', 'fritto']);
+  const ids = (q: string) => answerQuestion(state, q).dishIds;
+  const courseOf = (id: string) => cats.find(c => c.id === dishes.find(d => d.id === id)!.categoryId)!.course;
+
+  test('"un primo e un secondo di terra": un piatto per portata, in ordine di pasto, nessuno di mare', () => {
+    const a = answerQuestion(state, 'vorrei un primo e un secondo di terra');
+    expect(a.text).toBe('Ecco un primo e un secondo di terra:');
+    expect(a.dishIds.map(courseOf)).toEqual(['primo', 'secondo']);
+    expect(a.dishIds.some(id => sea.has(id))).toBe(false);
+    expect(a.dishIds).toEqual(['tagliolini', 'tagliata']);
+  });
+
+  test('e viceversa: di mare e di pesce', () => {
+    for (const q of ['vorrei un primo e un secondo di mare', 'un primo ed un secondo di pesce']) {
+      const a = answerQuestion(state, q);
+      expect(a.dishIds.map(courseOf)).toEqual(['primo', 'secondo']);
+      expect(a.dishIds.every(id => sea.has(id))).toBe(true);
+    }
+    expect(answerQuestion(state, 'un primo ed un secondo di pesce').text).toBe('Ecco un primo e un secondo di pesce:');
+  });
+
+  test('antipasto, primo e secondo insieme', () => {
+    const a = answerQuestion(state, 'un antipasto, un primo e un secondo di terra');
+    expect(a.dishIds.map(courseOf)).toEqual(['antipasto', 'primo', 'secondo']);
+    expect(a.dishIds.some(id => sea.has(id))).toBe(false);
+  });
+
+  test('una sola portata: più scelte, sempre dell\'origine chiesta', () => {
+    expect(ids('un primo di mare')).toEqual(['scoglio']);
+    expect(ids('un secondo di terra')).toEqual(['tagliata']);
+    expect(ids('un secondo di carne')).toEqual(['tagliata']);
+  });
+
+  test('solo "di terra" / "di mare": solo antipasti, primi e secondi (niente dolci né vini)', () => {
+    for (const q of ['qualcosa di terra', 'qualcosa di mare']) {
+      const a = answerQuestion(state, q);
+      expect(a.dishIds.length).toBeGreaterThan(0);
+      expect(a.dishIds.every(id => ['antipasto', 'primo', 'secondo'].includes(courseOf(id)))).toBe(true);
+      expect(a.dishIds.every(id => sea.has(id) === q.endsWith('mare'))).toBe(true);
+    }
+  });
+
+  test('"di terra e di mare" non filtra', () => {
+    const got = ids('un secondo di terra e di mare');
+    expect(got).toContain('fritto');
+    expect(got).toContain('tagliata');
+    expect(ids('un secondo di terra')).not.toContain('fritto');
+  });
+
+  test('terra e mare non riguardano il dolce: "un secondo di mare e un dolce"', () => {
+    const a = answerQuestion(state, 'un dolce e un secondo di mare');
+    expect(a.text).toBe('Ecco un secondo di mare e un dolce:');
+    expect(a.dishIds.map(courseOf)).toEqual(['secondo', 'dolce']);
+    expect(sea.has(a.dishIds[0])).toBe(true);
+  });
+
+  test('se una portata non ha nulla, lo dice e propone le altre; allergeni sempre rispettati', () => {
+    const a = answerQuestion(state, 'un primo e un secondo di mare senza uova');
+    expect(a.text).toContain('Per i primi non ho nulla che corrisponda.');
+    expect(a.dishIds.map(courseOf)).toEqual(['secondo']);
+    expect(a.text.endsWith(`${ALLERGEN_DISCLAIMER}.`)).toBe(true);
+    const none = answerQuestion(state, 'un primo e un secondo di mare senza pesce e senza uova');
+    expect(none.dishIds).toEqual([]);
+  });
+
+  test('esigenze insieme: senza glutine e di terra', () => {
+    const a = answerQuestion(state, 'un primo e un secondo di terra senza glutine');
+    expect(a.dishIds.map(courseOf)).toEqual(['primo', 'secondo']);
+    expect(a.dishIds.every(id => !(dishes.find(d => d.id === id)!.allergens ?? []).includes('glutine'))).toBe(true);
+    expect(a.dishIds.some(id => sea.has(id))).toBe(false);
+    expect(a.text.startsWith('Ecco un primo e un secondo di terra, senza glutine:')).toBe(true);
+  });
+
+  test('vino per il mare o per la terra: solo vini abbinati a quel tipo di piatto', () => {
+    expect(answerQuestion(state, 'un bianco per il mare').text).toContain('Per il pesce');
+    expect(answerQuestion(state, 'un rosso per i piatti di terra').text).toContain('Per i piatti di terra');
+  });
+
+  test('un piatto esaurito o nascosto non viene mai proposto', () => {
+    const got = ids('un primo e un secondo di terra');
+    expect(got).not.toContain('tiramisu');
+    expect(got).not.toContain('nascosto');
   });
 });

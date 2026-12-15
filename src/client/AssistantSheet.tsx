@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { buildPath, pathSignature, respectsNeeds, swapItem, type PathAnswers, type PathResult } from '../assistant/path';
 import { answerQuestion } from '../assistant/freeQuestion';
-import { ALLERGEN_DISCLAIMER, ALLERGENS } from '../domain/allergens';
+import { ALLERGEN_DISCLAIMER, ALLERGENS, SHOW_ALLERGEN_DISCLAIMER } from '../domain/allergens';
 import { dishPrice, formatPrice } from '../domain/format';
 import { dishById, isOffered } from '../domain/selectors';
 import type { AllergenId, Course, Dish, MenuState } from '../domain/types';
@@ -289,7 +289,7 @@ function Questions({ step, answers, headingRef, onChange, onAnswer, onBack }: {
             <button type="button" className="chip" aria-pressed={answers.diet === 'vegano'} onClick={() => toggleDiet('vegano')}>Vegano</button>
             <button type="button" className="chip" onClick={() => next({ allergens: [], diet: null })}>Nessuna</button>
           </div>
-          <p className="disclaimer">{ALLERGEN_DISCLAIMER}</p>
+          {SHOW_ALLERGEN_DISCLAIMER && <p className="disclaimer">{ALLERGEN_DISCLAIMER}</p>}
           {/* Sempre al suo posto (nascosto finché non serve): il pannello non sobbalza alla prima scelta. */}
           <button
             type="button"
@@ -395,7 +395,7 @@ function PathView({ menu, answers, path, headingRef, onSwap, onOpenDish, onResta
         <span>{formatPrice(path.total)}</span>
       </div>
       <p className="path__fine">A persona{wine?.wine ? (wine.wine.glassPrice !== null ? ', vino al calice' : ', vino in bottiglia') : ''}.</p>
-      {answers.allergens.length > 0 && <p className="disclaimer">{ALLERGEN_DISCLAIMER}</p>}
+      {SHOW_ALLERGEN_DISCLAIMER && answers.allergens.length > 0 && <p className="disclaimer">{ALLERGEN_DISCLAIMER}</p>}
 
       <div className="path__actions">
         <button type="button" className={`btn btn--block ${allIn ? 'btn--ghost' : 'btn--accent'}`} onClick={addAll} disabled={allIn}>

@@ -1,6 +1,6 @@
-import { ALLERGEN_DISCLAIMER, ALLERGENS } from '../domain/allergens';
+import { ALLERGENS, disclaimerTail } from '../domain/allergens';
 import { dishPrice, formatPrice } from '../domain/format';
-import { isOffered, matchesFilters, NO_FILTERS } from '../domain/selectors';
+import { isOffered, isSeafood, matchesFilters, NO_FILTERS } from '../domain/selectors';
 import type { AllergenId, Course, Dish, Filters, MenuState, Tag, WineType } from '../domain/types';
 import { dishScore } from './path';
 
@@ -26,7 +26,7 @@ const STOPWORDS = new Set((
   'sono della delle dello degli nella nelle nello come ciao buongiorno buonasera grazie anche ancora fare vuoi volete ' +
   'potete potresti prendere prendo mangiare mangio avrei dammi quale quali quanto quanti dove perche molto poco tutto ' +
   'alla allo agli alle dalla dallo dalle dagli dell dall nell nella nello negli nelle sull sulla sullo sugli sulle ' +
-  'tutti senza euro euri dentro altro altra altri hanno siete sarebbe quando dire dici vedere'
+  'tutti senza euro euri dentro altro altra altri hanno siete sarebbe quando dire dici vedere terra mare'
 ).split(' '));
 
 const ALLERGEN_KEYWORDS: [RegExp, AllergenId][] = [
@@ -68,7 +68,7 @@ function namedDish(q: string, candidates: Dish[]): Dish | null {
 }
 
 function allergenAnswer(d: Dish): Answer {
-  const tail = ` ${ALLERGEN_DISCLAIMER}.`;
+  const tail = disclaimerTail();
   let head: string;
   if (d.allergens === null) head = `Per ${d.name} non ho gli allergeni dichiarati.`;
   else if (d.allergens.length === 0) head = `${d.name} non contiene allergeni dichiarati.`;
@@ -80,6 +80,8 @@ interface Parsed {
   filters: Filters;
   courses: Course[];
   fish: boolean;
+  /** "di terra" / "di mare" (anche "carne" vale terra): filtra i piatti per origine. */
+  origin: 'terra' | 'mare' | null;
   /** "carne" detta esplicitamente (per la frase d'apertura del vino abbinato). */
   meat: boolean;
   wine: boolean;
@@ -103,7 +105,7 @@ function parse(q: string, allDishes: Dish[]): Parsed {
     return hit;
   };
   const p: Parsed = {
-    filters: { ...NO_FILTERS }, courses: [], fish: false, meat: / carne /.test(rest), wine: false, wineType: null, tag: null, maxPrice: null,
+    filters: { ...NO_FILTERS }, courses: [], fish: false, origin: null, meat: / carne /.test(rest), wine: false, wineType: null, tag: null, maxPrice: null,
     excluded: [], allergyTalk: ALLERGEN_WORD.test(q), unhandledAllergen: false, ingredients: [], generic: false,
   };
 
@@ -145,6 +147,11 @@ function parse(q: string, allDishes: Dish[]): Parsed {
   if (take(/ bibit\w* /)) p.courses.push('bibita');
   // Con discorso di allergia, "pesce" è l'allergene (resta per il controllo successivo), non la portata.
   if (!p.allergyTalk && take(/ pesce /)) p.fish = true;
+  // "di terra e di mare" = nessun filtro.
+  const land = take(/ (?:di )?terra /);
+  const sea = take(/ (?:di )?mare /);
+  if (land !== sea) p.origin = land ? 'terra' : 'mare';
+  else if (!land && p.meat) p.origin = 'terra';
 
   if (take(/ legger\w* /)) p.tag = 'leggero';
   else if (take(/ piccant\w* /)) p.tag = 'piccante';
@@ -165,13 +172,20 @@ function parse(q: string, allDishes: Dish[]): Parsed {
 }
 
 const hasConstraints = (p: Parsed) =>
-  Object.values(p.filters).some(Boolean) || p.courses.length > 0 || p.excluded.length > 0 || p.fish || p.wine || p.tag !== null || p.maxPrice !== null;
+  Object.values(p.filters).some(Boolean) || p.courses.length > 0 || p.excluded.length > 0 || p.fish || p.origin !== null || p.wine || p.tag !== null || p.maxPrice !== null;
+
+const ORIGIN_COURSES: Course[] = ['antipasto', 'primo', 'secondo'];
 
 function matches(p: Parsed, d: Dish, course: Course | undefined): boolean {
   if (!matchesFilters(d, p.filters)) return false;
   if (p.courses.length > 0 && (course === undefined || !p.courses.includes(course))) return false;
   if (p.excluded.some(a => d.allergens === null || d.allergens.includes(a))) return false;
-  if (p.fish && !(d.allergens ?? []).some(a => a === 'pesce' || a === 'molluschi' || a === 'crostacei')) return false;
+  if (p.fish && course !== undefined && ORIGIN_COURSES.includes(course) && !isSeafood(d)) return false;
+  if (p.origin) {
+    // Terra e mare riguardano antipasti, primi e secondi: per dolci, contorni o vini non c'è un "di mare".
+    const applies = course !== undefined && ORIGIN_COURSES.includes(course);
+    if (applies ? (p.origin === 'mare') !== isSeafood(d) : p.courses.length === 0) return false;
+  }
   if (p.wine && d.wine === null) return false;
   if (p.wineType && d.wine?.type !== p.wineType) return false;
   if (p.tag && !d.tags.includes(p.tag)) return false;
@@ -185,7 +199,7 @@ function matches(p: Parsed, d: Dish, course: Course | undefined): boolean {
 
 /** Portate nominate insieme al vino: sono il contesto dell'abbinamento, non un filtro sui vini. */
 const contextCourses = (p: Parsed): Course[] => p.courses.filter(c => c !== 'vino' && c !== 'bibita');
-const isPairingQuestion = (p: Parsed) => p.wine && (contextCourses(p).length > 0 || p.fish);
+const isPairingQuestion = (p: Parsed) => p.wine && (contextCourses(p).length > 0 || p.fish || p.origin !== null);
 
 const WINE_NOUN: Record<WineType, string> = {
   rosso: 'un rosso', bianco: 'un bianco', bollicine: 'delle bollicine', rosato: 'un rosato', dolce: 'un vino dolce',
@@ -195,7 +209,7 @@ const CONTEXT_LEAD: Partial<Record<Course, string>> = {
 };
 
 function pairingLead(p: Parsed): string {
-  const context = p.fish ? 'Per il pesce' : p.meat ? 'Per la carne' : CONTEXT_LEAD[contextCourses(p)[0]] ?? 'Per accompagnare';
+  const context = p.fish || p.origin === 'mare' ? 'Per il pesce' : p.meat ? 'Per la carne' : p.origin === 'terra' ? 'Per i piatti di terra' : CONTEXT_LEAD[contextCourses(p)[0]] ?? 'Per accompagnare';
   const wine = p.wineType ? WINE_NOUN[p.wineType] : 'un buon calice';
   const price = p.maxPrice !== null ? ` sotto i ${formatPrice(p.maxPrice)}` : '';
   return `${context}, ${wine}${price}:`;
@@ -226,6 +240,7 @@ function lead(p: Parsed): string {
   if (p.tag) return TAG_LEAD[p.tag];
   if (p.wine) return 'Per un buon calice, guarda qui:';
   if (p.fish) return 'Se vuoi il pesce, ti consiglio:';
+  if (p.origin && p.courses.length === 0) return p.origin === 'terra' ? 'Se preferisci la terra, ti consiglio:' : 'Se preferisci il mare, ti consiglio:';
   if (p.courses.length > 0) return COURSE_LEAD[p.courses[0]];
   return `Con ${p.ingredients.join(' e ')} ti consiglio:`;
 }
@@ -233,7 +248,35 @@ function lead(p: Parsed): string {
 /** Risposte su esigenze alimentari (senza glutine, lattosio, un allergene): sempre con l'avvertenza. */
 function withDisclaimer(p: Parsed, text: string): string {
   const needs = p.filters.glutenFree || p.filters.lactoseFree || p.excluded.length > 0;
-  return needs ? `${text} ${ALLERGEN_DISCLAIMER}.` : text;
+  return needs ? `${text}${disclaimerTail()}` : text;
+}
+
+const MEAL_ORDER: Course[] = ['antipasto', 'primo', 'secondo', 'contorno', 'dolce'];
+const MEAL_SINGULAR: Partial<Record<Course, string>> = {
+  antipasto: 'un antipasto', primo: 'un primo', secondo: 'un secondo', contorno: 'un contorno', dolce: 'un dolce',
+};
+const MEAL_PLURAL: Partial<Record<Course, string>> = {
+  antipasto: 'gli antipasti', primo: 'i primi', secondo: 'i secondi', contorno: 'i contorni', dolce: 'i dolci',
+};
+
+/** "Ecco un secondo di mare e un dolce, senza glutine:" (terra/mare riguardano solo antipasti, primi e secondi). */
+function mealLead(p: Parsed, courses: Course[]): string {
+  const origin = p.origin ? `di ${p.origin}` : p.fish ? 'di pesce' : '';
+  const named = (cs: Course[]) => {
+    const names = cs.map(c => MEAL_SINGULAR[c] ?? c);
+    return names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0];
+  };
+  const main = origin ? courses.filter(c => ORIGIN_COURSES.includes(c)) : courses;
+  const other = courses.filter(c => !main.includes(c));
+  let list = main.length > 0 ? `${named(main)}${origin ? ` ${origin}` : ''}` : '';
+  if (other.length > 0) list = list ? `${list} e ${named(other)}` : named(other);
+  const traits = [
+    p.filters.glutenFree ? 'senza glutine' : '',
+    p.filters.lactoseFree ? 'senza lattosio' : '',
+    p.filters.vegan ? 'vegani' : p.filters.vegetarian ? 'vegetariani' : '',
+    ...p.excluded.map(a => `senza ${allergenLabel(a).toLowerCase()}`),
+  ].filter(Boolean);
+  return `Ecco ${list}${traits.length ? `, ${traits.join(', ')}` : ''}:`;
 }
 
 export function answerQuestion(s: MenuState, question: string): Answer {
@@ -254,7 +297,7 @@ export function answerQuestion(s: MenuState, question: string): Answer {
   // 2-3. Vincoli e ingredienti.
   const p = parse(q, s.dishes);
   if (p.unhandledAllergen || (p.allergyTalk && !p.excluded.length && !p.filters.glutenFree && !p.filters.lactoseFree)) {
-    return { kind: 'answer', text: `${ALLERGY_TEXT} ${ALLERGEN_DISCLAIMER}.`, dishIds: [] };
+    return { kind: 'answer', text: `${ALLERGY_TEXT}${disclaimerTail()}`, dishIds: [] };
   }
   // Vino per una portata ("un rosso per la carne"): si propongono vini, prima quelli che il
   // ristoratore ha abbinato ai piatti di quella portata.
@@ -264,11 +307,13 @@ export function answerQuestion(s: MenuState, question: string): Answer {
       .filter(d => d.wine === null && d.pairing?.wineId)
       .filter(d => {
         const course = visible.get(d.categoryId)?.course;
-        if (p.fish) return (d.allergens ?? []).some(a => a === 'pesce' || a === 'molluschi' || a === 'crostacei');
+        if (p.fish) return isSeafood(d);
+        if (p.origin && (p.origin === 'mare') !== isSeafood(d)) return false;
+        if (context.length === 0) return true;
         return course !== undefined && context.includes(course);
       })
       .map(d => d.pairing!.wineId!));
-    const wineOnly: Parsed = { ...p, courses: [], fish: false };
+    const wineOnly: Parsed = { ...p, courses: [], fish: false, origin: null };
     let wines = candidates.filter(d => d.wine !== null && matches(wineOnly, d, visible.get(d.categoryId)?.course));
     // Senza un colore chiesto, solo i vini che il ristoratore ha davvero abbinato (niente Barolo col pesce).
     if (!p.wineType && wines.some(w => pairedWith.has(w.id))) wines = wines.filter(w => pairedWith.has(w.id));
@@ -279,6 +324,23 @@ export function answerQuestion(s: MenuState, question: string): Answer {
     return ids.length > 0
       ? { kind: 'answer', text: withDisclaimer(p, pairingLead(p)), dishIds: ids }
       : { kind: 'answer', text: withDisclaimer(p, NO_MATCH_TEXT), dishIds: [] };
+  }
+
+  // Più portate insieme ("un primo e un secondo di terra"): un piatto per ciascuna, nell'ordine del pasto.
+  const meal = MEAL_ORDER.filter(c => p.courses.includes(c));
+  if (!p.wine && meal.length >= 2 && meal.length === new Set(p.courses).size) {
+    const picks: Dish[] = [];
+    const missing: Course[] = [];
+    for (const course of meal) {
+      const best = rank(candidates.filter(d => matches({ ...p, courses: [course] }, d, visible.get(d.categoryId)?.course)))[0];
+      const dish = candidates.find(d => d.id === best);
+      if (dish) picks.push(dish); else missing.push(course);
+    }
+    if (picks.length === 0) return { kind: 'answer', text: withDisclaimer(p, NO_MATCH_TEXT), dishIds: [] };
+    const gap = missing.length > 0
+      ? ` Per ${missing.map(c => MEAL_PLURAL[c]).join(' e ')} non ho nulla che corrisponda.`
+      : '';
+    return { kind: 'answer', text: withDisclaimer(p, `${mealLead(p, meal.filter(c => !missing.includes(c)))}${gap}`), dishIds: picks.map(d => d.id) };
   }
 
   if (hasConstraints(p) || p.ingredients.length > 0) {

@@ -8,6 +8,13 @@ import { ALLERGEN_DISCLAIMER } from '../../src/domain/allergens';
 import { emptyCategoryMessage, NO_FILTERS } from '../../src/domain/selectors';
 import { SEED } from '../../src/data/seed';
 
+// Questi test verificano l'avvertenza sugli allergeni: la accendono, perché nell'app è spenta (SHOW_ALLERGEN_DISCLAIMER).
+vi.mock('../../src/domain/allergens', async (importOriginal) => {
+  const m = await importOriginal<typeof import('../../src/domain/allergens')>();
+  return { ...m, SHOW_ALLERGEN_DISCLAIMER: true, disclaimerTail: () => ` ${m.ALLERGEN_DISCLAIMER}.` };
+});
+
+
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();

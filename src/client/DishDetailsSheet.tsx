@@ -1,4 +1,4 @@
-import { ALLERGEN_DISCLAIMER, ALLERGENS } from '../domain/allergens';
+import { ALLERGEN_DISCLAIMER, ALLERGENS, SHOW_ALLERGEN_DISCLAIMER } from '../domain/allergens';
 import { sideFor } from '../domain/selectors';
 import type { Dish } from '../domain/types';
 import { toggleFavorite, useOrder } from '../store/orderStore';
@@ -47,7 +47,7 @@ function DetailsBody({ dish, onOpenDish }: { dish: Dish; onOpenDish: (id: string
           ))}
         </ul>
       )}
-      <p className="disclaimer disclaimer--boxed">{ALLERGEN_DISCLAIMER}</p>
+      {SHOW_ALLERGEN_DISCLAIMER && <p className="disclaimer disclaimer--boxed">{ALLERGEN_DISCLAIMER}</p>}
 
       {side && (
         <>

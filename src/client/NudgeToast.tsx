@@ -44,9 +44,10 @@ export function useNudges(menu: MenuState, filters: Filters, paused: boolean) {
       retry.current = setTimeout(() => attempt(e), NUDGE_LIMITS.scrollQuietMs);
     } else if (d.action === 'show') {
       const ses = session.current;
-      session.current = {
-        ...ses, shownCount: ses.shownCount + 1, lastShownAt: now, suggestedIds: [...ses.suggestedIds, d.nudge.dishId],
-      };
+      // Il vino chiesto con il ♡ non consuma il tetto dei suggerimenti spontanei né li esclude per sempre.
+      session.current = d.direct
+        ? { ...ses, lastShownAt: now }
+        : { ...ses, shownCount: ses.shownCount + 1, lastShownAt: now, suggestedIds: [...ses.suggestedIds, d.nudge.dishId] };
       setNudge(d.nudge);
     }
   }, []);

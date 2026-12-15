@@ -65,3 +65,15 @@ export function wineFor(s: MenuState, d: Dish): Dish | null {
 export function sideFor(s: MenuState, d: Dish): Dish | null {
   return availableDish(s, d.pairing?.sideId);
 }
+
+const SEA_WORDS = /\b(pesce|pesci|salmone|tonno|branzino|orata|merluzzo|baccal[aà]|spigola|trota|gamber\w*|scamp\w*|aragost\w*|granchio|vongol\w*|cozz\w*|calamar\w*|seppi\w*|polpo|totan\w*|frutti di mare|scoglio|mare|marinar\w*|mazara)\b/i;
+
+/**
+ * Piatto "di mare": lo dicono gli allergeni dichiarati (pesce, crostacei, molluschi) o, in mancanza,
+ * il nome e la descrizione breve. Tutto il resto è "di terra". Serve a "un primo di terra / di mare",
+ * non a dedurre allergeni: per quelli vale solo ciò che dichiara il ristoratore.
+ */
+export function isSeafood(d: Dish): boolean {
+  if ((d.allergens ?? []).some(a => a === 'pesce' || a === 'crostacei' || a === 'molluschi')) return true;
+  return SEA_WORDS.test(`${d.name} ${d.shortDescription}`);
+}

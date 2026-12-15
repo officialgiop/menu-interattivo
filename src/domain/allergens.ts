@@ -2,6 +2,15 @@ import type { AllergenId } from './types';
 
 export const ALLERGEN_DISCLAIMER = 'Per allergie chiedi conferma al personale';
 
+/**
+ * Mostra l'avvertenza ALLERGEN_DISCLAIMER (schede dei piatti, indice, assistente).
+ * Spenta per ora a richiesta del titolare del progetto: per riaccenderla basta metterla a `true`.
+ */
+export const SHOW_ALLERGEN_DISCLAIMER = false;
+
+/** L'avvertenza in coda a una risposta dell'assistente (vuota se spenta). */
+export const disclaimerTail = (): string => (SHOW_ALLERGEN_DISCLAIMER ? ` ${ALLERGEN_DISCLAIMER}.` : '');
+
 export const ALLERGENS: { id: AllergenId; label: string; icon: string }[] = [
   { id: 'glutine', label: 'Glutine', icon: '🌾' },
   { id: 'crostacei', label: 'Crostacei', icon: '🦐' },
