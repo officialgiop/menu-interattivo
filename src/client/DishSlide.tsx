@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { ALLERGEN_DISCLAIMER, ALLERGENS, SHOW_ALLERGEN_DISCLAIMER } from '../domain/allergens';
 import { DEFAULT_PUSHED_LABEL, formatAmount } from '../domain/format';
 import { useMenu } from '../store/useMenu';
@@ -105,10 +105,40 @@ export function DishSlide({
   const label = dishLabel(dish, useMenu().identity.pushedLabel);
   const needs = needLabels(dish);
   const price = priceText(dish);
+
+  // Doppio tocco sulla foto: salva il piatto, come il «mi piace» di Instagram (se è già salvato resta salvato).
+  const down = useRef<{ x: number; y: number } | null>(null);
+  const lastTap = useRef<{ t: number; x: number; y: number } | null>(null);
+  const [burst, setBurst] = useState<{ id: number; x: number; y: number } | null>(null);
+  const onPointerDown = (e: PointerEvent<HTMLElement>) => {
+    down.current = (e.target as HTMLElement).closest('button') ? null : { x: e.clientX, y: e.clientY };
+  };
+  const onPointerUp = (e: PointerEvent<HTMLElement>) => {
+    const d = down.current;
+    down.current = null;
+    if (!d) return;
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) { lastTap.current = null; return; } // era uno scorrimento
+    const now = Date.now();
+    const prev = lastTap.current;
+    if (prev && now - prev.t < 320 && Math.hypot(e.clientX - prev.x, e.clientY - prev.y) < 48) {
+      lastTap.current = null;
+      if (!inOrder) onToggleOrder();
+      const r = e.currentTarget.getBoundingClientRect();
+      setBurst({ id: now, x: e.clientX - r.left, y: e.clientY - r.top });
+    } else {
+      lastTap.current = { t: now, x: e.clientX, y: e.clientY };
+    }
+  };
+
   return (
-    <section className="slide" data-testid="dish-slide" aria-label={dish.name}>
+    <section className="slide" data-testid="dish-slide" aria-label={dish.name} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
       {near ? <MediaView media={dish.media} title={dish.name} active={active} /> : <div className="media" />}
       <div className="slide__shade" aria-hidden="true" />
+      {burst && (
+        <span key={burst.id} className="like-burst" style={{ left: burst.x, top: burst.y }} aria-hidden="true" onAnimationEnd={() => setBurst(null)}>
+          {Icons.heart(true)}
+        </span>
+      )}
 
       <div className="slide__bottom">
         <div className="slide__info">

@@ -299,6 +299,37 @@ describe('Etichetta dei piatti consigliati', () => {
   });
 });
 
+describe('Doppio tocco sulla foto', () => {
+  const tap = (el: Element, x = 100, y = 200) => {
+    fireEvent.pointerDown(el, { clientX: x, clientY: y });
+    fireEvent.pointerUp(el, { clientX: x, clientY: y });
+  };
+  test('salva il piatto con un cuore che appare; un secondo doppio tocco non lo toglie', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    const slide = document.querySelector('[data-testid="dish-slide"]')!;
+    tap(slide);
+    expect(getOrder()).toEqual([]); // un tocco solo non fa nulla
+    tap(slide);
+    expect(getOrder()).toHaveLength(1);
+    expect(slide.querySelector('.like-burst')).not.toBeNull();
+    tap(slide); tap(slide);
+    expect(getOrder()).toHaveLength(1);
+  });
+  test('toccare i pulsanti o scorrere non conta come doppio tocco', () => {
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    const slide = document.querySelector('[data-testid="dish-slide"]')!;
+    const btn = within(slide as HTMLElement).getByRole('button', { name: 'Dettagli' });
+    tap(btn); tap(btn);
+    expect(getOrder()).toEqual([]);
+    fireEvent.pointerDown(slide, { clientX: 100, clientY: 300 });
+    fireEvent.pointerUp(slide, { clientX: 100, clientY: 120 }); // scorrimento
+    tap(slide);
+    expect(getOrder()).toEqual([]);
+  });
+});
+
 describe('Prezzi', () => {
   test('sul menu del cliente i prezzi sono in oro e senza il simbolo dell\'euro', () => {
     render(<ClientApp />);
