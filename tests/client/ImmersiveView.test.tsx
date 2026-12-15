@@ -286,6 +286,19 @@ describe('Vista a lista', () => {
   });
 });
 
+describe('Etichetta dei piatti consigliati', () => {
+  test('usa quella scelta dal ristoratore su slide e scheda; senza, quella predefinita', () => {
+    update(s => { s.identity.pushedLabel = 'La scelta di Marco'; });
+    render(<ClientApp />);
+    enterCategory('Antipasti');
+    const slides = document.querySelectorAll('.slide');
+    expect(slides[0]).toHaveTextContent('La scelta di Marco');
+    expect(slides[0]).not.toHaveTextContent('Consigliato dallo chef');
+    fireEvent.click(screen.getAllByRole('button', { name: /Dettagli/ })[0]);
+    expect(screen.getByRole('dialog')).toHaveTextContent('La scelta di Marco');
+  });
+});
+
 describe('Prezzi', () => {
   test('sul menu del cliente i prezzi sono in oro e senza il simbolo dell\'euro', () => {
     render(<ClientApp />);

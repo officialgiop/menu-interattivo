@@ -15,6 +15,6 @@ export interface Dish {
   pairing: Pairing|null; wine: WineInfo|null;
 }
 export interface Offer { id: string; title: string; description: string; price: number; dishIds: string[]; active: boolean }
-export interface Identity { name: string; logo: MediaRef|null; accent: string }
+export interface Identity { name: string; logo: MediaRef|null; accent: string; /** Etichetta dei piatti consigliati (predefinita: «Consigliato dallo chef»). */ pushedLabel?: string }
 export interface MenuState { schemaVersion: 1; seedVersion?: number; identity: Identity; categories: Category[]; dishes: Dish[]; offers: Offer[] }
 export interface Filters { glutenFree: boolean; lactoseFree: boolean; vegetarian: boolean; vegan: boolean }

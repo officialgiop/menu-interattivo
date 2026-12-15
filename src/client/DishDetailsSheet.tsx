@@ -19,8 +19,9 @@ interface DishDetailsSheetProps {
 
 /** Dettagli: descrizione completa, tutti gli allergeni con nome, contorno abbinato. */
 export function DishDetailsSheet({ dish, onClose, onOpenDish, onOpenWine }: DishDetailsSheetProps) {
+  const { identity } = useMenu();
   return (
-    <Sheet open={dish !== null} onClose={onClose} title={dish?.name ?? ''} eyebrow={dish ? dishLabel(dish) ?? undefined : undefined}>
+    <Sheet open={dish !== null} onClose={onClose} title={dish?.name ?? ''} eyebrow={dish ? dishLabel(dish, identity.pushedLabel) ?? undefined : undefined}>
       {dish && <DetailsBody dish={dish} onOpenDish={onOpenDish} onOpenWine={onOpenWine} />}
     </Sheet>
   );

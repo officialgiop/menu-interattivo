@@ -23,6 +23,16 @@ describe('ConfigPanel', () => {
     expect(getState().identity.accent).toBe('#aa3322');
   });
 
+  test('etichetta dei piatti consigliati: si salva, e se svuotata torna quella predefinita', () => {
+    render(<ConfigPanel />);
+    goTo('Identità');
+    const field = screen.getByLabelText('Etichetta dei piatti consigliati');
+    fireEvent.change(field, { target: { value: '  La scelta di Marco ' } });
+    expect(getState().identity.pushedLabel).toBe('La scelta di Marco');
+    fireEvent.change(field, { target: { value: '   ' } });
+    expect(getState().identity.pushedLabel).toBeUndefined();
+  });
+
   test('duplica crea " (copia)" con id diverso', () => {
     render(<ConfigPanel />);
     goTo('Piatti');

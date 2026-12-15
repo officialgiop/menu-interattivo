@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { DEFAULT_PUSHED_LABEL } from '../domain/format';
 import { saveMedia } from '../store/media';
 import { update } from '../store/menuStore';
 import { useMediaUrl, useMenu } from '../store/useMenu';
@@ -8,6 +9,7 @@ export function IdentityEditor() {
   const { identity } = useMenu();
   const ids = useId();
   const [name, setName] = useState(identity.name);
+  const [pushedLabel, setPushedLabel] = useState(identity.pushedLabel ?? '');
   const [error, setError] = useState<string | null>(null);
   const logoUrl = useMediaUrl(identity.logo);
 
@@ -38,6 +40,20 @@ export function IdentityEditor() {
             }}
           />
           {name.trim() === '' && <p className="field-error">Il nome non può restare vuoto</p>}
+        </div>
+
+        <div className="field">
+          <label htmlFor={`${ids}-pushed`}>Etichetta dei piatti consigliati</label>
+          <input
+            id={`${ids}-pushed`} type="text" autoComplete="off" maxLength={40} value={pushedLabel}
+            placeholder={DEFAULT_PUSHED_LABEL}
+            onChange={e => {
+              setPushedLabel(e.target.value);
+              const v = e.target.value.trim();
+              update(s => { if (v) s.identity.pushedLabel = v; else delete s.identity.pushedLabel; });
+            }}
+          />
+          <p className="hint">Compare sui piatti che segni come «Da consigliare». Se la lasci vuota si legge «{DEFAULT_PUSHED_LABEL}».</p>
         </div>
 
         <div className="field">

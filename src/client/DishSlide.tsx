@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ALLERGEN_DISCLAIMER, ALLERGENS, SHOW_ALLERGEN_DISCLAIMER } from '../domain/allergens';
-import { formatAmount } from '../domain/format';
+import { DEFAULT_PUSHED_LABEL, formatAmount } from '../domain/format';
+import { useMenu } from '../store/useMenu';
 import type { AllergenId, Dish, Tag, WineInfo, WineType } from '../domain/types';
 import { MediaView } from './MediaView';
 
@@ -20,9 +21,9 @@ export function needLabels(d: Dish): string[] {
   return tags.map(t => TAG_LABELS[t]);
 }
 
-export function dishLabel(d: Dish): string | null {
+export function dishLabel(d: Dish, pushedLabel?: string): string | null {
   if (d.dailySpecial) return '★ Piatto del giorno';
-  if (d.pushed) return 'Consigliato dallo chef';
+  if (d.pushed) return pushedLabel?.trim() || DEFAULT_PUSHED_LABEL;
   return null;
 }
 
@@ -101,7 +102,7 @@ interface DishSlideProps {
 export function DishSlide({
   dish, wine, active, near, inOrder, wineHint = false, showHint, onToggleOrder, onOpenWine, onOpenDetails,
 }: DishSlideProps) {
-  const label = dishLabel(dish);
+  const label = dishLabel(dish, useMenu().identity.pushedLabel);
   const needs = needLabels(dish);
   const price = priceText(dish);
   return (

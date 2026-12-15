@@ -13,6 +13,9 @@ export function formatPrice(n: number): string {
   return `${formatAmount(n)} €`;
 }
 
+/** Etichetta predefinita dei piatti spinti dal ristoratore. */
+export const DEFAULT_PUSHED_LABEL = 'Consigliato dallo chef';
+
 /** Prezzo mostrato per un piatto; per i vini: calice, altrimenti bottiglia. */
 export function dishPrice(d: Dish): number | null {
   if (d.wine) return d.wine.glassPrice ?? d.wine.bottlePrice;
