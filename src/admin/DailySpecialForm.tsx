@@ -14,8 +14,12 @@ interface Props {
   onSaved?: (dish: Dish) => void;
 }
 
+/** `crypto.randomUUID` esiste solo in contesti sicuri: su http in rete locale (telefono in sala) manca. */
 export function newDishId(): string {
-  return `d-${crypto.randomUUID().slice(0, 8)}`;
+  const uuid = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID().slice(0, 8)
+    : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  return `d-${uuid}`;
 }
 
 /** Modulo corto per creare al volo il piatto del giorno (spec §7.1). */
@@ -53,6 +57,8 @@ export function DailySpecialForm({ onClose, onSaved }: Props) {
   const allergenError = errors.find(e => e === ALLERGEN_ERROR);
   const canSave = errors.length === 0 && !priceInvalid && categoryId !== '' && photoState !== 'saving';
 
+  // Un tocco sullo sfondo chiude solo un modulo ancora intatto: mai perdere un piatto già compilato.
+  const pristine = !touched.any && photo === null && photoState !== 'saving';
   const touch = (field?: 'name' | 'price') => setTouched(t => ({ ...t, any: true, ...(field ? { [field]: true } : {}) }));
 
   async function onPhoto(file: File | undefined) {
@@ -81,7 +87,7 @@ export function DailySpecialForm({ onClose, onSaved }: Props) {
   }
 
   return (
-    <div className="ds-backdrop" role="presentation" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="ds-backdrop" role="presentation" onClick={e => { if (e.target === e.currentTarget && pristine) onClose(); }}>
       <form className="ds-sheet" role="dialog" aria-modal="true" aria-labelledby={`${ids}-t`} onSubmit={onSubmit} noValidate>
         <header className="ds-head">
           <h2 id={`${ids}-t`}>Piatto del giorno</h2>

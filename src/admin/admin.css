@@ -166,7 +166,7 @@
 
 /* Prezzo toccabile */
 .admin .price-btn {
-  min-height: 36px; padding: 2px 10px; margin-left: -10px;
+  min-height: var(--a-tap); padding: 0 10px; margin-left: -10px;
   border: 1.5px dashed transparent; border-radius: 8px; background: transparent;
   font-weight: 700; font-size: 1rem; color: var(--a-text); font-variant-numeric: tabular-nums;
 }

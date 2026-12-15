@@ -85,4 +85,36 @@ describe('Piatto del giorno al volo', () => {
     const media = getState().dishes.find(d => d.name === 'Tagliolini al tartufo')!.media;
     expect(media).toEqual([{ kind: 'image', src: expect.stringMatching(/^idb:/) }]);
   });
+
+  test('senza crypto.randomUUID (http su rete locale): salva comunque con un id univoco', () => {
+    vi.stubGlobal('crypto', { ...globalThis.crypto, randomUUID: undefined });
+    try {
+      render(<DailySpecialForm onClose={() => {}} />);
+      fillBasics();
+      fireEvent.click(screen.getByRole('button', { name: 'Nessuno' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Salva piatto del giorno' }));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    const created = getState().dishes.find(d => d.name === 'Tagliolini al tartufo')!;
+    expect(created.id).toMatch(/^d-[a-z0-9]+$/);
+    expect(getState().dishes.filter(d => d.id === created.id).length).toBe(1);
+  });
+
+  test('tocco sullo sfondo: chiude il modulo vuoto, non scarta uno già compilato', () => {
+    const onClose = vi.fn();
+    const { container, unmount } = render(<DailySpecialForm onClose={onClose} />);
+    const backdrop = () => container.querySelector('.ds-backdrop')!;
+    fireEvent.click(backdrop());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    unmount();
+
+    const onClose2 = vi.fn();
+    const r = render(<DailySpecialForm onClose={onClose2} />);
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Zuppa' } });
+    fireEvent.click(r.container.querySelector('.ds-backdrop')!);
+    expect(onClose2).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Chiudi' }));
+    expect(onClose2).toHaveBeenCalledTimes(1);
+  });
 });
