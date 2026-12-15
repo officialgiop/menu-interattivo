@@ -59,18 +59,6 @@ function DetailsBody({ dish, onOpenDish, onOpenWine, noPhoto }: { dish: Dish; on
         </button>
       )}
 
-      <h3 className="section-label">Allergeni</h3>
-      {allergens === null && <p className="details__muted">Allergeni non ancora dichiarati</p>}
-      {allergens?.length === 0 && <p className="details__muted">Nessun allergene dichiarato</p>}
-      {allergens && allergens.length > 0 && (
-        <ul className="allergen-list">
-          {allergens.map(a => (
-            <li key={a.id}><span className="allergen-list__icon" aria-hidden="true">{a.icon}</span>{a.label}</li>
-          ))}
-        </ul>
-      )}
-      {SHOW_ALLERGEN_DISCLAIMER && <p className="disclaimer disclaimer--boxed">{ALLERGEN_DISCLAIMER}</p>}
-
       {side && (
         <>
           <h3 className="section-label">Contorno abbinato</h3>
@@ -84,6 +72,18 @@ function DetailsBody({ dish, onOpenDish, onOpenWine, noPhoto }: { dish: Dish; on
           </button>
         </>
       )}
+
+      <h3 className="section-label">Allergeni</h3>
+      {allergens === null && <p className="details__muted">Allergeni non ancora dichiarati</p>}
+      {allergens?.length === 0 && <p className="details__muted">Nessun allergene dichiarato</p>}
+      {allergens && allergens.length > 0 && (
+        <ul className="allergen-list">
+          {allergens.map(a => (
+            <li key={a.id}><span className="allergen-list__icon" aria-hidden="true">{a.icon}</span>{a.label}</li>
+          ))}
+        </ul>
+      )}
+      {SHOW_ALLERGEN_DISCLAIMER && <p className="disclaimer disclaimer--boxed">{ALLERGEN_DISCLAIMER}</p>}
 
       {dish.available ? (
         <button type="button" className={`btn btn--block ${inOrder ? 'btn--ghost' : 'btn--accent'}`} onClick={() => toggleFavorite(dish.id)} aria-pressed={inOrder}>
