@@ -93,7 +93,7 @@ const dishes: Dish[] = [
     id: 'd-battuta-fassona', cat: A, order: 1, name: 'Battuta di Fassona al coltello', price: 17, pushed: true,
     short: 'Carne cruda piemontese, tuorlo marinato e nocciole tostate.',
     long: 'Fassona piemontese battuta al coltello, condita con olio extravergine, scorza di limone e capperi di Pantelleria. Completata da tuorlo marinato e nocciole del Piemonte tostate.',
-    media: [img('1414235077428-338989a2e8c0')],
+    media: [img('1546010361-3b7b468209e3')],
     allergens: ['uova', 'senape', 'frutta_guscio', 'solfiti'],
     pairing: { wineId: 'w-franciacorta', sideId: null, reason: 'Le bollicine fini del Franciacorta puliscono il palato e bilanciano la dolcezza della carne cruda.' },
   }),
@@ -423,7 +423,7 @@ const wines: Dish[] = [
  * Versione dei dati di esempio: aumentarla quando il SEED cambia, così i dati salvati con una
  * versione precedente vengono scartati al prossimo avvio.
  */
-export const SEED_VERSION = 2;
+export const SEED_VERSION = 3;
 
 export const SEED: MenuState = {
   schemaVersion: 1,
