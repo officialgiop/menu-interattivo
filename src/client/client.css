@@ -7,7 +7,7 @@
   --sheet-bg: #17130f;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
-  --dock-h: 78px;
+  --dock-h: 84px;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   position: fixed;
@@ -457,9 +457,9 @@
 
 .assistant-dock {
   position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: calc(14px + var(--safe-b));
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 3;
   display: flex;
   flex-direction: column;
@@ -467,48 +467,54 @@
   pointer-events: none;
 }
 .assistant-dock > * { pointer-events: auto; }
-/* Velo scuro sotto la barra: il testo che scorre dietro non disturba la lettura. */
-.assistant-dock::before {
-  content: '';
-  position: absolute;
-  left: -14px;
-  right: -14px;
-  bottom: calc(-14px - var(--safe-b));
-  z-index: -1;
-  height: calc(100px + var(--safe-b));
-  background: linear-gradient(180deg, rgba(15, 13, 11, 0) 0%, rgba(15, 13, 11, 0.85) 70%);
-  pointer-events: none;
-}
-.assistant-bar {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  height: 50px;
-  padding: 0 18px;
-  border-radius: 999px;
-  font-size: 14px;
-  letter-spacing: 0.01em;
-  color: rgba(245, 239, 230, 0.92);
-  text-align: left;
-  cursor: pointer;
-}
-.assistant-bar__dot {
+.assistant-dock__nudge { display: flex; flex-direction: column; padding: 0 14px; }
+.tabbar {
+  position: relative;
+  z-index: 1;
   display: grid;
-  flex: none;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: end;
+  padding: 8px 6px calc(8px + var(--safe-b));
+  background: linear-gradient(180deg, rgba(12, 10, 8, 0.72), rgba(12, 10, 8, 0.96) 55%);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border-top: 1px solid rgba(245, 239, 230, 0.08);
+}
+.tabbar__item, .tabbar__maitre {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 48px;
+  padding: 2px 0 0;
+  border: 0;
+  background: none;
+  color: rgba(245, 239, 230, 0.62);
+  cursor: pointer;
+  font: inherit;
+}
+.tabbar__item--spacer { pointer-events: none; }
+.tabbar__item.is-current { color: var(--text); }
+.tabbar__item.is-current .tabbar__label { color: var(--accent); }
+.tabbar__icon { position: relative; display: grid; place-items: center; height: 26px; }
+.tabbar__icon svg { width: 24px; height: 24px; }
+.tabbar__label { font-size: 10.5px; letter-spacing: 0.04em; line-height: 1; }
+.tabbar__maitre { color: var(--text); }
+.tabbar__maitre-mark {
+  display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  margin-left: -6px;
-  border-radius: 50%;
+  width: 46px;
+  height: 30px;
+  border-radius: 11px;
   background: var(--accent);
   color: var(--on-accent);
   font-family: var(--font-title);
-  font-size: 15px;
+  font-size: 20px;
   font-style: italic;
+  font-weight: 600;
   line-height: 1;
+  box-shadow: -3px 0 0 color-mix(in srgb, var(--accent) 38%, #fff 0%), 3px 0 0 rgba(245, 239, 230, 0.32);
 }
-.assistant-bar__dot::after { content: 'M'; }
 
 /* ───────── Benvenuto ───────── */
 
@@ -936,7 +942,6 @@
 }
 .nudge.is-leaving { opacity: 0; transform: translateY(46px) scale(0.93); }
 @keyframes nudge-in { from { opacity: 0; transform: translateY(46px) scale(0.93); } 35% { opacity: 1; } }
-.assistant-bar { position: relative; z-index: 1; }
 .nudge__text {
   display: flex;
   flex: 1;
@@ -962,7 +967,7 @@
 @keyframes nudge-dot { 0%, 100% { opacity: 0.3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
 @keyframes nudge-typing-out { to { opacity: 0; } }
 /* L'avatar del Maître sulla barra si illumina quando arriva il messaggio. */
-.nudge:not(.is-leaving) ~ .assistant-bar .assistant-bar__dot { animation: avatar-ping 600ms ease; }
+.assistant-dock__nudge:has(.nudge:not(.is-leaving)) ~ .tabbar .tabbar__maitre-mark { animation: avatar-ping 600ms ease; }
 @keyframes avatar-ping { 50% { transform: scale(1.18); box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 28%, transparent); } }
 @media (prefers-reduced-motion: reduce) {
   .nudge, .nudge.is-leaving { animation: none; transform: none; }

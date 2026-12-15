@@ -157,7 +157,7 @@ export function DishSlide({
           {SHOW_ALLERGEN_DISCLAIMER && (
             <div className="slide__allergens"><p className="disclaimer">{ALLERGEN_DISCLAIMER}</p></div>
           )}
-          {showHint && <p className="slide__hint" aria-hidden="true">Scorri per il prossimo piatto · doppio tocco per salvare</p>}
+          {showHint && <p className="slide__hint" aria-hidden="true">Scorri · doppio tocco per salvare</p>}
         </div>
 
         <div className="slide__actions">

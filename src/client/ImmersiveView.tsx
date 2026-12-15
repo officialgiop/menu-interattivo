@@ -3,7 +3,7 @@ import { dishById, emptyCategoryMessage, visibleCategories, visibleDishes, wineF
 import type { Dish, Filters } from '../domain/types';
 import { useMediaUrl, useMenu } from '../store/useMenu';
 import { toggleFavorite, useOrder } from '../store/orderStore';
-import { DishSlide, Icons } from './DishSlide';
+import { DishSlide } from './DishSlide';
 import { filtersText, hasFilters } from './FilterChips';
 import { ViewSwitch, type MenuView } from './ViewSwitch';
 
@@ -14,19 +14,10 @@ const WHEEL = { minPx: 24, quietMs: 160 };
 /** Tempo massimo di uno scorrimento animato, se `scrollend` non arriva. */
 const SCROLL_SETTLE_MS = 900;
 
-/**
- * Pulsante "La mia selezione" con il numero di piatti salvati. Come il totale, conta solo i piatti
- * ancora disponibili: quelli esauriti o tolti dal menu restano in lista ma non nel numero.
- */
-export function OrderButton({ onOpen }: { onOpen: () => void }) {
+/** Piatti salvati ancora disponibili: quelli esauriti o tolti dal menu restano in lista ma non nel numero. */
+export function useOrderCount(): number {
   const menu = useMenu();
-  const count = useOrder().reduce((n, l) => (dishById(menu, l.dishId)?.available ? n + l.qty : n), 0);
-  return (
-    <button type="button" className="icon-btn glass order-btn" aria-label={`La mia selezione (${count})`} onClick={onOpen}>
-      {Icons.order()}
-      {count > 0 && <span className="order-btn__count">{count}</span>}
-    </button>
-  );
+  return useOrder().reduce((n, l) => (dishById(menu, l.dishId)?.available ? n + l.qty : n), 0);
 }
 
 interface ImmersiveViewProps {
@@ -46,7 +37,6 @@ interface ImmersiveViewProps {
   /** Piatti salvati con un vino consigliato ancora da scoprire: il loro 🍷 lampeggia. */
   wineHintIds?: ReadonlySet<string>;
   /** Apre "La mia selezione". */
-  onOpenOrder: () => void;
   /** Ogni scorrimento o swipe: i suggerimenti spontanei aspettano una pausa. */
   onScrollActivity?: () => void;
 }
@@ -169,15 +159,12 @@ export function ImmersiveView(props: ImmersiveViewProps) {
       <header className="immersive__top">
         <div className="topbar">
           <div className="topbar__left">
-            <button type="button" className="icon-btn glass" aria-label="Home" onClick={props.onHome}>
-              {Icons.home()}
-            </button>
             <ViewSwitch view="scroll" onChange={props.onView} />
           </div>
           <button type="button" className="topbar__brand" onClick={props.onHome} aria-label={`${menu.identity.name}, torna al benvenuto`}>
             {logoUrl ? <img className="topbar__logo" src={logoUrl} alt={menu.identity.name} /> : menu.identity.name}
           </button>
-          <OrderButton onOpen={props.onOpenOrder} />
+          <span aria-hidden="true" />
         </div>
         <CategoryStrip
           categories={categories.map(c => ({ id: c.id, name: c.name }))}

@@ -6,7 +6,8 @@ import { useOrder } from '../store/orderStore';
 import { useMenu } from '../store/useMenu';
 import { AssistantSheet } from './AssistantSheet';
 import { DishDetailsSheet } from './DishDetailsSheet';
-import { ImmersiveView } from './ImmersiveView';
+import { ImmersiveView, useOrderCount } from './ImmersiveView';
+import { Icons } from './DishSlide';
 import { ListView } from './ListView';
 import type { MenuView } from './ViewSwitch';
 import { IndexSheet, OFFERS_TAB } from './IndexSheet';
@@ -60,15 +61,54 @@ function saveFilters(f: Filters): void {
   try { sessionStorage.setItem(FILTERS_KEY, JSON.stringify(f)); } catch { /* resta in memoria */ }
 }
 
-/** Barra "Chiedi al Maître…" in basso; in `children` la nota dei suggerimenti, sopra la barra. */
-export function AssistantBar({ onOpen, children }: { onOpen: () => void; children?: ReactNode }) {
+export type TabId = 'home' | 'menu' | 'wine' | 'order';
+
+interface TabBarProps {
+  /** Voce evidenziata. */
+  current: TabId | null;
+  orderCount: number;
+  showWine: boolean;
+  onHome: () => void;
+  onMenu: () => void;
+  onMaitre: () => void;
+  onWine: () => void;
+  onOrder: () => void;
+  /** Nota dei suggerimenti del Maître, sopra la barra. */
+  children?: ReactNode;
+}
+
+/** Barra in basso, come nelle app di video brevi: voci principali, con il Maître al centro. */
+export function TabBar(p: TabBarProps) {
+  const item = (id: TabId, label: string, icon: ReactNode, onClick: () => void, aria: string, badge = 0) => (
+    <button
+      type="button"
+      className={`tabbar__item${p.current === id ? ' is-current' : ''}`}
+      aria-label={aria}
+      aria-current={p.current === id ? 'page' : undefined}
+      onClick={onClick}
+    >
+      <span className="tabbar__icon">
+        {icon}
+        {badge > 0 && <span className="order-btn__count">{badge}</span>}
+      </span>
+      <span className="tabbar__label">{label}</span>
+    </button>
+  );
   return (
     <div className="assistant-dock">
-      {children}
-      <button type="button" className="assistant-bar glass" onClick={onOpen}>
-        <span className="assistant-bar__dot" aria-hidden="true" />
-        Chiedi al Maître…
-      </button>
+      {p.children && <div className="assistant-dock__nudge">{p.children}</div>}
+      <nav className="tabbar" aria-label="Navigazione principale">
+        {item('home', 'Home', Icons.home(), p.onHome, 'Home')}
+        {item('menu', 'Menu', Icons.list(), p.onMenu, 'Indice del menu')}
+        <button type="button" className="tabbar__maitre" aria-label="Chiedi al Maître…" onClick={p.onMaitre}>
+          <span className="tabbar__maitre-mark" aria-hidden="true">M</span>
+          <span className="tabbar__label">Maître</span>
+        </button>
+        {p.showWine
+          ? item('wine', 'Vini', Icons.wine(), p.onWine, 'Carta dei vini')
+          : <span className="tabbar__item tabbar__item--spacer" aria-hidden="true" />}
+        {item('order', 'Selezione', Icons.order(), p.onOrder, `La mia selezione (${p.orderCount})`, p.orderCount)}
+      </nav>
     </div>
   );
 }
@@ -174,6 +214,13 @@ export function ClientApp() {
   useEffect(() => { nudges.dismiss(); }, [screen, pageCategory, dishIndex, state.view]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (panelOpen) nudges.dismiss(); }, [panelOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const orderCount = useOrderCount();
+  const wineCategory = categories.find(c => c.course === 'vino');
+  const inMenu = state.screen === 'immersive' && categoryId !== null;
+  const tabCurrent: TabId | null = sheet?.kind === 'order' ? 'order'
+    : !inMenu ? 'home'
+    : categoryId === wineCategory?.id ? 'wine' : 'menu';
+
   const rootStyle = { '--accent': menu.identity.accent, '--on-accent': readableTextOn(menu.identity.accent) } as CSSProperties;
 
   return (
@@ -186,7 +233,6 @@ export function ClientApp() {
           view={state.view}
           onOpenDish={openDish}
           onOpenOffers={() => setSheet({ kind: 'index', tab: OFFERS_TAB })}
-          onOpenOrder={() => setSheet({ kind: 'order' })}
         />
       ) : state.view === 'list' ? (
         <ListView
@@ -196,7 +242,6 @@ export function ClientApp() {
           onCategory={id => setState(s => ({ ...s, categoryId: id, dishIndex: 0 }))}
           onHome={() => setState(s => ({ ...s, screen: 'welcome' }))}
           onView={setView}
-          onOpenOrder={() => setSheet({ kind: 'order' })}
           onPickDish={id => setSheet({ kind: 'details', dishId: id })}
         />
       ) : (
@@ -213,17 +258,25 @@ export function ClientApp() {
           onOpenDetails={id => setSheet({ kind: 'details', dishId: id, noPhoto: true })}
           onOpenWine={openWine}
           wineHintIds={wineHintIds}
-          onOpenOrder={() => setSheet({ kind: 'order' })}
           onScrollActivity={onScroll}
         />
       )}
 
       {/* Ogni consiglio (nota sopra la barra) si apre come scheda sopra la slide corrente, come i dettagli: mai un cambio di menu. */}
-      <AssistantBar onOpen={() => setSheet({ kind: 'assistant' })}>
+      <TabBar
+        current={tabCurrent}
+        orderCount={orderCount}
+        showWine={wineCategory !== undefined}
+        onHome={() => { closeSheet(); setState(s => ({ ...s, screen: 'welcome' })); }}
+        onMenu={() => setSheet({ kind: 'index', tab: categoryId ?? OFFERS_TAB })}
+        onMaitre={() => setSheet({ kind: 'assistant' })}
+        onWine={() => { closeSheet(); if (wineCategory) enterCategory(wineCategory.id); }}
+        onOrder={() => setSheet({ kind: 'order' })}
+      >
         {nudges.nudge && (
           <NudgeToast key={nudges.nudge.id} nudge={nudges.nudge} onOpen={id => setSheet({ kind: 'details', dishId: id })} onDismiss={nudges.dismiss} />
         )}
-      </AssistantBar>
+      </TabBar>
 
       <IndexSheet
         open={sheet?.kind === 'index'}
