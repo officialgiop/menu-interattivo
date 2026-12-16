@@ -1207,3 +1207,15 @@ a.info__call { color: var(--text); text-decoration: none; }
 .client .maitre-portrait g { fill: none; stroke: #3a2c22; }
 .client .maitre-mark g path:nth-child(3),
 .client .maitre-portrait g path:nth-child(3) { stroke: #c99470; }
+
+/* Scheda piatto: il riquadro del Maître (ritratto, consiglio, cose da salvare). */
+.maitre-card { margin-top: 18px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent); border-radius: 18px; background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.maitre-card .maitre-note { flex-direction: row; align-items: center; gap: 12px; margin: 0; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; animation: none; text-align: left; }
+.maitre-card .maitre-portrait { width: 64px; height: 64px; }
+.maitre-note__text { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.maitre-card .pairrow:last-child { border-bottom: 0; }
+.maitre-card .thumb { width: 48px; height: 48px; border-radius: 12px; }
+.maitre-card .row { gap: 12px; padding: 10px 0; }
+.maitre-card .row__main { gap: 3px; }
+.maitre-card .row__name { font-size: 16.5px; }
+.maitre-card .row__price { align-items: flex-start; font-size: 13.5px; }

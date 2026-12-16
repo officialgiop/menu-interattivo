@@ -5,6 +5,7 @@ import type { Dish } from '../domain/types';
 import { toggleFavorite, useOrder } from '../store/orderStore';
 import { useMenu } from '../store/useMenu';
 import { dishLabel, Icons, needLabels, priceText, WINE_TYPE_LABELS, wineMeta } from './DishSlide';
+import { MaitrePortrait } from './MaitreMark';
 import { MediaThumb, MediaView } from './MediaView';
 import { MaitreText } from './NudgeToast';
 import { Sheet } from './Sheet';
@@ -39,7 +40,6 @@ function maitreLine(wine: Dish | null, side: Dish | null, sideCourse: string): s
   return `Con questo, ${[c, w].filter(Boolean).join(' e ')}?`;
 }
 
-const COURSE_LABEL: Record<string, string> = { primo: 'Primo', secondo: 'Secondo', contorno: 'Contorno' };
 
 export const glassOrBottle = (wine: Dish): string => {
   const w = wine.wine;
@@ -48,7 +48,7 @@ export const glassOrBottle = (wine: Dish): string => {
 };
 
 /** Riga di abbinamento: tocco per i dettagli, ♡ per salvarla al volo nella selezione. */
-function PairRow({ dish, note, price, onOpen }: { dish: Dish; note: string; price: string; onOpen: () => void }) {
+function PairRow({ dish, price, onOpen }: { dish: Dish; price: string; onOpen: () => void }) {
   const saved = useOrder().some(l => l.dishId === dish.id);
   return (
     <div className="pairrow">
@@ -56,9 +56,8 @@ function PairRow({ dish, note, price, onOpen }: { dish: Dish; note: string; pric
         <MediaThumb media={dish.media} title={dish.name} />
         <span className="row__main">
           <span className="row__name">{dish.name}</span>
-          {note && <span className="row__note">{note}</span>}
+          <span className="row__price">{price}</span>
         </span>
-        <span className="row__price">{price}</span>
       </button>
       <button
         type="button"
@@ -109,24 +108,21 @@ function DetailsBody({ dish, onOpenDish, onOpenWine, noPhoto }: { dish: Dish; on
       )}
       {SHOW_ALLERGEN_DISCLAIMER && <p className="disclaimer disclaimer--boxed">{ALLERGEN_DISCLAIMER}</p>}
 
-      {/* Il Maître consiglia l'abbinamento (vino e/o contorno) e sotto si possono salvare al volo. */}
+      {/* Un riquadro solo: il Maître consiglia e, sotto, ciò che ha consigliato si salva al volo. */}
       {hasPair && (
-        <button
-          type="button" className="maitre-note glass" data-testid="maitre-note"
-          onClick={() => (wine && onOpenWine ? onOpenWine(dish.id) : side && onOpenDish(side.id))}
-        >
-          <MaitreText text={maitreLine(showWine ? wine : null, showSide ? side : null, sideCourse)} />
-        </button>
-      )}
-
-      {hasPair && (
-        <>
-          <h3 className="section-label">{showWine && showSide ? `${COURSE_LABEL[sideCourse] ?? 'Piatto'} e vino` : showWine ? 'Vino abbinato' : `${COURSE_LABEL[sideCourse] ?? 'Piatto'} abbinato`}</h3>
-          {showSide && side && <PairRow dish={side} note={side.shortDescription} price={priceText(side)} onOpen={() => onOpenDish(side.id)} />}
-          {showWine && wine && onOpenWine && (
-            <PairRow dish={wine} note={wine.wine ? wineMeta(wine.wine) : ''} price={glassOrBottle(wine)} onOpen={() => onOpenWine(dish.id)} />
-          )}
-        </>
+        <section className="maitre-card" aria-label="Il consiglio del Maître">
+          <button
+            type="button" className="maitre-note" data-testid="maitre-note"
+            onClick={() => (wine && onOpenWine ? onOpenWine(dish.id) : side && onOpenDish(side.id))}
+          >
+            <MaitrePortrait />
+            <span className="maitre-note__text">
+              <MaitreText text={maitreLine(showWine ? wine : null, showSide ? side : null, sideCourse)} />
+            </span>
+          </button>
+          {showSide && side && <PairRow dish={side} price={priceText(side)} onOpen={() => onOpenDish(side.id)} />}
+          {showWine && wine && onOpenWine && <PairRow dish={wine} price={glassOrBottle(wine)} onOpen={() => onOpenWine(dish.id)} />}
+        </section>
       )}
 
       {dish.available ? (
