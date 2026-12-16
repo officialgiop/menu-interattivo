@@ -97,7 +97,7 @@ function DetailsBody({ dish, onOpenDish, onOpenWine, noPhoto }: { dish: Dish; on
       {needs.length > 0 && <ul className="tags">{needs.map(n => <li key={n} className="tag">{n}</li>)}</ul>}
 
       {/* Subito sotto la descrizione: si riferiscono a questo piatto, non agli abbinamenti. */}
-      <h3 className="section-label">Allergeni</h3>
+      <h3 className="section-label section-label--tight">Allergeni</h3>
       {allergens === null && <p className="details__muted">Allergeni non ancora dichiarati</p>}
       {allergens?.length === 0 && <p className="details__muted">Nessun allergene dichiarato</p>}
       {allergens && allergens.length > 0 && (
