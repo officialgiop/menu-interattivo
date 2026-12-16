@@ -184,8 +184,8 @@ export function ImmersiveView(props: ImmersiveViewProps) {
             <button type="button" className="icon-btn glass" aria-label="Home" onClick={props.onHome}>
               {Icons.home()}
             </button>
-            <button type="button" className="icon-btn glass order-btn" aria-label={`Filtri (${filterCount})`} onClick={props.onOpenFilters}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7" /><circle cx="16" cy="7" r="2.6" /><circle cx="10" cy="17" r="2.6" /></svg>
+            <button type="button" className="icon-btn glass order-btn filters-btn" aria-label={`Filtri (${filterCount})`} onClick={props.onOpenFilters}>
+              Filtri
               {filterCount > 0 && <span className="order-btn__count">{filterCount}</span>}
             </button>
           </div>
