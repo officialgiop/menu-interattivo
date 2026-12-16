@@ -1175,18 +1175,24 @@ a.info__call { color: var(--text); text-decoration: none; }
 .viewseg__item svg { width: 18px; height: 18px; }
 .viewseg__item.is-current { background: rgba(245, 239, 230, 0.14); color: var(--accent); }
 .dock-ask {
-  display: flex; align-items: center; flex: 1; min-width: 0; padding: 2px;
+  display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 2px 16px 2px 2px;
   border: 1px solid rgba(245, 239, 230, 0.2); border-radius: 999px;
-  background: rgba(245, 239, 230, 0.06);
+  background: rgba(245, 239, 230, 0.06); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+  pointer-events: auto;
 }
-.dock-ask:focus-within { border-color: var(--accent); }
-.dock-ask__mark, .dock-ask__send { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; }
-.dock-ask__mark { background: var(--accent); color: var(--on-accent); font-family: var(--font-title); font-size: 22px; font-style: italic; font-weight: 600; line-height: 1; }
-.dock-ask__input { flex: 1; min-width: 0; width: 100%; height: 44px; padding: 0 2px 0 8px; border: 0; outline: none; background: none; color: var(--text); font: inherit; font-size: 16px; text-overflow: ellipsis; }
-.dock-ask__input::placeholder { color: var(--muted); }
-.dock-ask__send { background: none; color: var(--accent); width: 40px; }
-.dock-ask__send[hidden] { display: none; }
-.dock-ask__send svg { width: 20px; height: 20px; stroke-width: 1.8; }
+.dock-ask__mark { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-family: var(--font-title); font-size: 22px; font-style: italic; font-weight: 600; line-height: 1; }
+.dock-ask__text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 14.5px; }
+.dock-ask__typed { display: inline-block; animation: ask-type 9s steps(25, end) infinite; }
+.dock-ask__dots { display: flex; flex: none; gap: 4px; }
+.dock-ask__dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); opacity: 0.35; animation: ask-dot 1.2s ease-in-out infinite; }
+.dock-ask__dots i:nth-child(2) { animation-delay: 0.15s; }
+.dock-ask__dots i:nth-child(3) { animation-delay: 0.3s; }
+/* La frase si scrive in un paio di secondi, resta, poi ricomincia. */
+@keyframes ask-type { 0% { clip-path: inset(0 100% 0 0); } 24%, 96% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 100% 0 0); } }
+@keyframes ask-dot { 0%, 100% { opacity: 0.3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) {
+  .dock-ask__typed, .dock-ask__dots i { animation: none; }
+}
 
 /* Testata compatta della lista: filtri su una riga che scorre, categorie più basse. */
 .index__sticky .filters > .chips { flex-wrap: nowrap; gap: 6px; margin: 0 -22px; padding: 5px 22px; overflow-x: auto; scrollbar-width: none; }
@@ -1195,13 +1201,7 @@ a.info__call { color: var(--text); text-decoration: none; }
 .index__sticky .filters > .chips > .chip::before { content: ''; position: absolute; inset: -5px 0; }
 .index__sticky .tabs { margin-top: 0; }
 .index__sticky .tabs__tab { min-height: 0; padding-top: 10px; padding-bottom: 10px; }
-/* Il fuoco si vede dal bordo tondo del campo (:focus-within), non da un riquadro squadrato. */
-.client .dock-ask__input:focus-visible { outline: none; }
 /* Telefoni stretti: un po' più di spazio al campo. */
 @media (max-width: 374px) {
   .tabbar { padding-left: 6px; padding-right: 6px; }
-}
-/* Solo iPhone: con la tastiera aperta la pastiglia dell'indirizzo di Safari copre il fondo della barra. */
-@supports (-webkit-touch-callout: none) {
-  .client .tabbar:has(.dock-ask__input:focus) { padding-bottom: 24px; }
 }

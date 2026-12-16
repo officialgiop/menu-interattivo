@@ -69,15 +69,13 @@ interface AssistantSheetProps {
   open: boolean;
   onClose: () => void;
   onOpenDish: (dishId: string) => void;
-  /** Domanda scritta nel campo in fondo allo schermo; `n` cambia a ogni invio. */
-  request?: { q: string; n: number } | null;
 }
 
 /**
  * "Chiedi al Maître": percorso guidato in quattro tocchi e, sotto, la domanda libera.
  * Lo stato resta mentre il pannello è chiuso: chi tocca un piatto e torna ritrova il suo percorso.
  */
-export function AssistantSheet({ open, onClose, onOpenDish, request }: AssistantSheetProps) {
+export function AssistantSheet({ open, onClose, onOpenDish }: AssistantSheetProps) {
   const menu = useMenu();
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<PathAnswers>(EMPTY_ANSWERS);
@@ -137,12 +135,6 @@ export function AssistantSheet({ open, onClose, onOpenDish, request }: Assistant
     scrollSheetTo(answerBox.current);
   }, [askCount]);
 
-  useEffect(() => {
-    if (!request) return;
-    setQuestion(request.q);
-    setAsked(request.q);
-    setAskCount(n => n + 1);
-  }, [request]);
 
   const ask = (e: FormEvent) => {
     e.preventDefault();

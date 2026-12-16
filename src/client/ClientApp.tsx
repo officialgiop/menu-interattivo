@@ -65,39 +65,23 @@ function saveFilters(f: Filters): void {
 interface TabBarProps {
   /** Sulla home la barra non c'è: restano solo le note del Maître. */
   showBar: boolean;
-  /** Apre il Maître; con una domanda, la invia subito. */
-  onMaitre: (question?: string) => void;
+  onMaitre: () => void;
   /** Nota dei suggerimenti del Maître, sopra la barra. */
   children?: ReactNode;
 }
 
-/** Il campo per scrivere al Maître, sempre in vista. La «M» (o l'invio a vuoto) apre il percorso guidato. */
-function AskBar({ onMaitre }: { onMaitre: (question?: string) => void }) {
-  const [text, setText] = useState('');
+/** Il Maître chiede come può essere utile, scrivendo la frase; un tocco apre l'assistente. */
+function AskBar({ onMaitre }: { onMaitre: () => void }) {
   return (
-    <form
-      className="dock-ask"
-      onSubmit={e => {
-        e.preventDefault();
-        const q = text.trim();
-        setText('');
-        (document.activeElement as HTMLElement | null)?.blur();
-        onMaitre(q || undefined);
-      }}
-    >
-      <button type="button" className="dock-ask__mark" aria-label="Chiedi al Maître…" onClick={() => onMaitre()}>M</button>
-      <input
-        className="dock-ask__input" type="text" value={text} onChange={e => setText(e.target.value)}
-        placeholder="Cerca o chiedi al Maître" aria-label="Scrivi al Maître" enterKeyHint="send" autoComplete="off"
-      />
-      <button type="submit" className="dock-ask__send" onMouseDown={e => e.preventDefault()} aria-label="Invia al Maître" hidden={text.trim() === ''}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" /></svg>
-      </button>
-    </form>
+    <button type="button" className="dock-ask" aria-label="Chiedi al Maître…" onClick={onMaitre}>
+      <span className="dock-ask__mark" aria-hidden="true">M</span>
+      <span className="dock-ask__text"><span className="dock-ask__typed">Come posso esserti utile?</span></span>
+      <span className="dock-ask__dots" aria-hidden="true"><i /><i /><i /></span>
+    </button>
   );
 }
 
-/** Barra in basso: il campo per il Maître, a tutta larghezza. */
+/** Barra in basso: il Maître, a tutta larghezza. */
 export function TabBar(p: TabBarProps) {
   return (
     <div className="assistant-dock">
@@ -190,7 +174,6 @@ export function ClientApp() {
     else openDish(dishId);
   };
 
-  const [request, setRequest] = useState<{ q: string; n: number } | null>(null);
   const openWine = (id: string) => { setSeenWine(prev => new Set(prev).add(id)); setSheet({ kind: 'wine', dishId: id }); };
 
   const detailsDish = sheet?.kind === 'details' ? dishById(menu, sheet.dishId) ?? null : null;
@@ -262,10 +245,7 @@ export function ClientApp() {
       {/* Ogni consiglio (nota sopra la barra) si apre come scheda sopra la slide corrente, come i dettagli: mai un cambio di menu. */}
       <TabBar
         showBar={inMenu}
-        onMaitre={q => {
-          if (q) setRequest(r => ({ q, n: (r?.n ?? 0) + 1 }));
-          setSheet({ kind: 'assistant' });
-        }}
+        onMaitre={() => setSheet({ kind: 'assistant' })}
       >
         {nudges.nudge && (
           <NudgeToast key={nudges.nudge.id} nudge={nudges.nudge} onOpen={id => setSheet({ kind: 'details', dishId: id })} onDismiss={nudges.dismiss} />
@@ -294,7 +274,7 @@ export function ClientApp() {
       })}
 
       <OrderSheet open={sheet?.kind === 'order'} onClose={closeSheet} onOpenDish={showDish} />
-      <AssistantSheet request={request} open={sheet?.kind === 'assistant'} onClose={closeSheet} onOpenDish={showDish} />
+      <AssistantSheet open={sheet?.kind === 'assistant'} onClose={closeSheet} onOpenDish={showDish} />
     </div>
   );
 }

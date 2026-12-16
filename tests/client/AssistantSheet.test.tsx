@@ -450,15 +450,15 @@ describe('scorrimento del pannello', () => {
   });
 });
 
-describe('Campo del Maître in fondo allo schermo', () => {
-  test('si scrive e si invia senza aprire prima il pannello: si apre con la risposta', () => {
+describe('Il Maître nella barra in basso', () => {
+  test('chiede come può essere utile; un tocco apre domande guidate e testo libero', () => {
     render(<ClientApp />);
     choose('Sfoglia il menu');
-    fireEvent.change(screen.getByRole('textbox', { name: 'Scrivi al Maître' }), { target: { value: 'carbonara' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Invia al Maître' }));
+    const bar = screen.getByRole('button', { name: 'Chiedi al Maître…' });
+    expect(bar).toHaveTextContent('Come posso esserti utile?');
+    fireEvent.click(bar);
     const sheet = screen.getByRole('dialog', { name: 'Chiedi al Maître' });
-    expect(within(sheet).getByTestId('answer-text')).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Scrivi al Maître' })).toHaveValue('');
+    expect(within(sheet).getByRole('heading', { name: 'Che fame hai?' })).toBeInTheDocument();
+    expect(within(sheet).getByRole('textbox')).toBeInTheDocument();
   });
 });
-
