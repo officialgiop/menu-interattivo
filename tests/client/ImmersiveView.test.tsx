@@ -7,10 +7,10 @@ import { getOrder } from '../../src/store/orderStore';
 import { ALLERGEN_DISCLAIMER } from '../../src/domain/allergens';
 import { emptyCategoryMessage, NO_FILTERS } from '../../src/domain/selectors';
 
-/** Il cambio vista sta in alto a destra. */
+/** Il cambio vista sta nella barra in basso: «Menu» (foto) e «Classico» (lista). */
 const switchView = (name: string) => { fireEvent.click(screen.getByRole('button', { name })); };
-const toList = () => switchView('Passa alla lista');
-const toScroll = () => switchView('Passa allo scorrimento');
+const toList = () => switchView('Menu classico');
+const toScroll = () => switchView('Menu');
 import { SEED } from '../../src/data/seed';
 
 // Questi test verificano l'avvertenza sugli allergeni: la accendono, perché nell'app è spenta (SHOW_ALLERGEN_DISCLAIMER).
@@ -555,7 +555,7 @@ describe('Barra in basso: Menu', () => {
     expect(screen.getByTestId('listview')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     expect(screen.getByTestId('immersive')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Passa alla lista' })).toHaveTextContent('Classico');
+    expect(screen.getByRole('button', { name: 'Menu classico' })).toHaveTextContent('Classico');
   });
 });
 

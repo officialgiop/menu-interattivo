@@ -4,6 +4,7 @@ import { activeOffers, dailySpecial, dishById, visibleCategories, visibleDishes 
 import type { Filters } from '../domain/types';
 import { useMediaUrl, useMenu } from '../store/useMenu';
 import { priceText } from './DishSlide';
+import { OrderButton } from './ImmersiveView';
 import { FilterChips } from './FilterChips';
 import { MediaThumb, MediaView } from './MediaView';
 import type { MenuView } from './ViewSwitch';
@@ -14,6 +15,7 @@ interface WelcomeProps {
   onEnterCategory: (categoryId: string, view?: MenuView) => void;
   onOpenDish: (dishId: string) => void;
   onOpenOffers: () => void;
+  onOpenOrder: () => void;
 }
 
 /** Copia negli appunti; se il browser non lo permette, la password resta comunque visibile e selezionabile. */
@@ -26,7 +28,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 }
 
 /** Benvenuto: identità, piatto del giorno, offerte attive, filtri e ingresso nelle categorie. */
-export function Welcome({ filters, onFiltersChange, onEnterCategory, onOpenDish, onOpenOffers }: WelcomeProps) {
+export function Welcome({ filters, onFiltersChange, onEnterCategory, onOpenDish, onOpenOffers, onOpenOrder }: WelcomeProps) {
   const menu = useMenu();
   const special = dailySpecial(menu);
   const offers = activeOffers(menu);
@@ -43,6 +45,9 @@ export function Welcome({ filters, onFiltersChange, onEnterCategory, onOpenDish,
           : <div className="media"><div className="media-fallback" /></div>}
         <div className="hero__shade" aria-hidden="true" />
 
+        <div className="hero__top">
+          <OrderButton onOpen={onOpenOrder} />
+        </div>
         <div className="hero__brand">
           <p className="eyebrow">Benvenuti</p>
           <h1 className="hero__name">

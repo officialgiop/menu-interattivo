@@ -3,9 +3,8 @@ import { dishById, emptyCategoryMessage, menuDishes, visibleCategories, wineFor 
 import type { Dish, Filters } from '../domain/types';
 import { useMediaUrl, useMenu } from '../store/useMenu';
 import { toggleFavorite, useOrder } from '../store/orderStore';
-import { DishSlide } from './DishSlide';
+import { DishSlide, Icons } from './DishSlide';
 import { filtersText, hasFilters } from './FilterChips';
-import { ViewSwitch, type MenuView } from './ViewSwitch';
 
 /** Soglie dello swipe orizzontale per cambiare categoria. */
 export const SWIPE = { minPx: 60, ratio: 1.5 };
@@ -20,6 +19,17 @@ export function useOrderCount(): number {
   return useOrder().reduce((n, l) => (dishById(menu, l.dishId)?.available ? n + l.qty : n), 0);
 }
 
+/** Pulsante "La mia selezione" in alto a destra, con il numero di piatti salvati. */
+export function OrderButton({ onOpen }: { onOpen: () => void }) {
+  const count = useOrderCount();
+  return (
+    <button type="button" className="icon-btn glass order-btn" aria-label={`La mia selezione (${count})`} onClick={onOpen}>
+      {Icons.order()}
+      {count > 0 && <span className="order-btn__count">{count}</span>}
+    </button>
+  );
+}
+
 interface ImmersiveViewProps {
   categoryId: string;
   dishIndex: number;
@@ -31,7 +41,7 @@ interface ImmersiveViewProps {
   onClearFilters: () => void;
   onHome: () => void;
   /** Passa alla vista a lista. */
-  onView: (v: MenuView) => void;
+  onOpenOrder: () => void;
   onOpenDetails: (dishId: string) => void;
   onOpenWine: (dishId: string) => void;
   /** Piatti salvati con un vino consigliato ancora da scoprire: il loro 🍷 lampeggia. */
@@ -168,7 +178,7 @@ export function ImmersiveView(props: ImmersiveViewProps) {
           <button type="button" className="topbar__brand" onClick={props.onHome} aria-label={`${menu.identity.name}, torna al benvenuto`}>
             {logoUrl ? <img className="topbar__logo" src={logoUrl} alt={menu.identity.name} /> : menu.identity.name}
           </button>
-          <ViewSwitch view="scroll" onChange={props.onView} />
+          <OrderButton onOpen={props.onOpenOrder} />
         </div>
         <CategoryStrip
           categories={categories.map(c => ({ id: c.id, name: c.name }))}

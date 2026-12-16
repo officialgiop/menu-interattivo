@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMediaUrl, useMenu } from '../store/useMenu';
 import type { Filters } from '../domain/types';
 import { IndexBody, OFFERS_TAB } from './IndexSheet';
-import { ViewSwitch, type MenuView } from './ViewSwitch';
+import { OrderButton } from './ImmersiveView';
 
 interface ListViewProps {
   categoryId: string;
@@ -10,7 +10,7 @@ interface ListViewProps {
   onFiltersChange: (f: Filters) => void;
   onCategory: (categoryId: string) => void;
   onHome: () => void;
-  onView: (v: MenuView) => void;
+  onOpenOrder: () => void;
   /** Tocco su un piatto: ne apre la scheda sopra la lista. */
   onPickDish: (dishId: string) => void;
 }
@@ -36,7 +36,7 @@ export function ListView(props: ListViewProps) {
           <button type="button" className="topbar__brand" onClick={props.onHome} aria-label={`${menu.identity.name}, torna al benvenuto`}>
             {logoUrl ? <img className="topbar__logo" src={logoUrl} alt={menu.identity.name} /> : menu.identity.name}
           </button>
-          <ViewSwitch view="list" onChange={props.onView} />
+          <OrderButton onOpen={props.onOpenOrder} />
         </div>
       </header>
       <IndexBody
