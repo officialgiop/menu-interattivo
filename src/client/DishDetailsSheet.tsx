@@ -96,6 +96,19 @@ function DetailsBody({ dish, onOpenDish, onOpenWine, noPhoto }: { dish: Dish; on
       <p className="details__long">{dish.longDescription || dish.shortDescription}</p>
       {needs.length > 0 && <ul className="tags">{needs.map(n => <li key={n} className="tag">{n}</li>)}</ul>}
 
+      {/* Subito sotto la descrizione: si riferiscono a questo piatto, non agli abbinamenti. */}
+      <h3 className="section-label">Allergeni</h3>
+      {allergens === null && <p className="details__muted">Allergeni non ancora dichiarati</p>}
+      {allergens?.length === 0 && <p className="details__muted">Nessun allergene dichiarato</p>}
+      {allergens && allergens.length > 0 && (
+        <ul className="allergen-list">
+          {allergens.map(a => (
+            <li key={a.id}><span className="allergen-list__icon" aria-hidden="true">{a.icon}</span>{a.label}</li>
+          ))}
+        </ul>
+      )}
+      {SHOW_ALLERGEN_DISCLAIMER && <p className="disclaimer disclaimer--boxed">{ALLERGEN_DISCLAIMER}</p>}
+
       {/* Il Maître consiglia l'abbinamento (vino e/o contorno) e sotto si possono salvare al volo. */}
       {hasPair && (
         <button
@@ -115,18 +128,6 @@ function DetailsBody({ dish, onOpenDish, onOpenWine, noPhoto }: { dish: Dish; on
           )}
         </>
       )}
-
-      <h3 className="section-label">Allergeni</h3>
-      {allergens === null && <p className="details__muted">Allergeni non ancora dichiarati</p>}
-      {allergens?.length === 0 && <p className="details__muted">Nessun allergene dichiarato</p>}
-      {allergens && allergens.length > 0 && (
-        <ul className="allergen-list">
-          {allergens.map(a => (
-            <li key={a.id}><span className="allergen-list__icon" aria-hidden="true">{a.icon}</span>{a.label}</li>
-          ))}
-        </ul>
-      )}
-      {SHOW_ALLERGEN_DISCLAIMER && <p className="disclaimer disclaimer--boxed">{ALLERGEN_DISCLAIMER}</p>}
 
       {dish.available ? (
         <button type="button" className={`btn btn--block ${inOrder ? 'btn--ghost' : 'btn--accent'}`} onClick={() => toggleFavorite(dish.id)} aria-pressed={inOrder}>
