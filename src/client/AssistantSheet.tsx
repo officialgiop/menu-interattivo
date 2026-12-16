@@ -8,6 +8,7 @@ import type { AllergenId, Course, Dish, MenuState } from '../domain/types';
 import { setQty, useOrder } from '../store/orderStore';
 import { useMenu } from '../store/useMenu';
 import { Icons, WINE_TYPE_LABELS } from './DishSlide';
+import { MaitreMark } from './MaitreMark';
 import { MediaThumb } from './MediaView';
 import { Sheet } from './Sheet';
 
@@ -147,51 +148,30 @@ export function AssistantSheet({ open, onClose, onOpenDish }: AssistantSheetProp
   return (
     <Sheet open={open} onClose={onClose} title="Chiedi al Maître">
       <div className="assistant">
-        <div ref={pathTop} className="assistant__path">
-          {outcome === null && (
-            <Questions
-              step={step}
-              answers={answers}
-              headingRef={heading}
-              onChange={setAnswers}
-              onAnswer={a => (step + 1 < QUESTIONS.length ? (setAnswers(a), goTo(step + 1)) : finish(a))}
-              onBack={() => goTo(Math.max(0, step - 1))}
-            />
-          )}
-          {outcome?.kind === 'none' && (
-            <div className="assistant__none">
-              <h3 className="assistant__say" ref={heading} tabIndex={-1}>{NO_PATH_TEXT}</h3>
-              <button type="button" className="btn btn--ghost btn--block" onClick={restart}>Ricomincia</button>
-            </div>
-          )}
-          {outcome?.kind === 'path' && (
-            <PathView
-              menu={menu}
-              answers={answers}
-              path={outcome.path}
-              headingRef={heading}
-              onSwap={course => show(swapItem(menu, answers, outcome.path, course))}
-              onOpenDish={onOpenDish}
-              onRestart={restart}
-            />
-          )}
+        <div className="assistant__hello">
+          <MaitreMark />
+          <p>Buonasera, sono il tuo Maître. Dimmi cosa cerchi, oppure lasciati guidare.</p>
         </div>
 
-        <form className="ask" onSubmit={ask}>
-          <input
-            className="ask__input"
-            type="text"
-            value={question}
-            onChange={e => setQuestion(e.target.value)}
-            placeholder="Oppure chiedimi quello che vuoi…"
-            aria-label="Oppure chiedimi quello che vuoi…"
-            enterKeyHint="send"
-            autoComplete="off"
-          />
-          <button type="submit" className="ask__send" aria-label="Chiedi">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" /></svg>
-          </button>
-        </form>
+        <div className="assistant__search">
+          <label className="assistant__label" htmlFor="ask-maitre">Cerca un piatto o fai una domanda</label>
+          <form className="ask" onSubmit={ask}>
+            <span className="ask__icon" aria-hidden="true">{Icons.search()}</span>
+            <input
+              className="ask__input"
+              type="text"
+              value={question}
+              onChange={e => setQuestion(e.target.value)}
+              id="ask-maitre"
+              placeholder="Es. carbonara, senza glutine…"
+              enterKeyHint="send"
+              autoComplete="off"
+            />
+            <button type="submit" className="ask__send" aria-label="Chiedi">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" /></svg>
+            </button>
+          </form>
+        </div>
 
         {answer && (
           <div ref={answerBox} className="answer" aria-live="polite" tabIndex={-1}>
@@ -221,6 +201,38 @@ export function AssistantSheet({ open, onClose, onOpenDish }: AssistantSheetProp
             )}
           </div>
         )}
+
+        <p className="section-label assistant__or">Oppure lasciati guidare</p>
+
+        <div ref={pathTop} className="assistant__path">
+          {outcome === null && (
+            <Questions
+              step={step}
+              answers={answers}
+              headingRef={heading}
+              onChange={setAnswers}
+              onAnswer={a => (step + 1 < QUESTIONS.length ? (setAnswers(a), goTo(step + 1)) : finish(a))}
+              onBack={() => goTo(Math.max(0, step - 1))}
+            />
+          )}
+          {outcome?.kind === 'none' && (
+            <div className="assistant__none">
+              <h3 className="assistant__say" ref={heading} tabIndex={-1}>{NO_PATH_TEXT}</h3>
+              <button type="button" className="btn btn--ghost btn--block" onClick={restart}>Ricomincia</button>
+            </div>
+          )}
+          {outcome?.kind === 'path' && (
+            <PathView
+              menu={menu}
+              answers={answers}
+              path={outcome.path}
+              headingRef={heading}
+              onSwap={course => show(swapItem(menu, answers, outcome.path, course))}
+              onOpenDish={onOpenDish}
+              onRestart={restart}
+            />
+          )}
+        </div>
       </div>
     </Sheet>
   );

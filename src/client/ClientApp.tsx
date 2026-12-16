@@ -11,7 +11,9 @@ import { ImmersiveView } from './ImmersiveView';
 import { ListView } from './ListView';
 import type { MenuView } from './ViewSwitch';
 import { IndexSheet, OFFERS_TAB } from './IndexSheet';
+import { MaitreMark } from './MaitreMark';
 import { NudgeToast, useNudges } from './NudgeToast';
+import { Icons } from './DishSlide';
 import { OrderSheet } from './OrderSheet';
 import { Welcome } from './Welcome';
 import { WineSheet } from './WineSheet';
@@ -70,13 +72,16 @@ interface TabBarProps {
   children?: ReactNode;
 }
 
-/** Il Maître chiede come può essere utile, scrivendo la frase; un tocco apre l'assistente. */
+/** Il Maître si presenta e chiede come può essere utile; un tocco apre domande guidate e ricerca. */
 function AskBar({ onMaitre }: { onMaitre: () => void }) {
   return (
     <button type="button" className="dock-ask" aria-label="Chiedi al Maître…" onClick={onMaitre}>
-      <span className="dock-ask__mark" aria-hidden="true">M</span>
-      <span className="dock-ask__text"><span className="dock-ask__typed">Come posso esserti utile?</span></span>
-      <span className="dock-ask__dots" aria-hidden="true"><i /><i /><i /></span>
+      <MaitreMark />
+      <span className="dock-ask__text">
+        <span className="dock-ask__who">Il tuo Maître</span>
+        <span className="dock-ask__typed">Come posso esserti utile?</span>
+      </span>
+      <span className="dock-ask__search" aria-hidden="true">{Icons.search()}</span>
     </button>
   );
 }

@@ -199,7 +199,7 @@ describe('Percorso guidato', () => {
 
 describe('Domanda libera', () => {
   function ask(text: string) {
-    fireEvent.change(screen.getByRole('textbox', { name: 'Oppure chiedimi quello che vuoi…' }), { target: { value: text } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Cerca un piatto o fai una domanda' }), { target: { value: text } });
     choose('Chiedi');
   }
 
@@ -423,7 +423,7 @@ describe('scorrimento del pannello', () => {
     return fn;
   };
   const askSomething = () => {
-    fireEvent.change(screen.getByRole('textbox', { name: 'Oppure chiedimi quello che vuoi…' }), { target: { value: 'cosa mi consigli di leggero?' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Cerca un piatto o fai una domanda' }), { target: { value: 'cosa mi consigli di leggero?' } });
     fireEvent.click(screen.getByRole('button', { name: 'Chiedi' }));
   };
 
