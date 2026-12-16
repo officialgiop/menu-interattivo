@@ -16,22 +16,42 @@ const NO_PATH_TEXT = 'Non trovo piatti adatti alle tue scelte: chiedi pure allo 
 const OVER_BUDGET_TEXT = 'Il percorso più vicino al tuo budget';
 
 const HUNGER: { value: PathAnswers['hunger']; label: string; note: string }[] = [
-  { value: 'spuntino', label: 'Spuntino', note: '1 portata' },
-  { value: 'normale', label: 'Normale', note: '2-3 portate' },
-  { value: 'tanta', label: 'Tanta', note: 'antipasto, primo, secondo e dolce' },
+  { value: 'spuntino', label: 'Un piatto solo', note: 'qualcosa di veloce' },
+  { value: 'normale', label: 'Due o tre piatti', note: 'un pasto normale' },
+  { value: 'tanta', label: 'Menu completo', note: 'antipasto, primo, secondo e dolce' },
 ];
 const FEATURED_ALLERGENS: AllergenId[] = ['glutine', 'latte', 'frutta_guscio', 'crostacei', 'pesce', 'uova'];
-const WINES: { value: PathAnswers['wine']; label: string }[] = [
-  { value: 'rosso', label: 'Rosso' }, { value: 'bianco', label: 'Bianco' }, { value: 'bollicine', label: 'Bollicine' },
-  { value: 'fai_tu', label: 'Fai tu' }, { value: 'niente', label: 'Niente vino' },
+const WINES: { value: PathAnswers['wine']; label: string; note?: string; recap: string }[] = [
+  { value: 'rosso', label: 'Rosso', recap: 'Vino rosso' },
+  { value: 'bianco', label: 'Bianco', recap: 'Vino bianco' },
+  { value: 'bollicine', label: 'Bollicine', note: 'spumante', recap: 'Bollicine' },
+  { value: 'fai_tu', label: 'Scegli tu', note: 'il Maître abbina quello giusto', recap: 'Vino a scelta del Maître' },
+  { value: 'niente', label: 'No, grazie', recap: 'Senza vino' },
 ];
 const BUDGETS: { value: PathAnswers['budget']; label: string }[] = [
-  { value: 30, label: '~30 €' }, { value: 50, label: '~50 €' }, { value: null, label: 'Senza limiti' },
+  { value: 30, label: 'Circa 30 €' }, { value: 50, label: 'Circa 50 €' }, { value: null, label: 'Senza limiti' },
 ];
 const COURSE_LABELS: Record<Course, string> = {
   antipasto: 'Antipasto', primo: 'Primo', secondo: 'Secondo', contorno: 'Contorno', dolce: 'Dolce', bibita: 'Da bere', vino: 'Vino',
 };
-const QUESTIONS = ['Che fame hai?', 'Allergie o esigenze?', 'Vino?', 'Budget a persona?'];
+const QUESTIONS = [
+  { title: 'Quanto vuoi mangiare?', help: 'Decide quanti piatti ti propongo.' },
+  { title: 'C’è qualcosa che non mangi?', help: 'Tocca quello che devo escludere dalle proposte.' },
+  { title: 'Ti abbino un vino?', help: 'Un vino scelto per i tuoi piatti.' },
+  { title: 'Quanto vuoi spendere?', help: 'A persona, vino compreso.' },
+];
+
+/** La risposta data alla domanda `i`, in poche parole (riepilogo). */
+function answerText(a: PathAnswers, i: number): string {
+  if (i === 0) return HUNGER.find(h => h.value === a.hunger)!.label;
+  if (i === 1) {
+    const out = ALLERGENS.filter(x => a.allergens.includes(x.id)).map(x => x.label.toLowerCase());
+    const parts = [a.diet === 'vegano' ? 'Vegano' : a.diet === 'vegetariano' ? 'Vegetariano' : null, out.length ? `Senza ${out.join(', ')}` : null];
+    return parts.filter(Boolean).join(' · ') || 'Mangio tutto';
+  }
+  if (i === 2) return WINES.find(w => w.value === a.wine)!.recap;
+  return BUDGETS.find(b => b.value === a.budget)!.label;
+}
 
 /** Porta `el` in cima all'area scorrevole del pannello (mai lo scroll della pagina, che dentro l'iframe della demo si sposterebbe). */
 export function scrollSheetTo(el: HTMLElement | null) {
@@ -114,6 +134,9 @@ export function AssistantSheet({ open, onClose, onOpenDish }: AssistantSheetProp
   const pathShown = outcome?.kind === 'path';
   useEffect(() => { if (pathShown) scrollSheetTo(pathTop.current); }, [pathShown]);
 
+  // Dalla seconda domanda in poi la domanda sale in cima: si vede solo quello a cui rispondere.
+  useEffect(() => { if (step > 0) scrollSheetTo(pathTop.current); }, [step]);
+
   const goTo = (n: number) => { focusNext.current = true; setStep(n); };
   const restart = () => {
     setAnswers(EMPTY_ANSWERS);
@@ -150,7 +173,7 @@ export function AssistantSheet({ open, onClose, onOpenDish }: AssistantSheetProp
       <div className="assistant">
         <div className="assistant__hello">
           <MaitrePortrait />
-          <p>Buonasera, sono il tuo Maître. Dimmi cosa cerchi, oppure lasciati guidare.</p>
+          <p>Buonasera, sono il tuo Maître. Cerca un piatto, oppure rispondi a 4 domande e ti propongo cosa ordinare.</p>
         </div>
 
         <div className="assistant__search">
@@ -202,7 +225,7 @@ export function AssistantSheet({ open, onClose, onOpenDish }: AssistantSheetProp
           </div>
         )}
 
-        <p className="section-label assistant__or">Oppure lasciati guidare</p>
+        <p className="section-label assistant__or">Non sai cosa scegliere?</p>
 
         <div ref={pathTop} className="assistant__path">
           {outcome === null && (
@@ -212,7 +235,7 @@ export function AssistantSheet({ open, onClose, onOpenDish }: AssistantSheetProp
               headingRef={heading}
               onChange={setAnswers}
               onAnswer={a => (step + 1 < QUESTIONS.length ? (setAnswers(a), goTo(step + 1)) : finish(a))}
-              onBack={() => goTo(Math.max(0, step - 1))}
+              onGoTo={goTo}
             />
           )}
           {outcome?.kind === 'none' && (
@@ -245,7 +268,7 @@ const priceOf = (d: Dish) => {
 
 // ───────── Le quattro domande ─────────
 
-function Questions({ step, answers, headingRef, onChange, onAnswer, onBack }: {
+function Questions({ step, answers, headingRef, onChange, onAnswer, onGoTo }: {
   step: number;
   answers: PathAnswers;
   headingRef: RefObject<HTMLHeadingElement | null>;
@@ -253,7 +276,8 @@ function Questions({ step, answers, headingRef, onChange, onAnswer, onBack }: {
   onChange: (a: PathAnswers) => void;
   /** Risposta che passa alla domanda successiva (o al percorso, dopo l'ultima). */
   onAnswer: (a: PathAnswers) => void;
-  onBack: () => void;
+  /** Torna a una domanda già risposta. */
+  onGoTo: (step: number) => void;
 }) {
   const [allAllergens, setAllAllergens] = useState(() => answers.allergens.some(a => !FEATURED_ALLERGENS.includes(a)));
   const next = (patch: Partial<PathAnswers>) => onAnswer({ ...answers, ...patch });
@@ -270,9 +294,20 @@ function Questions({ step, answers, headingRef, onChange, onAnswer, onBack }: {
     <div className="question">
       <div className="question__top">
         <span className="eyebrow">Domanda {step + 1} di {QUESTIONS.length}</span>
-        {step > 0 && <button type="button" className="link-btn" onClick={onBack}>← Indietro</button>}
+        {step > 0 && <button type="button" className="link-btn" onClick={() => onGoTo(step - 1)}>← Indietro</button>}
       </div>
-      <h3 className="question__title" ref={headingRef} tabIndex={-1}>{QUESTIONS[step]}</h3>
+      <div className="question__bar" aria-hidden="true">
+        {QUESTIONS.map((q, i) => <span key={q.title} className={i <= step ? 'is-on' : undefined} />)}
+      </div>
+      {step > 0 && (
+        <ul className="question__recap" aria-label="Le tue risposte (tocca per cambiare)">
+          {QUESTIONS.slice(0, step).map((q, i) => (
+            <li key={q.title}><button type="button" onClick={() => onGoTo(i)}>{answerText(answers, i)}</button></li>
+          ))}
+        </ul>
+      )}
+      <h3 className="question__title" ref={headingRef} tabIndex={-1}>{QUESTIONS[step].title}</h3>
+      <p className="question__help">{QUESTIONS[step].help}</p>
 
       {step === 0 && (
         <div className="choices">
@@ -287,7 +322,8 @@ function Questions({ step, answers, headingRef, onChange, onAnswer, onBack }: {
 
       {step === 1 && (
         <>
-          <div className="chips">
+          <p className="question__group">Allergie e intolleranze</p>
+          <div className="chips chips--exclude">
             {shownAllergens.map(a => (
               <button key={a.id} type="button" className="chip" aria-pressed={answers.allergens.includes(a.id)} onClick={() => toggleAllergen(a.id)}>
                 {a.label}
@@ -297,36 +333,36 @@ function Questions({ step, answers, headingRef, onChange, onAnswer, onBack }: {
               <button type="button" className="chip chip--more" onClick={() => setAllAllergens(true)}>Altri…</button>
             )}
           </div>
-          <div className="chips question__diet">
+          <p className="question__group">Dieta</p>
+          <div className="chips">
             <button type="button" className="chip" aria-pressed={answers.diet === 'vegetariano'} onClick={() => toggleDiet('vegetariano')}>Vegetariano</button>
             <button type="button" className="chip" aria-pressed={answers.diet === 'vegano'} onClick={() => toggleDiet('vegano')}>Vegano</button>
-            <button type="button" className="chip" onClick={() => next({ allergens: [], diet: null })}>Nessuna</button>
           </div>
           {SHOW_ALLERGEN_DISCLAIMER && <p className="disclaimer">{ALLERGEN_DISCLAIMER}</p>}
-          {/* Sempre al suo posto (nascosto finché non serve): il pannello non sobbalza alla prima scelta. */}
-          <button
-            type="button"
-            className="btn btn--accent btn--block question__go"
-            style={hasNeeds ? undefined : { visibility: 'hidden' }}
-            onClick={() => next({})}
-          >
-            Continua
+          {/* Un solo pulsante, sempre visibile: dice cosa succede con la scelta fatta. */}
+          <button type="button" className="btn btn--accent btn--block question__go" onClick={() => next({})}>
+            {hasNeeds ? 'Continua' : 'Mangio tutto, continua'}
           </button>
         </>
       )}
 
       {step === 2 && (
-        <div className="chips chips--large">
+        <div className="choices">
           {WINES.map(w => (
-            <button key={w.value} type="button" className="chip" onClick={() => next({ wine: w.value })}>{w.label}</button>
+            <button key={w.value} type="button" className="choice" onClick={() => next({ wine: w.value })}>
+              <span className="choice__label">{w.label}</span>
+              {w.note && <span className="choice__note">{w.note}</span>}
+            </button>
           ))}
         </div>
       )}
 
       {step === 3 && (
-        <div className="chips chips--large">
+        <div className="choices">
           {BUDGETS.map(b => (
-            <button key={b.label} type="button" className="chip" onClick={() => next({ budget: b.value })}>{b.label}</button>
+            <button key={b.label} type="button" className="choice" onClick={() => next({ budget: b.value })}>
+              <span className="choice__label">{b.label}</span>
+            </button>
           ))}
         </div>
       )}
@@ -357,7 +393,8 @@ function PathView({ menu, answers, path, headingRef, onSwap, onOpenDish, onResta
 
   return (
     <div className="path">
-      <h3 className="question__title" ref={headingRef} tabIndex={-1}>Ecco il tuo percorso</h3>
+      <h3 className="question__title" ref={headingRef} tabIndex={-1}>Ecco cosa ti propongo</h3>
+      <p className="question__help">{QUESTIONS.map((_, i) => answerText(answers, i)).join(' · ')}</p>
       {path.overBudget && <p className="path__notice">{OVER_BUDGET_TEXT}</p>}
 
       <ul className="rows">

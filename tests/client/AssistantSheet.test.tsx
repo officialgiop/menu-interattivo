@@ -26,11 +26,11 @@ beforeEach(() => {
 const dish = (name: string) => getState().dishes.find(d => d.name === name)!;
 
 interface PathChoice {
-  hunger: 'Spuntino' | 'Normale' | 'Tanta';
+  hunger: 'Un piatto solo' | 'Due o tre piatti' | 'Menu completo';
   allergens?: string[];
   diet?: 'Vegetariano' | 'Vegano';
-  wine: 'Rosso' | 'Bianco' | 'Bollicine' | 'Fai tu' | 'Niente vino';
-  budget: '~30 €' | '~50 €' | 'Senza limiti';
+  wine: 'Rosso' | 'Bianco' | 'Bollicine' | 'Scegli tu' | 'No, grazie';
+  budget: 'Circa 30 €' | 'Circa 50 €' | 'Senza limiti';
 }
 
 function choose(name: string | RegExp) {
@@ -39,19 +39,19 @@ function choose(name: string | RegExp) {
 
 /** Risponde alle quattro domande, una alla volta. */
 function answerPath(c: PathChoice) {
-  expect(screen.getByRole('heading', { name: 'Che fame hai?' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Quanto vuoi mangiare?' })).toBeInTheDocument();
   choose(new RegExp(`^${c.hunger}`));
-  expect(screen.getByRole('heading', { name: 'Allergie o esigenze?' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'C’è qualcosa che non mangi?' })).toBeInTheDocument();
   const needs = [...(c.allergens ?? []), ...(c.diet ? [c.diet] : [])];
   if (needs.length === 0) {
-    choose('Nessuna');
+    choose('Mangio tutto, continua');
   } else {
     for (const n of needs) choose(n);
     choose('Continua');
   }
-  expect(screen.getByRole('heading', { name: 'Vino?' })).toBeInTheDocument();
-  choose(c.wine);
-  expect(screen.getByRole('heading', { name: 'Budget a persona?' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Ti abbino un vino?' })).toBeInTheDocument();
+  choose(new RegExp(`^${c.wine}`));
+  expect(screen.getByRole('heading', { name: 'Quanto vuoi spendere?' })).toBeInTheDocument();
   choose(c.budget);
 }
 
@@ -67,8 +67,8 @@ function renderSheet() {
 describe('Percorso guidato', () => {
   test('quattro domande una alla volta; la domanda allergeni mostra i sei in evidenza e "Altri…" li mostra tutti', () => {
     renderSheet();
-    choose(/^Normale/);
-    for (const label of ['Glutine', 'Latte e derivati', 'Frutta a guscio', 'Crostacei', 'Pesce', 'Uova', 'Vegetariano', 'Vegano', 'Nessuna']) {
+    choose(/^Due o tre piatti/);
+    for (const label of ['Glutine', 'Latte e derivati', 'Frutta a guscio', 'Crostacei', 'Pesce', 'Uova', 'Vegetariano', 'Vegano', 'Mangio tutto, continua']) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
     }
     expect(screen.queryByRole('button', { name: 'Sedano' })).toBeNull();
@@ -81,8 +81,8 @@ describe('Percorso guidato', () => {
 
   test('con allergene glutine nessun piatto del percorso contiene glutine', () => {
     renderSheet();
-    answerPath({ hunger: 'Tanta', allergens: ['Glutine'], wine: 'Rosso', budget: 'Senza limiti' });
-    expect(screen.getByRole('heading', { name: 'Ecco il tuo percorso' })).toBeInTheDocument();
+    answerPath({ hunger: 'Menu completo', allergens: ['Glutine'], wine: 'Rosso', budget: 'Senza limiti' });
+    expect(screen.getByRole('heading', { name: 'Ecco cosa ti propongo' })).toBeInTheDocument();
     const ids = rowIds();
     expect(ids.length).toBe(4);
     for (const id of ids) {
@@ -96,7 +96,7 @@ describe('Percorso guidato', () => {
 
   test('"Cambia" sostituisce una sola riga', () => {
     renderSheet();
-    answerPath({ hunger: 'Tanta', wine: 'Fai tu', budget: 'Senza limiti' });
+    answerPath({ hunger: 'Menu completo', wine: 'Scegli tu', budget: 'Senza limiti' });
     const before = rowIds();
     fireEvent.click(within(pathRows()[1]).getByRole('button', { name: /^Cambia/ }));
     const after = rowIds();
@@ -107,7 +107,7 @@ describe('Percorso guidato', () => {
 
   test('"♡ Salva tutto" mette in "La mia selezione" piatti e vino', () => {
     renderSheet();
-    answerPath({ hunger: 'Normale', wine: 'Rosso', budget: 'Senza limiti' });
+    answerPath({ hunger: 'Due o tre piatti', wine: 'Rosso', budget: 'Senza limiti' });
     const ids = rowIds();
     const wineId = screen.getByTestId('path-wine').getAttribute('data-dish-id');
     expect(wineId).toBeTruthy();
@@ -120,20 +120,20 @@ describe('Percorso guidato', () => {
 
   test('budget superato: avviso "Il percorso più vicino al tuo budget"', () => {
     renderSheet();
-    answerPath({ hunger: 'Tanta', wine: 'Rosso', budget: '~30 €' });
+    answerPath({ hunger: 'Menu completo', wine: 'Rosso', budget: 'Circa 30 €' });
     expect(screen.getByText('Il percorso più vicino al tuo budget')).toBeInTheDocument();
   });
 
   test('nessun piatto adatto: messaggio gentile', () => {
     renderSheet();
-    answerPath({ hunger: 'Spuntino', diet: 'Vegano', wine: 'Niente vino', budget: 'Senza limiti' });
+    answerPath({ hunger: 'Un piatto solo', diet: 'Vegano', wine: 'No, grazie', budget: 'Senza limiti' });
     expect(screen.getByText('Non trovo piatti adatti alle tue scelte: chiedi pure allo staff.')).toBeInTheDocument();
     expect(screen.queryAllByTestId('path-row')).toHaveLength(0);
   });
 
   test('"Ricomincia" torna alla prima domanda e non ripropone lo stesso percorso', () => {
     renderSheet();
-    const choice: PathChoice = { hunger: 'Normale', wine: 'Rosso', budget: 'Senza limiti' };
+    const choice: PathChoice = { hunger: 'Due o tre piatti', wine: 'Rosso', budget: 'Senza limiti' };
     answerPath(choice);
     const first = [...rowIds(), screen.getByTestId('path-wine').getAttribute('data-dish-id')].join('|');
     choose('Ricomincia');
@@ -144,7 +144,7 @@ describe('Percorso guidato', () => {
 
   test('un piatto del percorso diventa esaurito: il percorso si aggiorna e non lo cita più', () => {
     renderSheet();
-    answerPath({ hunger: 'Normale', wine: 'Rosso', budget: 'Senza limiti' });
+    answerPath({ hunger: 'Due o tre piatti', wine: 'Rosso', budget: 'Senza limiti' });
     const gone = rowIds()[0]!;
     act(() => update(s => { s.dishes.find(d => d.id === gone)!.available = false; }));
     expect(rowIds()).not.toContain(gone);
@@ -153,14 +153,14 @@ describe('Percorso guidato', () => {
 
   test('escludendo i solfiti nessun calice nel percorso (C1)', () => {
     renderSheet();
-    expect(screen.getByRole('heading', { name: 'Che fame hai?' })).toBeInTheDocument();
-    choose(/^Normale/);
+    expect(screen.getByRole('heading', { name: 'Quanto vuoi mangiare?' })).toBeInTheDocument();
+    choose(/^Due o tre piatti/);
     choose('Altri…');
     choose('Anidride solforosa e solfiti');
     choose('Continua');
-    choose('Fai tu');
+    choose(/^Scegli tu/);
     choose('Senza limiti');
-    expect(screen.getByRole('heading', { name: 'Ecco il tuo percorso' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Ecco cosa ti propongo' })).toBeInTheDocument();
     expect(screen.queryByTestId('path-wine')).toBeNull();
     expect(screen.queryByText('Calice del Maître')).toBeNull();
     choose(/Salva tutto/);
@@ -169,7 +169,7 @@ describe('Percorso guidato', () => {
 
   test('il calice del percorso dichiara un allergene escluso: il percorso si ricompone senza (C1)', () => {
     renderSheet();
-    answerPath({ hunger: 'Normale', allergens: ['Glutine'], wine: 'Rosso', budget: 'Senza limiti' });
+    answerPath({ hunger: 'Due o tre piatti', allergens: ['Glutine'], wine: 'Rosso', budget: 'Senza limiti' });
     const wineId = screen.getByTestId('path-wine').getAttribute('data-dish-id')!;
     act(() => update(s => { s.dishes.find(d => d.id === wineId)!.allergens = ['solfiti', 'glutine']; }));
     expect(screen.queryByTestId('path-wine')?.getAttribute('data-dish-id')).not.toBe(wineId);
@@ -179,17 +179,17 @@ describe('Percorso guidato', () => {
     render(<ClientApp />);
     choose('Sfoglia il menu');
     fireEvent.click(screen.getByRole('button', { name: 'Chiedi al Maître…' }));
-    answerPath({ hunger: 'Tanta', wine: 'Fai tu', budget: 'Senza limiti' });
+    answerPath({ hunger: 'Menu completo', wine: 'Scegli tu', budget: 'Senza limiti' });
     const gone = rowIds()[0]!;
     act(() => update(s => { s.dishes = s.dishes.filter(d => d.id !== gone); }));
-    expect(screen.getByRole('heading', { name: 'Ecco il tuo percorso' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Ecco cosa ti propongo' })).toBeInTheDocument();
     expect(rowIds()).not.toContain(gone);
     expect(pathRows().length).toBeGreaterThan(0);
   });
 
   test('tocco su una riga del percorso porta al piatto', () => {
     const { onOpenDish } = renderSheet();
-    answerPath({ hunger: 'Spuntino', wine: 'Niente vino', budget: 'Senza limiti' });
+    answerPath({ hunger: 'Un piatto solo', wine: 'No, grazie', budget: 'Senza limiti' });
     const id = rowIds()[0]!;
     const name = getState().dishes.find(d => d.id === id)!.name;
     fireEvent.click(within(pathRows()[0]).getByRole('button', { name: new RegExp(name) }));
@@ -205,11 +205,11 @@ describe('Domanda libera', () => {
 
   test('"ciao" → testo di ripiego e pulsante "Guidami" che apre il percorso', () => {
     renderSheet();
-    choose(/^Normale/);
+    choose(/^Due o tre piatti/);
     ask('ciao');
     expect(screen.getByText(FALLBACK_TEXT)).toBeInTheDocument();
     choose('Guidami');
-    expect(screen.getByRole('heading', { name: 'Che fame hai?' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Quanto vuoi mangiare?' })).toBeInTheDocument();
   });
 
   test('risposta con al massimo 3 schede toccabili che portano al piatto', () => {
@@ -445,7 +445,7 @@ describe('scorrimento del pannello', () => {
   test('quando compare il percorso il pannello torna in cima al percorso', () => {
     render(<AssistantSheet open onClose={() => {}} onOpenDish={() => {}} />);
     const scrollTo = spyScroll();
-    answerPath({ hunger: 'Normale', wine: 'Fai tu', budget: 'Senza limiti' });
+    answerPath({ hunger: 'Due o tre piatti', wine: 'Scegli tu', budget: 'Senza limiti' });
     expect(scrollTo).toHaveBeenCalled();
   });
 });
@@ -458,7 +458,7 @@ describe('Il Maître nella barra in basso', () => {
     expect(bar).toHaveTextContent('Come posso esserti utile…');
     fireEvent.click(bar);
     const sheet = screen.getByRole('dialog', { name: 'Chiedi al Maître' });
-    expect(within(sheet).getByRole('heading', { name: 'Che fame hai?' })).toBeInTheDocument();
+    expect(within(sheet).getByRole('heading', { name: 'Quanto vuoi mangiare?' })).toBeInTheDocument();
     expect(within(sheet).getByRole('textbox')).toBeInTheDocument();
   });
 });

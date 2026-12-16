@@ -1219,3 +1219,13 @@ a.info__call { color: var(--text); text-decoration: none; }
 .maitre-card .row__main { gap: 3px; }
 .maitre-card .row__name { font-size: 16.5px; }
 .maitre-card .row__price { align-items: flex-start; font-size: 13.5px; }
+
+/* Le 4 domande: avanzamento, risposte già date (toccabili) e una riga di spiegazione. */
+.question__bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 2px 0 14px; }
+.question__bar span { height: 4px; border-radius: 4px; background: rgba(245, 239, 230, 0.14); }
+.question__bar span.is-on { background: var(--accent); }
+.question__recap { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; }
+.question__recap button { min-height: 34px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: rgba(245, 239, 230, 0.06); color: var(--muted); font: inherit; font-size: 12.5px; cursor: pointer; }
+.question__help { margin: 0 0 14px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.question__group { margin: 14px 0 8px; font-size: 13px; font-weight: 500; }
+.chips--exclude .chip[aria-pressed='true']::before { content: '✕ '; }
