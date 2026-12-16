@@ -111,17 +111,14 @@ function DetailsBody({ dish, onOpenDish, onOpenWine, noPhoto }: { dish: Dish; on
       {/* Un riquadro solo: il Maître consiglia e, sotto, ciò che ha consigliato si salva al volo. */}
       {hasPair && (
         <section className="maitre-card" aria-label="Il consiglio del Maître">
-          <button
-            type="button" className="maitre-note" data-testid="maitre-note"
-            onClick={() => (wine && onOpenWine ? onOpenWine(dish.id) : side && onOpenDish(side.id))}
-          >
+          <div className="maitre-note" data-testid="maitre-note">
             <MaitrePortrait />
             <span className="maitre-note__text">
               <MaitreText text={maitreLine(showWine ? wine : null, showSide ? side : null, sideCourse)} />
             </span>
-          </button>
+          </div>
           {showSide && side && <PairRow dish={side} price={priceText(side)} onOpen={() => onOpenDish(side.id)} />}
-          {showWine && wine && onOpenWine && <PairRow dish={wine} price={glassOrBottle(wine)} onOpen={() => onOpenWine(dish.id)} />}
+          {showWine && wine && onOpenWine && <PairRow dish={wine} price={priceText(wine)} onOpen={() => onOpenWine(dish.id)} />}
         </section>
       )}
 

@@ -432,12 +432,15 @@ describe('Scheda del piatto', () => {
     expect(within(sheet).getByTestId('maitre-note')).toBeInTheDocument();
   });
 
-  test('il tocco sul messaggio del Maître apre la scheda del vino', () => {
+  test('il messaggio del Maître non è un pulsante: il vino si apre dalla sua riga, con calice e bottiglia', () => {
     const sheet = openDetails(/Battuta di Fassona/);
+    expect(within(sheet).getByTestId('maitre-note').tagName).not.toBe('BUTTON');
     fireEvent.click(within(sheet).getByTestId('maitre-note'));
-    const pair = screen.getByRole('dialog');
-    expect(pair).toHaveTextContent('Il Maître consiglia');
-    expect(pair).toHaveTextContent('Franciacorta Brut Cuvée Prestige');
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    const row = within(sheet).getByRole('button', { name: /^Franciacorta/ });
+    expect(row).toHaveTextContent(/Calice 12 · Bottiglia \d+/);
+    fireEvent.click(row);
+    expect(screen.getByRole('dialog')).toHaveTextContent('Franciacorta Brut Cuvée Prestige');
   });
 
   test('il pulsante VINO mostra solo i vini consigliati per quel piatto (uno o più), ciascuno salvabile', () => {
