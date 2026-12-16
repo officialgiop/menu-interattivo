@@ -8,7 +8,7 @@ import type { AllergenId, Course, Dish, MenuState } from '../domain/types';
 import { setQty, useOrder } from '../store/orderStore';
 import { useMenu } from '../store/useMenu';
 import { Icons, WINE_TYPE_LABELS } from './DishSlide';
-import { MaitreMark } from './MaitreMark';
+import { MaitrePortrait } from './MaitreMark';
 import { MediaThumb } from './MediaView';
 import { Sheet } from './Sheet';
 
@@ -149,7 +149,7 @@ export function AssistantSheet({ open, onClose, onOpenDish }: AssistantSheetProp
     <Sheet open={open} onClose={onClose} title="Chiedi al Maître">
       <div className="assistant">
         <div className="assistant__hello">
-          <MaitreMark />
+          <MaitrePortrait />
           <p>Buonasera, sono il tuo Maître. Dimmi cosa cerchi, oppure lasciati guidare.</p>
         </div>
 

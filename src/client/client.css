@@ -1217,3 +1217,7 @@ a.info__call { color: var(--text); text-decoration: none; }
 /* «Filtri» scritto per intero: una pastiglia al posto del tondo. */
 .filters-btn { width: auto; padding: 0 11px; border-radius: 999px; font: inherit; font-size: 13px; }
 @media (max-width: 359px) { .topbar__brand { font-size: 17px; padding: 6px 2px; } }
+.maitre-portrait { flex: none; width: 92px; height: 92px; overflow: hidden; border: 1.5px solid var(--accent); border-radius: 50%; }
+.client .maitre-portrait svg { display: block; width: 100%; height: 100%; fill: initial; stroke: none; }
+.client .maitre-portrait g { fill: none; stroke: #3a2c22; }
+.client .maitre-portrait g path:nth-child(3) { stroke: #c99470; }
