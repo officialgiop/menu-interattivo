@@ -77,7 +77,7 @@ interface TabBarProps {
   children?: ReactNode;
 }
 
-/** Barra in basso, come nelle app di video brevi: il campo per il Maître e sotto le voci principali. */
+/** Barra in basso, come nelle app di video brevi: le voci principali e, sulla stessa riga, il campo per il Maître. */
 /** Il campo per scrivere al Maître, sempre in vista. La «M» (o l'invio a vuoto) apre il percorso guidato. */
 function AskBar({ onMaitre }: { onMaitre: (question?: string) => void }) {
   const [text, setText] = useState('');
@@ -95,9 +95,9 @@ function AskBar({ onMaitre }: { onMaitre: (question?: string) => void }) {
       <button type="button" className="dock-ask__mark" aria-label="Chiedi al Maître…" onClick={() => onMaitre()}>M</button>
       <input
         className="dock-ask__input" type="text" value={text} onChange={e => setText(e.target.value)}
-        placeholder="Chiedi al Maître…" aria-label="Scrivi al Maître" enterKeyHint="send" autoComplete="off"
+        placeholder="Chiedi al Maître" aria-label="Scrivi al Maître" enterKeyHint="send" autoComplete="off"
       />
-      <button type="submit" className="dock-ask__send" aria-label="Invia al Maître">
+      <button type="submit" className="dock-ask__send" aria-label="Invia al Maître" hidden={text.trim() === ''}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" /></svg>
       </button>
     </form>
@@ -120,11 +120,11 @@ export function TabBar(p: TabBarProps) {
   return (
     <div className="assistant-dock">
       {p.children && <div className="assistant-dock__nudge">{p.children}</div>}
-      <AskBar onMaitre={p.onMaitre} />
       <nav className="tabbar" aria-label="Navigazione principale">
         {item('home', 'Home', Icons.home(), p.onHome, 'Home')}
         {item('menu', 'Menu', Icons.photo(), p.onMenu, 'Menu')}
         {item('list', 'Classico', Icons.list(), p.onList, 'Menu classico')}
+        <AskBar onMaitre={p.onMaitre} />
       </nav>
     </div>
   );
