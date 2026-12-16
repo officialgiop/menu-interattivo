@@ -1195,3 +1195,14 @@ a.info__call { color: var(--text); text-decoration: none; }
 .index__sticky .filters > .chips > .chip::before { content: ''; position: absolute; inset: -5px 0; }
 .index__sticky .tabs { margin-top: 0; }
 .index__sticky .tabs__tab { min-height: 0; padding-top: 10px; padding-bottom: 10px; }
+/* Il fuoco si vede dal bordo tondo del campo (:focus-within), non da un riquadro squadrato. */
+.client .dock-ask__input:focus-visible { outline: none; }
+/* Telefoni stretti: senza icone nel selettore, il campo resta leggibile. */
+@media (max-width: 374px) {
+  .viewseg__item svg { display: none; }
+  .tabbar { padding-left: 6px; padding-right: 6px; }
+}
+/* Solo iPhone: con la tastiera aperta la pastiglia dell'indirizzo di Safari copre il fondo della barra. */
+@supports (-webkit-touch-callout: none) {
+  .client .tabbar:has(.dock-ask__input:focus) { padding-bottom: 24px; }
+}
