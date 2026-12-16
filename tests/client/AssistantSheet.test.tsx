@@ -177,6 +177,7 @@ describe('Percorso guidato', () => {
 
   test('un piatto del percorso viene eliminato: niente schermo bianco, il percorso si ricompone (C3)', () => {
     render(<ClientApp />);
+    choose('Sfoglia il menu');
     fireEvent.click(screen.getByRole('button', { name: 'Chiedi al Maître…' }));
     answerPath({ hunger: 'Tanta', wine: 'Fai tu', budget: 'Senza limiti' });
     const gone = rowIds()[0]!;
@@ -233,6 +234,7 @@ describe('Domanda libera', () => {
 describe('Assistente dentro il menu', () => {
   test('la barra apre il pannello; una scheda della risposta porta al piatto nella vista immersiva', () => {
     render(<ClientApp />);
+    choose('Sfoglia il menu');
     choose('Chiedi al Maître…');
     const sheet = screen.getByRole('dialog', { name: 'Chiedi al Maître' });
     fireEvent.change(within(sheet).getByRole('textbox'), { target: { value: 'carbonara' } });
@@ -379,6 +381,7 @@ describe('Suggerimenti spontanei', () => {
     render(<ClientApp />);
     advance(OPEN_NUDGE_DELAY_MS);
     advance(NUDGE_LIMITS.minGapMs);
+    choose('Sfoglia il menu');
     choose('Chiedi al Maître…');
     act(() => toggleFavorite(dish('Spaghetti alla carbonara').id));
     expect(note()).toBeNull();
@@ -450,6 +453,7 @@ describe('scorrimento del pannello', () => {
 describe('Campo del Maître in fondo allo schermo', () => {
   test('si scrive e si invia senza aprire prima il pannello: si apre con la risposta', () => {
     render(<ClientApp />);
+    choose('Sfoglia il menu');
     fireEvent.change(screen.getByRole('textbox', { name: 'Scrivi al Maître' }), { target: { value: 'carbonara' } });
     fireEvent.click(screen.getByRole('button', { name: 'Invia al Maître' }));
     const sheet = screen.getByRole('dialog', { name: 'Chiedi al Maître' });

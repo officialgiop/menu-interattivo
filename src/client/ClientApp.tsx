@@ -68,6 +68,8 @@ export type TabId = 'menu' | 'list';
 interface TabBarProps {
   /** Voce evidenziata. */
   current: TabId | null;
+  /** Sulla home la barra non c'è: restano solo le note del Maître. */
+  showBar: boolean;
   onMenu: () => void;
   /** Apre il Maître; con una domanda, la invia subito. */
   onMaitre: (question?: string) => void;
@@ -119,15 +121,17 @@ export function TabBar(p: TabBarProps) {
   return (
     <div className="assistant-dock">
       {p.children && <div className="assistant-dock__nudge">{p.children}</div>}
-      <nav className="tabbar" aria-label="Navigazione principale">
-        {/* Due modi di vedere lo stesso menu: la voce attiva è evidenziata. */}
-        <div className="viewseg" role="group" aria-label="Menu">
-          <span className="viewseg__title" aria-hidden="true">Menu</span>
-          {item('menu', 'Foto', Icons.photo(), p.onMenu)}
-          {item('list', 'Lista', Icons.list(), p.onList)}
-        </div>
-        <AskBar onMaitre={p.onMaitre} />
-      </nav>
+      {p.showBar && (
+        <nav className="tabbar" aria-label="Navigazione principale">
+          {/* Due modi di vedere lo stesso menu: la voce attiva è evidenziata. */}
+          <div className="viewseg" role="group" aria-label="Menu">
+            <span className="viewseg__title" aria-hidden="true">Menu</span>
+            {item('menu', 'Foto', Icons.photo(), p.onMenu)}
+            {item('list', 'Lista', Icons.list(), p.onList)}
+          </div>
+          <AskBar onMaitre={p.onMaitre} />
+        </nav>
+      )}
     </div>
   );
 }
@@ -280,6 +284,7 @@ export function ClientApp() {
 
       {/* Ogni consiglio (nota sopra la barra) si apre come scheda sopra la slide corrente, come i dettagli: mai un cambio di menu. */}
       <TabBar
+        showBar={inMenu}
         current={tabCurrent}
         onMenu={() => { closeSheet(); enterCategory(categoryId ?? categories[0]?.id ?? '', 'scroll'); }}
         onMaitre={q => {

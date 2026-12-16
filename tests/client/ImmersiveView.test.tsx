@@ -547,9 +547,10 @@ describe('Home: il locale', () => {
 });
 
 describe('Barra in basso: Menu', () => {
-  test('"Foto" porta alla vista fotografica, anche da lista e dalla home', () => {
+  test('"Foto" porta alla vista fotografica, anche dalla lista; sulla home la barra non c\'è', () => {
     render(<ClientApp />);
-    fireEvent.click(screen.getByRole('button', { name: 'Menu foto' }));
+    expect(screen.queryByRole('button', { name: 'Menu foto' })).not.toBeInTheDocument(); // sulla home niente barra
+    fireEvent.click(screen.getByRole('button', { name: 'Sfoglia il menu' }));
     expect(screen.getByTestId('immersive')).toBeInTheDocument();
     toList();
     expect(screen.getByTestId('listview')).toBeInTheDocument();
