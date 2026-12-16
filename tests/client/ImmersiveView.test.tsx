@@ -7,10 +7,10 @@ import { getOrder } from '../../src/store/orderStore';
 import { ALLERGEN_DISCLAIMER } from '../../src/domain/allergens';
 import { emptyCategoryMessage, NO_FILTERS } from '../../src/domain/selectors';
 
-/** Il cambio vista sta nella barra in basso: «Menu» (foto) e «Classico» (lista). */
+/** Il cambio vista sta nella barra in basso: selettore «Foto» / «Lista». */
 const switchView = (name: string) => { fireEvent.click(screen.getByRole('button', { name })); };
-const toList = () => switchView('Menu classico');
-const toScroll = () => switchView('Menu');
+const toList = () => switchView('Menu lista');
+const toScroll = () => switchView('Menu foto');
 import { SEED } from '../../src/data/seed';
 
 // Questi test verificano l'avvertenza sugli allergeni: la accendono, perché nell'app è spenta (SHOW_ALLERGEN_DISCLAIMER).
@@ -547,15 +547,15 @@ describe('Home: il locale', () => {
 });
 
 describe('Barra in basso: Menu', () => {
-  test('"Menu" porta alla vista fotografica, anche da lista e dalla home', () => {
+  test('"Foto" porta alla vista fotografica, anche da lista e dalla home', () => {
     render(<ClientApp />);
-    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Menu foto' }));
     expect(screen.getByTestId('immersive')).toBeInTheDocument();
     toList();
     expect(screen.getByTestId('listview')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Menu foto' }));
     expect(screen.getByTestId('immersive')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Menu classico' })).toHaveTextContent('Classico');
+    expect(screen.getByRole('button', { name: 'Menu lista' })).toHaveTextContent('Lista');
   });
 });
 

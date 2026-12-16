@@ -76,7 +76,6 @@ interface TabBarProps {
   children?: ReactNode;
 }
 
-/** Barra in basso, come nelle app di video brevi: le voci principali e, sulla stessa riga, il campo per il Maître. */
 /** Il campo per scrivere al Maître, sempre in vista. La «M» (o l'invio a vuoto) apre il percorso guidato. */
 function AskBar({ onMaitre }: { onMaitre: (question?: string) => void }) {
   const [text, setText] = useState('');
@@ -103,25 +102,30 @@ function AskBar({ onMaitre }: { onMaitre: (question?: string) => void }) {
   );
 }
 
+/** Barra in basso: il selettore Foto / Lista e, sulla stessa riga, il campo per il Maître. */
 export function TabBar(p: TabBarProps) {
-  const item = (id: TabId, label: string, icon: ReactNode, onClick: () => void, aria: string) => (
+  const item = (id: TabId, label: string, icon: ReactNode, onClick: () => void) => (
     <button
       type="button"
-      className={`tabbar__item${p.current === id ? ' is-current' : ''}`}
-      aria-label={aria}
+      className={`viewseg__item${p.current === id ? ' is-current' : ''}`}
+      aria-label={`Menu ${label.toLowerCase()}`}
       aria-current={p.current === id ? 'page' : undefined}
       onClick={onClick}
     >
-      <span className="tabbar__icon">{icon}</span>
-      <span className="tabbar__label">{label}</span>
+      {icon}
+      <span>{label}</span>
     </button>
   );
   return (
     <div className="assistant-dock">
       {p.children && <div className="assistant-dock__nudge">{p.children}</div>}
       <nav className="tabbar" aria-label="Navigazione principale">
-        {item('menu', 'Menu', Icons.photo(), p.onMenu, 'Menu')}
-        {item('list', 'Classico', Icons.list(), p.onList, 'Menu classico')}
+        {/* Due modi di vedere lo stesso menu: la voce attiva è evidenziata. */}
+        <div className="viewseg" role="group" aria-label="Menu">
+          <span className="viewseg__title" aria-hidden="true">Menu</span>
+          {item('menu', 'Foto', Icons.photo(), p.onMenu)}
+          {item('list', 'Lista', Icons.list(), p.onList)}
+        </div>
         <AskBar onMaitre={p.onMaitre} />
       </nav>
     </div>

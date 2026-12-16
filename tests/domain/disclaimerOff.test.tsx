@@ -5,9 +5,9 @@ import { ALLERGEN_DISCLAIMER, SHOW_ALLERGEN_DISCLAIMER } from '../../src/domain/
 import { answerQuestion } from '../../src/assistant/freeQuestion';
 import { SEED } from '../../src/data/seed';
 
-/** Il cambio vista sta nella barra in basso: «Menu» (foto) e «Classico» (lista). */
+/** Il cambio vista sta nella barra in basso: selettore «Foto» / «Lista». */
 const switchView = (name: string) => { fireEvent.click(screen.getByRole('button', { name })); };
-const toList = () => switchView('Menu classico');
+const toList = () => switchView('Menu lista');
 import { resetDemo } from '../../src/store/menuStore';
 
 // Qui l'interruttore è quello reale dell'app: nessun mock.
