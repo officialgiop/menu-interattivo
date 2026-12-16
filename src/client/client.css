@@ -1211,3 +1211,5 @@ a.info__call { color: var(--text); text-decoration: none; }
 @media (max-width: 374px) {
   .tabbar { padding-left: 6px; padding-right: 6px; }
 }
+
+.filter-sheet { display: flex; flex-direction: column; gap: 22px; }

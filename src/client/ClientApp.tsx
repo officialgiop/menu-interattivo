@@ -14,6 +14,8 @@ import { IndexSheet, OFFERS_TAB } from './IndexSheet';
 import { MaitreMark } from './MaitreMark';
 import { NudgeToast, useNudges } from './NudgeToast';
 import { Icons } from './DishSlide';
+import { Sheet } from './Sheet';
+import { FilterChips } from './FilterChips';
 import { OrderSheet } from './OrderSheet';
 import { Welcome } from './Welcome';
 import { WineSheet } from './WineSheet';
@@ -43,6 +45,7 @@ export type OpenSheet =
   | { kind: 'wine'; dishId: string }
   | { kind: 'order' }
   | { kind: 'assistant' }
+  | { kind: 'filters' }
   | null;
 
 function loadFilters(): Filters {
@@ -240,6 +243,7 @@ export function ClientApp() {
           onClearFilters={() => setFilters(NO_FILTERS)}
           onHome={() => setState(s => ({ ...s, screen: 'welcome' }))}
           onOpenOrder={() => setSheet({ kind: 'order' })}
+          onOpenFilters={() => setSheet({ kind: 'filters' })}
           onOpenDetails={id => setSheet({ kind: 'details', dishId: id, noPhoto: true })}
           onOpenWine={openWine}
           wineHintIds={wineHintIds}
@@ -279,6 +283,12 @@ export function ClientApp() {
       })}
 
       <OrderSheet open={sheet?.kind === 'order'} onClose={closeSheet} onOpenDish={showDish} />
+      <Sheet open={sheet?.kind === 'filters'} onClose={closeSheet} title="Filtri">
+        <div className="filter-sheet">
+          <FilterChips value={state.filters} onChange={setFilters} />
+          <button type="button" className="btn btn--accent btn--block" onClick={closeSheet}>Mostra il menu</button>
+        </div>
+      </Sheet>
       <AssistantSheet open={sheet?.kind === 'assistant'} onClose={closeSheet} onOpenDish={showDish} />
     </div>
   );

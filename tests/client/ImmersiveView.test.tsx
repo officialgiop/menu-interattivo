@@ -560,3 +560,14 @@ describe('Barra in basso: Menu', () => {
   });
 });
 
+
+describe('Filtri accanto a Home', () => {
+  test('il pulsante apre il pannello, e scelto un filtro ne mostra il numero', () => {
+    render(<ClientApp />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sfoglia il menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri (0)' }));
+    const sheet = screen.getByRole('dialog', { name: 'Filtri' });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Vegetariano' }));
+    expect(screen.getByRole('button', { name: 'Filtri (1)' })).toBeInTheDocument();
+  });
+});

@@ -42,6 +42,8 @@ interface ImmersiveViewProps {
   onClearFilters: () => void;
   /** Passa dalle foto alla lista e viceversa. */
   onView: (view: MenuView) => void;
+  /** Apre il pannello dei filtri. */
+  onOpenFilters: () => void;
   onHome: () => void;
   /** Passa alla vista a lista. */
   onOpenOrder: () => void;
@@ -146,6 +148,7 @@ export function ImmersiveView(props: ImmersiveViewProps) {
   };
 
   const active = hasFilters(filters);
+  const filterCount = active ? filtersText(filters).split(', ').length : 0;
   const swipeHandlers = keyboard ? { onTouchStart, onTouchEnd, onPointerDown, onPointerUp, onWheel } : {};
 
   return (
@@ -177,9 +180,15 @@ export function ImmersiveView(props: ImmersiveViewProps) {
 
       <header className="immersive__top">
         <div className="topbar">
-          <button type="button" className="icon-btn glass" aria-label="Home" onClick={props.onHome}>
-            {Icons.home()}
-          </button>
+          <div className="topbar__left">
+            <button type="button" className="icon-btn glass" aria-label="Home" onClick={props.onHome}>
+              {Icons.home()}
+            </button>
+            <button type="button" className="icon-btn glass order-btn" aria-label={`Filtri (${filterCount})`} onClick={props.onOpenFilters}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7" /><circle cx="16" cy="7" r="2.6" /><circle cx="10" cy="17" r="2.6" /></svg>
+              {filterCount > 0 && <span className="order-btn__count">{filterCount}</span>}
+            </button>
+          </div>
           <button type="button" className="topbar__brand" onClick={props.onHome} aria-label={`${menu.identity.name}, torna al benvenuto`}>
             {logoUrl ? <img className="topbar__logo" src={logoUrl} alt={menu.identity.name} /> : menu.identity.name}
           </button>
