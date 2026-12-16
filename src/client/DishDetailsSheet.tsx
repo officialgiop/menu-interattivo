@@ -118,7 +118,7 @@ function DetailsBody({ dish, onOpenDish, onOpenWine, noPhoto }: { dish: Dish; on
             </span>
           </div>
           {showSide && side && <PairRow dish={side} price={priceText(side)} onOpen={() => onOpenDish(side.id)} />}
-          {showWine && wine && onOpenWine && <PairRow dish={wine} price={priceText(wine)} onOpen={() => onOpenWine(dish.id)} />}
+          {showWine && wine && <PairRow dish={wine} price={priceText(wine)} onOpen={() => onOpenDish(wine.id)} />}
         </section>
       )}
 

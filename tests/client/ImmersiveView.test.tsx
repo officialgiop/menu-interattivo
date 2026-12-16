@@ -440,7 +440,9 @@ describe('Scheda del piatto', () => {
     const row = within(sheet).getByRole('button', { name: /^Franciacorta/ });
     expect(row).toHaveTextContent(/Calice 12 · Bottiglia \d+/);
     fireEvent.click(row);
-    expect(screen.getByRole('dialog')).toHaveTextContent('Franciacorta Brut Cuvée Prestige');
+    // Si apre la scheda del vino, sopra quella del piatto.
+    const open = screen.getAllByRole('dialog');
+    expect(open[open.length - 1]).toHaveAttribute('aria-label', 'Franciacorta Brut Cuvée Prestige');
   });
 
   test('il pulsante VINO mostra solo i vini consigliati per quel piatto (uno o più), ciascuno salvabile', () => {
