@@ -8,7 +8,6 @@ import { useMenu } from '../store/useMenu';
 import { AssistantSheet } from './AssistantSheet';
 import { DishDetailsSheet } from './DishDetailsSheet';
 import { ImmersiveView } from './ImmersiveView';
-import { Icons } from './DishSlide';
 import { ListView } from './ListView';
 import type { MenuView } from './ViewSwitch';
 import { IndexSheet, OFFERS_TAB } from './IndexSheet';
@@ -63,17 +62,11 @@ function saveFilters(f: Filters): void {
   try { sessionStorage.setItem(FILTERS_KEY, JSON.stringify(f)); } catch { /* resta in memoria */ }
 }
 
-export type TabId = 'menu' | 'list';
-
 interface TabBarProps {
-  /** Voce evidenziata. */
-  current: TabId | null;
   /** Sulla home la barra non c'è: restano solo le note del Maître. */
   showBar: boolean;
-  onMenu: () => void;
   /** Apre il Maître; con una domanda, la invia subito. */
   onMaitre: (question?: string) => void;
-  onList: () => void;
   /** Nota dei suggerimenti del Maître, sopra la barra. */
   children?: ReactNode;
 }
@@ -104,33 +97,15 @@ function AskBar({ onMaitre }: { onMaitre: (question?: string) => void }) {
   );
 }
 
-/** Barra in basso: il selettore Foto / Lista e, sulla stessa riga, il campo per il Maître. */
+/** Barra in basso: il campo per il Maître, a tutta larghezza. */
 export function TabBar(p: TabBarProps) {
-  const item = (id: TabId, label: string, icon: ReactNode, onClick: () => void) => (
-    <button
-      type="button"
-      className={`viewseg__item${p.current === id ? ' is-current' : ''}`}
-      aria-label={`Menu ${label.toLowerCase()}`}
-      aria-current={p.current === id ? 'page' : undefined}
-      onClick={onClick}
-    >
-      {icon}
-      <span>{label}</span>
-    </button>
-  );
   return (
     <div className="assistant-dock">
       {p.children && <div className="assistant-dock__nudge">{p.children}</div>}
       {p.showBar && (
-        <nav className="tabbar" aria-label="Navigazione principale">
-          {/* Due modi di vedere lo stesso menu: la voce attiva è evidenziata. */}
-          <div className="viewseg" role="group" aria-label="Menu">
-            <span className="viewseg__title" aria-hidden="true">Menu</span>
-            {item('menu', 'Foto', Icons.photo(), p.onMenu)}
-            {item('list', 'Lista', Icons.list(), p.onList)}
-          </div>
+        <div className="tabbar">
           <AskBar onMaitre={p.onMaitre} />
-        </nav>
+        </div>
       )}
     </div>
   );
@@ -239,7 +214,7 @@ export function ClientApp() {
   useEffect(() => { if (panelOpen) nudges.dismiss(); }, [panelOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const inMenu = state.screen === 'immersive' && categoryId !== null;
-  const tabCurrent: TabId | null = !inMenu ? null : state.view === 'list' ? 'list' : 'menu';
+  const switchView = (view: MenuView) => { closeSheet(); enterCategory(categoryId ?? categories[0]?.id ?? '', view); };
 
   const rootStyle = { '--accent': menu.identity.accent, '--on-accent': readableTextOn(menu.identity.accent) } as CSSProperties;
 
@@ -257,6 +232,7 @@ export function ClientApp() {
       ) : state.view === 'list' ? (
         <ListView
           categoryId={categoryId}
+          onView={switchView}
           filters={state.filters}
           onFiltersChange={setFilters}
           onCategory={id => setState(s => ({ ...s, categoryId: id, dishIndex: 0 }))}
@@ -267,6 +243,7 @@ export function ClientApp() {
       ) : (
         <ImmersiveView
           categoryId={categoryId}
+          onView={switchView}
           dishIndex={state.dishIndex}
           filters={state.filters}
           keyboard={openSheet === null}
@@ -285,13 +262,10 @@ export function ClientApp() {
       {/* Ogni consiglio (nota sopra la barra) si apre come scheda sopra la slide corrente, come i dettagli: mai un cambio di menu. */}
       <TabBar
         showBar={inMenu}
-        current={tabCurrent}
-        onMenu={() => { closeSheet(); enterCategory(categoryId ?? categories[0]?.id ?? '', 'scroll'); }}
         onMaitre={q => {
           if (q) setRequest(r => ({ q, n: (r?.n ?? 0) + 1 }));
           setSheet({ kind: 'assistant' });
         }}
-        onList={() => { closeSheet(); enterCategory(categoryId ?? categories[0]?.id ?? '', 'list'); }}
       >
         {nudges.nudge && (
           <NudgeToast key={nudges.nudge.id} nudge={nudges.nudge} onOpen={id => setSheet({ kind: 'details', dishId: id })} onDismiss={nudges.dismiss} />

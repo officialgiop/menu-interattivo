@@ -7,7 +7,7 @@
   --sheet-bg: #17130f;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
-  --dock-h: 80px;
+  --dock-h: 76px;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   position: fixed;
@@ -667,7 +667,7 @@
   padding: calc(10px + var(--safe-t)) 14px 10px;
   background: var(--sheet-bg);
 }
-.listview .index__sticky { top: calc(60px + var(--safe-t)); }
+.listview .index__sticky { top: calc(112px + var(--safe-t)); }
 
 /* Indice */
 .index__sticky { position: sticky; top: -4px; z-index: 1; margin: -4px -22px 0; padding: 4px 22px 0; background: var(--sheet-bg); }
@@ -1169,13 +1169,13 @@
 a.info__call { color: var(--text); text-decoration: none; }
 
 /* Il campo del Maître, sulla stessa riga delle voci */
-.viewseg { position: relative; display: flex; flex: none; gap: 2px; padding: 2px; border: 1px solid rgba(245, 239, 230, 0.2); border-radius: 999px; }
+.viewseg { position: relative; display: flex; flex: none; gap: 2px; width: fit-content; margin: 12px auto 0; padding: 2px; border-radius: 999px; }
 .viewseg__title { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); padding: 0 8px; border-radius: 999px; background: #0f0d0b; font-size: 9.5px; letter-spacing: 0.22em; text-transform: uppercase; line-height: 13px; color: var(--muted); }
-.viewseg__item { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 44px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: rgba(245, 239, 230, 0.66); font: inherit; font-size: 12.5px; cursor: pointer; }
+.viewseg__item { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 92px; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: rgba(245, 239, 230, 0.72); font: inherit; font-size: 12.5px; cursor: pointer; }
 .viewseg__item svg { width: 18px; height: 18px; }
 .viewseg__item.is-current { background: rgba(245, 239, 230, 0.14); color: var(--accent); }
 .dock-ask {
-  display: flex; align-items: center; flex: 1; min-width: 0; margin-left: 4px; padding: 2px;
+  display: flex; align-items: center; flex: 1; min-width: 0; padding: 2px;
   border: 1px solid rgba(245, 239, 230, 0.2); border-radius: 999px;
   background: rgba(245, 239, 230, 0.06);
 }
@@ -1183,7 +1183,7 @@ a.info__call { color: var(--text); text-decoration: none; }
 .dock-ask__mark, .dock-ask__send { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; }
 .dock-ask__mark { background: var(--accent); color: var(--on-accent); font-family: var(--font-title); font-size: 22px; font-style: italic; font-weight: 600; line-height: 1; }
 .dock-ask__input { flex: 1; min-width: 0; width: 100%; height: 44px; padding: 0 2px 0 8px; border: 0; outline: none; background: none; color: var(--text); font: inherit; font-size: 16px; text-overflow: ellipsis; }
-.dock-ask__input::placeholder { color: var(--muted); font-size: 12.5px; }
+.dock-ask__input::placeholder { color: var(--muted); }
 .dock-ask__send { background: none; color: var(--accent); width: 40px; }
 .dock-ask__send[hidden] { display: none; }
 .dock-ask__send svg { width: 20px; height: 20px; stroke-width: 1.8; }
@@ -1197,9 +1197,8 @@ a.info__call { color: var(--text); text-decoration: none; }
 .index__sticky .tabs__tab { min-height: 0; padding-top: 10px; padding-bottom: 10px; }
 /* Il fuoco si vede dal bordo tondo del campo (:focus-within), non da un riquadro squadrato. */
 .client .dock-ask__input:focus-visible { outline: none; }
-/* Telefoni stretti: senza icone nel selettore, il campo resta leggibile. */
+/* Telefoni stretti: un po' più di spazio al campo. */
 @media (max-width: 374px) {
-  .viewseg__item svg { display: none; }
   .tabbar { padding-left: 6px; padding-right: 6px; }
 }
 /* Solo iPhone: con la tastiera aperta la pastiglia dell'indirizzo di Safari copre il fondo della barra. */

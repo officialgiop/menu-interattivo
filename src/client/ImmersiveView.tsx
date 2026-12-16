@@ -1,3 +1,4 @@
+import { ViewSwitch, type MenuView } from './ViewSwitch';
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type TouchEvent, type WheelEvent } from 'react';
 import { dishById, emptyCategoryMessage, menuDishes, visibleCategories, wineFor } from '../domain/selectors';
 import type { Dish, Filters } from '../domain/types';
@@ -39,6 +40,8 @@ interface ImmersiveViewProps {
   onCategory: (categoryId: string) => void;
   onDishIndex: (index: number) => void;
   onClearFilters: () => void;
+  /** Passa dalle foto alla lista e viceversa. */
+  onView: (view: MenuView) => void;
   onHome: () => void;
   /** Passa alla vista a lista. */
   onOpenOrder: () => void;
@@ -182,6 +185,7 @@ export function ImmersiveView(props: ImmersiveViewProps) {
           </button>
           <OrderButton onOpen={props.onOpenOrder} />
         </div>
+        <ViewSwitch current="scroll" onView={props.onView} />
         <CategoryStrip
           categories={categories.map(c => ({ id: c.id, name: c.name }))}
           currentId={category?.id ?? null}

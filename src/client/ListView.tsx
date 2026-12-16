@@ -1,3 +1,4 @@
+import { ViewSwitch, type MenuView } from './ViewSwitch';
 import { useState } from 'react';
 import { useMediaUrl, useMenu } from '../store/useMenu';
 import type { Filters } from '../domain/types';
@@ -10,6 +11,8 @@ interface ListViewProps {
   filters: Filters;
   onFiltersChange: (f: Filters) => void;
   onCategory: (categoryId: string) => void;
+  /** Passa dalle foto alla lista e viceversa. */
+  onView: (view: MenuView) => void;
   onHome: () => void;
   onOpenOrder: () => void;
   /** Tocco su un piatto: ne apre la scheda sopra la lista. */
@@ -41,6 +44,7 @@ export function ListView(props: ListViewProps) {
           </button>
           <OrderButton onOpen={props.onOpenOrder} />
         </div>
+        <ViewSwitch current="list" onView={props.onView} />
       </header>
       <IndexBody
         initialTab={props.categoryId}
