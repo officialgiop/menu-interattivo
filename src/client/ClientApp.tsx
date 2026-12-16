@@ -63,12 +63,11 @@ function saveFilters(f: Filters): void {
   try { sessionStorage.setItem(FILTERS_KEY, JSON.stringify(f)); } catch { /* resta in memoria */ }
 }
 
-export type TabId = 'home' | 'menu' | 'list';
+export type TabId = 'menu' | 'list';
 
 interface TabBarProps {
   /** Voce evidenziata. */
   current: TabId | null;
-  onHome: () => void;
   onMenu: () => void;
   /** Apre il Maître; con una domanda, la invia subito. */
   onMaitre: (question?: string) => void;
@@ -121,7 +120,6 @@ export function TabBar(p: TabBarProps) {
     <div className="assistant-dock">
       {p.children && <div className="assistant-dock__nudge">{p.children}</div>}
       <nav className="tabbar" aria-label="Navigazione principale">
-        {item('home', 'Home', Icons.home(), p.onHome, 'Home')}
         {item('menu', 'Menu', Icons.photo(), p.onMenu, 'Menu')}
         {item('list', 'Classico', Icons.list(), p.onList, 'Menu classico')}
         <AskBar onMaitre={p.onMaitre} />
@@ -233,7 +231,7 @@ export function ClientApp() {
   useEffect(() => { if (panelOpen) nudges.dismiss(); }, [panelOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const inMenu = state.screen === 'immersive' && categoryId !== null;
-  const tabCurrent: TabId = !inMenu ? 'home' : state.view === 'list' ? 'list' : 'menu';
+  const tabCurrent: TabId | null = !inMenu ? null : state.view === 'list' ? 'list' : 'menu';
 
   const rootStyle = { '--accent': menu.identity.accent, '--on-accent': readableTextOn(menu.identity.accent) } as CSSProperties;
 
@@ -279,7 +277,6 @@ export function ClientApp() {
       {/* Ogni consiglio (nota sopra la barra) si apre come scheda sopra la slide corrente, come i dettagli: mai un cambio di menu. */}
       <TabBar
         current={tabCurrent}
-        onHome={() => { closeSheet(); setState(s => ({ ...s, screen: 'welcome' })); }}
         onMenu={() => { closeSheet(); enterCategory(categoryId ?? categories[0]?.id ?? '', 'scroll'); }}
         onMaitre={q => {
           if (q) setRequest(r => ({ q, n: (r?.n ?? 0) + 1 }));

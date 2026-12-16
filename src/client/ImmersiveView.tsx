@@ -174,7 +174,9 @@ export function ImmersiveView(props: ImmersiveViewProps) {
 
       <header className="immersive__top">
         <div className="topbar">
-          <span aria-hidden="true" />
+          <button type="button" className="icon-btn glass" aria-label="Home" onClick={props.onHome}>
+            {Icons.home()}
+          </button>
           <button type="button" className="topbar__brand" onClick={props.onHome} aria-label={`${menu.identity.name}, torna al benvenuto`}>
             {logoUrl ? <img className="topbar__logo" src={logoUrl} alt={menu.identity.name} /> : menu.identity.name}
           </button>

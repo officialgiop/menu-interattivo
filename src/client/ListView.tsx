@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMediaUrl, useMenu } from '../store/useMenu';
 import type { Filters } from '../domain/types';
 import { IndexBody, OFFERS_TAB } from './IndexSheet';
+import { Icons } from './DishSlide';
 import { OrderButton } from './ImmersiveView';
 
 interface ListViewProps {
@@ -32,7 +33,9 @@ export function ListView(props: ListViewProps) {
     <div className="listview" data-testid="listview">
       <header className="listview__top">
         <div className="topbar">
-          <span aria-hidden="true" />
+          <button type="button" className="icon-btn glass" aria-label="Home" onClick={props.onHome}>
+            {Icons.home()}
+          </button>
           <button type="button" className="topbar__brand" onClick={props.onHome} aria-label={`${menu.identity.name}, torna al benvenuto`}>
             {logoUrl ? <img className="topbar__logo" src={logoUrl} alt={menu.identity.name} /> : menu.identity.name}
           </button>
