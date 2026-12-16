@@ -103,7 +103,7 @@ function DetailsBody({ dish, onOpenDish, onOpenWine, noPhoto }: { dish: Dish; on
       {allergens && allergens.length > 0 && (
         <ul className="allergen-list">
           {allergens.map(a => (
-            <li key={a.id}><span className="allergen-list__icon" aria-hidden="true">{a.icon}</span>{a.label}</li>
+            <li key={a.id}><span className="allergen-list__icon" aria-hidden="true">{a.icon}</span>{a.id === 'solfiti' ? 'Solfiti' : a.label}</li>
           ))}
         </ul>
       )}
