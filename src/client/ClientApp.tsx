@@ -95,7 +95,7 @@ function AskBar({ onMaitre }: { onMaitre: (question?: string) => void }) {
       <button type="button" className="dock-ask__mark" aria-label="Chiedi al Maître…" onClick={() => onMaitre()}>M</button>
       <input
         className="dock-ask__input" type="text" value={text} onChange={e => setText(e.target.value)}
-        placeholder="Chiedi al Maître" aria-label="Scrivi al Maître" enterKeyHint="send" autoComplete="off"
+        placeholder="Cerca o chiedi al Maître" aria-label="Scrivi al Maître" enterKeyHint="send" autoComplete="off"
       />
       <button type="submit" className="dock-ask__send" aria-label="Invia al Maître" hidden={text.trim() === ''}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" /></svg>

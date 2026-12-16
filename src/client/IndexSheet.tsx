@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ALLERGEN_DISCLAIMER, SHOW_ALLERGEN_DISCLAIMER } from '../domain/allergens';
 import { formatAmount } from '../domain/format';
-import { activeOffers, dishById, emptyCategoryMessage, isOffered, menuDishes, searchDishes, visibleCategories, visibleDishes } from '../domain/selectors';
+import { activeOffers, dishById, emptyCategoryMessage, isOffered, menuDishes, visibleCategories, visibleDishes } from '../domain/selectors';
 import type { Dish, Filters } from '../domain/types';
 import { useMenu } from '../store/useMenu';
 import { AllergenIcons, Icons } from './DishSlide';
@@ -44,27 +44,12 @@ export function IndexBody({ initialTab, filters, onFiltersChange, onPickDish, on
 
   const tabs = [...categories.map(c => ({ id: c.id, name: c.name })), { id: OFFERS_TAB, name: 'Offerte' }];
   const dishes = current ? menuDishes(menu, current.id, filters) : [];
-  const [query, setQuery] = useState('');
-  const searching = query.trim().length > 0;
-  const found = searching ? searchDishes(menu, query, filters) : [];
 
   return (
     <div className="index">
       <div className="index__sticky">
-        <div className="search">
-          <span className="search__icon" aria-hidden="true">{Icons.search()}</span>
-          <input
-            type="search"
-            className="search__input"
-            placeholder="Cerca un piatto o un ingrediente"
-            aria-label="Cerca nel menu"
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-          />
-          {searching && <button type="button" className="search__clear" aria-label="Cancella la ricerca" onClick={() => setQuery('')}>✕</button>}
-        </div>
         <FilterChips value={filters} onChange={onFiltersChange} />
-        <div className="tabs" hidden={searching} role="tablist" aria-label="Categorie">
+        <div className="tabs" role="tablist" aria-label="Categorie">
           {tabs.map(t => (
             <button
               key={t.id}
@@ -81,14 +66,7 @@ export function IndexBody({ initialTab, filters, onFiltersChange, onPickDish, on
         </div>
       </div>
 
-      {searching && (
-        <div className="index__panel" aria-live="polite">
-          {found.length === 0
-            ? <p className="index__empty">Nessun piatto trovato per «{query.trim()}»</p>
-            : <ul className="rows">{found.map(d => <li key={d.id}><DishRow dish={d} onPick={() => onPickDish(d.id)} /></li>)}</ul>}
-        </div>
-      )}
-      <div role="tabpanel" className="index__panel" hidden={searching}>
+      <div role="tabpanel" className="index__panel">
         {current && dishes.length === 0 && <p className="index__empty">{emptyCategoryMessage(current, filters)}</p>}
         {current && dishes.length > 0 && hint && <p className="index__hint">{Icons.touch()}{hint}</p>}
         {current && dishes.length > 0 && (

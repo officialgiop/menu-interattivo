@@ -1,6 +1,6 @@
 import { ALLERGENS, disclaimerTail } from '../domain/allergens';
 import { dishPrice, formatPrice } from '../domain/format';
-import { isOffered, isSeafood, matchesFilters, NO_FILTERS } from '../domain/selectors';
+import { searchDishes, isOffered, isSeafood, matchesFilters, NO_FILTERS } from '../domain/selectors';
 import type { AllergenId, Course, Dish, Filters, MenuState, Tag, WineType } from '../domain/types';
 import { dishScore } from './path';
 
@@ -356,6 +356,12 @@ export function answerQuestion(s: MenuState, question: string): Answer {
     return ids.length > 0
       ? { kind: 'answer', text: 'Oggi ti consiglio:', dishIds: ids }
       : { kind: 'answer', text: NO_MATCH_TEXT, dishIds: [] };
+  }
+
+  // 5. Ricerca semplice: nome del piatto o parole della descrizione.
+  if (q.trim().length >= 3) {
+    const found = searchDishes(s, question, NO_FILTERS).filter(d => isOffered(s, d)).slice(0, MAX_DISHES).map(d => d.id);
+    if (found.length > 0) return { kind: 'answer', text: 'Ho trovato questi:', dishIds: found };
   }
 
   return { kind: 'fallback', text: FALLBACK_TEXT, dishIds: [] };
