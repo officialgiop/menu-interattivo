@@ -1,6 +1,6 @@
 import { DEFAULT_PUSHED_LABEL, dishPrice } from '../domain/format';
-import { dishById, isOffered, wineFor } from '../domain/selectors';
-import type { AllergenId, Course, Dish, MenuState, WineType } from '../domain/types';
+import { courseOf as dishCourse, dishById, isOffered, isSeafood, NEXT_COURSE, recommendable, sideFor, wineFor } from '../domain/selectors';
+import type { AllergenId, Course, Dish, MenuState, WineType, Filters } from '../domain/types';
 
 export interface PathAnswers {
   hunger: 'spuntino' | 'normale' | 'tanta';
@@ -34,6 +34,23 @@ export function respectsNeeds(d: Dish, a: Pick<PathAnswers, 'allergens' | 'diet'
   if (a.diet === 'vegano') return d.tags.includes('vegano');
   if (a.diet === 'vegetariano') return d.tags.includes('vegetariano') || d.tags.includes('vegano');
   return true;
+}
+
+/**
+ * Il piatto da proporre dopo `d` con i filtri accesi: quello abbinato se va bene; se i filtri lo escludono,
+ * un altro della stessa portata che li rispetta (stesso "mondo", mare con mare, quando c'è).
+ */
+export function safeSideFor(s: MenuState, d: Dish, f: Filters): Dish | null {
+  const safe = recommendable(s, f);
+  const paired = sideFor(safe, d);
+  if (paired) return paired;
+  const excluded = sideFor(s, d);
+  if (!excluded) return null;
+  const course = dishCourse(s, excluded) ?? NEXT_COURSE[dishCourse(s, d)!];
+  const ranked = safe.dishes
+    .filter(x => x.id !== d.id && isOffered(safe, x) && dishCourse(safe, x) === course)
+    .sort(byScoreThenId);
+  return ranked.find(x => isSeafood(x) === isSeafood(d)) ?? ranked[0] ?? null;
 }
 
 function eligible(s: MenuState, a: PathAnswers, courses: Course[]): Dish[] {

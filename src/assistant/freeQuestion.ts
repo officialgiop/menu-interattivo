@@ -1,10 +1,10 @@
 import { ALLERGENS, disclaimerTail } from '../domain/allergens';
 import { dishPrice, formatPrice } from '../domain/format';
-import { searchDishes, isOffered, isSeafood, matchesFilters, NO_FILTERS } from '../domain/selectors';
+import { searchDishes, isOffered, isSeafood, matchesFilters, NO_FILTERS, needsPhrase, recommendable } from '../domain/selectors';
 import type { AllergenId, Course, Dish, Filters, MenuState, Tag, WineType } from '../domain/types';
 import { dishScore } from './path';
 
-export interface Answer { kind: 'answer' | 'fallback'; text: string; dishIds: string[] }
+export interface Answer { kind: 'answer' | 'fallback'; text: string; dishIds: string[]; about?: boolean }
 
 export const FALLBACK_TEXT = 'Non sono sicuro di aver capito. Ti va di farti guidare in tre tocchi?';
 const NO_MATCH_TEXT = 'Al momento non ho nulla che corrisponda, ma chiedi pure allo staff.';
@@ -279,7 +279,17 @@ function mealLead(p: Parsed, courses: Course[]): string {
   return `Ecco ${list}${traits.length ? `, ${traits.join(', ')}` : ''}:`;
 }
 
-export function answerQuestion(s: MenuState, question: string): Answer {
+export function answerQuestion(s: MenuState, question: string, filters: Filters = NO_FILTERS): Answer {
+  // Gli allergeni si possono chiedere di qualsiasi piatto; i consigli rispettano i filtri accesi.
+  const all = s.dishes.filter(d => isOffered(s, d));
+  const answer = answerFrom(recommendable(s, filters), all, question);
+  const needs = needsPhrase(filters);
+  return needs && answer.dishIds.length > 0 && !answer.about
+    ? { ...answer, text: `Restando ${needs}. ${answer.text}` }
+    : answer;
+}
+
+function answerFrom(s: MenuState, all: Dish[], question: string): Answer {
   const q = normalize(question);
   const visible = new Map(s.categories.filter(c => !c.hidden).map(c => [c.id, c]));
   const catOrder = (d: Dish) => visible.get(d.categoryId)?.order ?? 0;
@@ -290,8 +300,8 @@ export function answerQuestion(s: MenuState, question: string): Answer {
 
   // 1. Allergeni di un piatto nominato.
   if (ALLERGEN_WORD.test(q) || ALLERGEN_KEYWORDS.some(([re]) => re.test(q))) {
-    const named = namedDish(q, candidates);
-    if (named) return allergenAnswer(named);
+    const named = namedDish(q, all);
+    if (named) return { ...allergenAnswer(named), about: true };
   }
 
   // 2-3. Vincoli e ingredienti.

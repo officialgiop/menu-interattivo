@@ -1,4 +1,4 @@
-import { activeOffers, dishById, isOffered, isSeafood, matchesFilters, NEXT_COURSE, sideFor, visibleCategories, wineFor } from '../domain/selectors';
+import { activeOffers, dishById, isOffered, isSeafood, matchesFilters, needsPhrase, NEXT_COURSE, sideFor, visibleCategories, wineFor } from '../domain/selectors';
 import type { Dish, Filters, MenuState } from '../domain/types';
 import { dishScore } from './path';
 
@@ -78,13 +78,19 @@ function nextCourseForSaved(s: MenuState, e: NudgeEvent, ctx: NudgeContext): Nud
   return { id: `next:${pick.id}`, text, dishId: pick.id };
 }
 
+/** Con i filtri accesi il Maître lo dice. */
+function said(n: Nudge, f: Filters): Nudge {
+  const needs = needsPhrase(f);
+  return needs ? { ...n, text: `Restando ${needs}: ${n.text.charAt(0).toLowerCase()}${n.text.slice(1)}` } : n;
+}
+
 export function decideNudge(s: MenuState, e: NudgeEvent, ctx: NudgeContext): NudgeDecision {
   const next = nextCourseForSaved(s, e, ctx);
-  if (next) return { action: 'show', nudge: next, direct: true };
+  if (next) return { action: 'show', nudge: said(next, ctx.filters), direct: true };
   if (ctx.shownCount >= NUDGE_LIMITS.maxPerSession) return NONE;
   if (ctx.lastShownAt !== null && ctx.now - ctx.lastShownAt < NUDGE_LIMITS.minGapMs) return NONE;
   const nudge = candidate(s, e, ctx);
   if (!nudge) return NONE;
   if (ctx.now - ctx.lastScrollAt < NUDGE_LIMITS.scrollQuietMs) return { action: 'defer' };
-  return { action: 'show', nudge };
+  return { action: 'show', nudge: said(nudge, ctx.filters) };
 }

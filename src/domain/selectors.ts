@@ -13,6 +13,23 @@ export function matchesFilters(d: Dish, f: Filters): boolean {
   return true;
 }
 
+/**
+ * Il menu che il Maître può consigliare con i filtri accesi. Vale per ogni consiglio (abbinamenti, vini,
+ * percorso, domande, suggerimenti). Sui vini contano gli allergeni, non la dieta: nessun vino ha il tag "vegano".
+ */
+export function recommendable(s: MenuState, f: Filters): MenuState {
+  const wineF: Filters = { ...f, vegetarian: false, vegan: false };
+  return { ...s, dishes: s.dishes.filter(d => matchesFilters(d, d.wine ? wineF : f)) };
+}
+
+/** "senza glutine", "sul vegano e senza latte…": come il Maître dice di aver tenuto conto dei filtri ('' se spenti). */
+export function needsPhrase(f: Filters): string {
+  const without = [f.glutenFree ? 'glutine' : '', f.lactoseFree ? 'lattosio' : '',
+    ...(f.avoid ?? []).map(id => ALLERGENS.find(a => a.id === id)?.label.toLowerCase() ?? id)].filter(Boolean);
+  const diet = f.vegan ? 'sul vegano' : f.vegetarian ? 'sul vegetariano' : '';
+  return [diet, without.length ? `senza ${without.join(' e ')}` : ''].filter(Boolean).join(' e ');
+}
+
 /** In carta per il cliente: disponibile e in una categoria esistente e non nascosta. */
 export function isOffered(s: MenuState, d: Dish): boolean {
   if (!d.available) return false;

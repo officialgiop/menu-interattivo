@@ -3,8 +3,8 @@ import { buildPath, pathSignature, respectsNeeds, swapItem, type PathAnswers, ty
 import { answerQuestion } from '../assistant/freeQuestion';
 import { ALLERGEN_DISCLAIMER, ALLERGENS, SHOW_ALLERGEN_DISCLAIMER } from '../domain/allergens';
 import { dishPrice, formatAmount } from '../domain/format';
-import { dishById, isOffered } from '../domain/selectors';
-import type { AllergenId, Course, Dish, MenuState } from '../domain/types';
+import { dishById, isOffered, needsPhrase, NO_FILTERS, recommendable } from '../domain/selectors';
+import type { AllergenId, Course, Dish, Filters, MenuState } from '../domain/types';
 import { setQty, useOrder } from '../store/orderStore';
 import { useMenu } from '../store/useMenu';
 import { Icons, WINE_TYPE_LABELS } from './DishSlide';
@@ -90,14 +90,17 @@ interface AssistantSheetProps {
   open: boolean;
   onClose: () => void;
   onOpenDish: (dishId: string) => void;
+  filters?: Filters;
 }
 
 /**
  * "Chiedi al Maître": percorso guidato in quattro tocchi e, sotto, la domanda libera.
  * Lo stato resta mentre il pannello è chiuso: chi tocca un piatto e torna ritrova il suo percorso.
  */
-export function AssistantSheet({ open, onClose, onOpenDish }: AssistantSheetProps) {
-  const menu = useMenu();
+export function AssistantSheet({ open, onClose, onOpenDish, filters = NO_FILTERS }: AssistantSheetProps) {
+  const fullMenu = useMenu();
+  // Percorso e risposte pescano solo tra ciò che i filtri accesi permettono.
+  const menu = useMemo(() => recommendable(fullMenu, filters), [fullMenu, filters]);
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<PathAnswers>(EMPTY_ANSWERS);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -119,7 +122,7 @@ export function AssistantSheet({ open, onClose, onOpenDish }: AssistantSheetProp
   }, [menu]);
 
   // La risposta si ricalcola sullo stato attuale del menu: mai un piatto esaurito nel frattempo.
-  const answer = useMemo(() => (asked ? answerQuestion(menu, asked) : null), [menu, asked]);
+  const answer = useMemo(() => (asked ? answerQuestion(fullMenu, asked, filters) : null), [fullMenu, filters, asked]);
 
   const pathTop = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -176,6 +179,8 @@ export function AssistantSheet({ open, onClose, onOpenDish }: AssistantSheetProp
           <p>Buonasera, sono il tuo Maître. Cerca un piatto, oppure rispondi a 4 domande e ti propongo cosa ordinare.</p>
         </div>
 
+        {needsPhrase(filters) && <p className="assistant__needs">Tengo conto dei tuoi filtri: resto {needsPhrase(filters)}.</p>}
+
         <div className="assistant__search">
           <label className="assistant__label" htmlFor="ask-maitre">Cerca un piatto o fai una domanda</label>
           <form className="ask" onSubmit={ask}>
@@ -205,7 +210,7 @@ export function AssistantSheet({ open, onClose, onOpenDish }: AssistantSheetProp
             )}
             {answer.dishIds.length > 0 && (
               <ul className="rows rows--compact">
-                {answer.dishIds.map(id => dishById(menu, id)).filter((d): d is Dish => !!d && d.available).map(d => (
+                {answer.dishIds.map(id => dishById(fullMenu, id)).filter((d): d is Dish => !!d && d.available).map(d => (
                   <li key={d.id}>
                     <button type="button" className="row" data-testid="answer-card" data-dish-id={d.id} onClick={() => onOpenDish(d.id)}>
                       <MediaThumb media={d.media} title={d.name} />

@@ -10,17 +10,19 @@ interface WineSheetProps {
   pairing: { dish: Dish; wines: Dish[] } | null;
   onClose: () => void;
   covered?: boolean;
+  /** Filtri accesi, in parole ("senza glutine"). */
+  needs?: string;
   stacked?: boolean;
 }
 
 /** I vini che il Maître consiglia per questo piatto: solo vini, ciascuno con «Salva». */
-export function WineSheet({ pairing, onClose, covered, stacked }: WineSheetProps) {
+export function WineSheet({ pairing, onClose, covered, stacked, needs }: WineSheetProps) {
   return (
     <Sheet
       open={pairing !== null}
       onClose={onClose}
       title={pairing && pairing.wines.length > 1 ? 'I vini per questo piatto' : 'Il vino per questo piatto'}
-      eyebrow="Il Maître consiglia"
+      eyebrow={needs ? `Il Maître consiglia · ${needs}` : 'Il Maître consiglia'}
       covered={covered}
       stacked={stacked}
     >

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { formatAmount } from '../domain/format';
-import { activeOffers, dailySpecial, dishById, visibleCategories, visibleDishes } from '../domain/selectors';
+import { activeOffers, dailySpecial, dishById, visibleCategories, visibleDishes, matchesFilters } from '../domain/selectors';
 import type { Filters } from '../domain/types';
 import { useMediaUrl, useMenu } from '../store/useMenu';
 import { priceText } from './DishSlide';
@@ -30,7 +30,9 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 /** Benvenuto: identità, piatto del giorno, offerte attive, filtri e ingresso nelle categorie. */
 export function Welcome({ filters, onFiltersChange, onEnterCategory, onOpenDish, onOpenOffers, onOpenOrder }: WelcomeProps) {
   const menu = useMenu();
-  const special = dailySpecial(menu);
+  // Con i filtri accesi il piatto del giorno si mette in vetrina solo se li rispetta.
+  const daily = dailySpecial(menu);
+  const special = daily && matchesFilters(daily, filters) ? daily : null;
   const offers = activeOffers(menu);
   const categories = visibleCategories(menu);
   const logoUrl = useMediaUrl(menu.identity.logo);

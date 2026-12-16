@@ -1,6 +1,6 @@
 import { ViewSwitch, type MenuView } from './ViewSwitch';
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type TouchEvent, type WheelEvent } from 'react';
-import { dishById, emptyCategoryMessage, menuDishes, visibleCategories, wineFor } from '../domain/selectors';
+import { dishById, emptyCategoryMessage, menuDishes, recommendable, visibleCategories, wineFor } from '../domain/selectors';
 import type { Dish, Filters } from '../domain/types';
 import { useMediaUrl, useMenu } from '../store/useMenu';
 import { toggleFavorite, useOrder } from '../store/orderStore';
@@ -160,7 +160,7 @@ export function ImmersiveView(props: ImmersiveViewProps) {
           dishes={dishes}
           index={index}
           inOrder={id => order.some(l => l.dishId === id)}
-          wineOf={d => wineFor(menu, d)}
+          wineOf={d => wineFor(recommendable(menu, filters), d)}
           emptyMessage={emptyCategoryMessage(category, filters)}
           filtered={active}
           onIndex={onDishIndex}

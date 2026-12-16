@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { dishById, isOffered, NO_FILTERS, visibleCategories, visibleDishes, wineFor, winesFor } from '../domain/selectors';
+import { dishById, isOffered, needsPhrase, NO_FILTERS, recommendable, visibleCategories, visibleDishes, wineFor, winesFor } from '../domain/selectors';
 import type { Filters } from '../domain/types';
 import { ALLERGENS } from '../domain/allergens';
 import { readableTextOn } from '../domain/color';
@@ -122,7 +122,7 @@ export function ClientApp() {
   // Se il ristoratore toglie un piatto o un vino mentre la sua scheda è aperta sopra, quella scheda sparisce da sola.
   const overlayGone = (o: { kind: string; dishId: string }) => {
     const d = dishById(menu, o.dishId);
-    return !d || (o.kind === 'wine' && winesFor(menu, d).length === 0);
+    return !d || (o.kind === 'wine' && winesFor(recommendable(menu, state.filters), d).length === 0);
   };
   const hasGone = overlays.some(overlayGone);
   useEffect(() => { if (hasGone) setOverlays(o => o.filter(x => !overlayGone(x))); }, [hasGone]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -130,13 +130,15 @@ export function ClientApp() {
   // Primo o secondo salvato con un vino consigliato: il suo 🍷 lampeggia, finché il cliente non lo apre
   // o non mette il vino in ordine.
   const order = useOrder();
+  // Ciò che si può consigliare con i filtri accesi (abbinamenti, vini, suggerimenti).
+  const safe = recommendable(menu, state.filters);
   const [seenWine, setSeenWine] = useState<ReadonlySet<string>>(new Set());
   const wineHintIds = new Set<string>();
   for (const line of order) {
     const d = dishById(menu, line.dishId);
     const course = d && menu.categories.find(c => c.id === d.categoryId)?.course;
     if (!d || !(course === 'antipasto' || course === 'primo' || course === 'secondo') || seenWine.has(d.id)) continue;
-    const w = wineFor(menu, d);
+    const w = wineFor(safe, d);
     if (w && isOffered(menu, w) && !order.some(l => l.dishId === w.id)) wineHintIds.add(d.id);
   }
 
@@ -186,7 +188,7 @@ export function ClientApp() {
 
   const detailsDish = sheet?.kind === 'details' ? dishById(menu, sheet.dishId) ?? null : null;
   const wineDish = sheet?.kind === 'wine' ? dishById(menu, sheet.dishId) : undefined;
-  const wines = wineDish ? winesFor(menu, wineDish) : [];
+  const wines = wineDish ? winesFor(safe, wineDish) : [];
 
   // Il ristoratore può togliere il contenuto di un pannello aperto (vino esaurito, piatto
   // eliminato): il pannello si chiude e la vista torna subito a rispondere a swipe e frecce.
@@ -269,17 +271,17 @@ export function ClientApp() {
         onFiltersChange={setFilters}
         onPickDish={openDish}
       />
-      <DishDetailsSheet dish={detailsDish} noPhoto={sheet?.kind === 'details' && sheet.noPhoto === true} onClose={closeSheet} onOpenDish={pushDish} onOpenWine={pushWine} covered={overlays.length > 0} />
-      <WineSheet pairing={wineDish && wines.length > 0 ? { dish: wineDish, wines } : null} onClose={closeSheet} />
+      <DishDetailsSheet filters={state.filters} dish={detailsDish} noPhoto={sheet?.kind === 'details' && sheet.noPhoto === true} onClose={closeSheet} onOpenDish={pushDish} onOpenWine={pushWine} covered={overlays.length > 0} />
+      <WineSheet needs={needsPhrase(state.filters)} pairing={wineDish && wines.length > 0 ? { dish: wineDish, wines } : null} onClose={closeSheet} />
 
       {overlays.map((o, i) => {
         const d = dishById(menu, o.dishId) ?? null;
         const top = i === overlays.length - 1;
         if (o.kind === 'wine') {
-          const ws = d ? winesFor(menu, d) : [];
-          return <WineSheet key={i} pairing={d && ws.length > 0 ? { dish: d, wines: ws } : null} onClose={popOverlay} covered={!top} stacked />;
+          const ws = d ? winesFor(safe, d) : [];
+          return <WineSheet key={i} needs={needsPhrase(state.filters)} pairing={d && ws.length > 0 ? { dish: d, wines: ws } : null} onClose={popOverlay} covered={!top} stacked />;
         }
-        return <DishDetailsSheet key={i} dish={d} onClose={popOverlay} onOpenDish={pushDish} onOpenWine={pushWine} covered={!top} stacked />;
+        return <DishDetailsSheet key={i} filters={state.filters} dish={d} onClose={popOverlay} onOpenDish={pushDish} onOpenWine={pushWine} covered={!top} stacked />;
       })}
 
       <OrderSheet open={sheet?.kind === 'order'} onClose={closeSheet} onOpenDish={showDish} />
@@ -289,7 +291,7 @@ export function ClientApp() {
           <button type="button" className="btn btn--accent btn--block" onClick={closeSheet}>Mostra il menu</button>
         </div>
       </Sheet>
-      <AssistantSheet open={sheet?.kind === 'assistant'} onClose={closeSheet} onOpenDish={showDish} />
+      <AssistantSheet filters={state.filters} open={sheet?.kind === 'assistant'} onClose={closeSheet} onOpenDish={showDish} />
     </div>
   );
 }

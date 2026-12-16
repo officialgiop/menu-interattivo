@@ -1,7 +1,8 @@
 import { ALLERGEN_DISCLAIMER, ALLERGENS, SHOW_ALLERGEN_DISCLAIMER } from '../domain/allergens';
 import { formatAmount } from '../domain/format';
-import { courseOf, sideFor, wineFor } from '../domain/selectors';
-import type { Dish } from '../domain/types';
+import { safeSideFor } from '../assistant/path';
+import { courseOf, needsPhrase, NO_FILTERS, recommendable, wineFor } from '../domain/selectors';
+import type { Dish, Filters } from '../domain/types';
 import { toggleFavorite, useOrder } from '../store/orderStore';
 import { useMenu } from '../store/useMenu';
 import { dishLabel, Icons, needLabels, priceText, WINE_TYPE_LABELS, wineMeta } from './DishSlide';
@@ -19,25 +20,28 @@ interface DishDetailsSheetProps {
   onOpenWine?: (dishId: string) => void;
   /** Nasconde la foto (la scheda si apre sopra la slide dello stesso piatto). */
   noPhoto?: boolean;
+  /** Filtri del cliente: valgono anche per gli abbinamenti consigliati. */
+  filters?: Filters;
   covered?: boolean;
   stacked?: boolean;
 }
 
 /** Dettagli: descrizione completa, tutti gli allergeni con nome, contorno abbinato. */
-export function DishDetailsSheet({ dish, onClose, onOpenDish, onOpenWine, noPhoto = false, covered, stacked }: DishDetailsSheetProps) {
+export function DishDetailsSheet({ dish, onClose, onOpenDish, onOpenWine, noPhoto = false, filters = NO_FILTERS, covered, stacked }: DishDetailsSheetProps) {
   const { identity } = useMenu();
   return (
     <Sheet open={dish !== null} onClose={onClose} title={dish?.name ?? ''} eyebrow={dish ? dishLabel(dish, identity.pushedLabel) ?? undefined : undefined} covered={covered} stacked={stacked}>
-      {dish && <DetailsBody dish={dish} onOpenDish={onOpenDish} onOpenWine={onOpenWine} noPhoto={noPhoto} />}
+      {dish && <DetailsBody dish={dish} onOpenDish={onOpenDish} onOpenWine={onOpenWine} noPhoto={noPhoto} filters={filters} />}
     </Sheet>
   );
 }
 
 /** «Con questo, come secondo X e un calice di Y?» */
-function maitreLine(wine: Dish | null, side: Dish | null, sideCourse: string): string {
+function maitreLine(wine: Dish | null, side: Dish | null, sideCourse: string, needs: string): string {
   const w = wine ? `un calice di ${wine.name}` : '';
   const c = side ? `come ${sideCourse} ${side.name}` : '';
-  return `Con questo, ${[c, w].filter(Boolean).join(' e ')}?`;
+  const what = [c, w].filter(Boolean).join(' e ');
+  return needs ? `Restando ${needs}, con questo ti consiglio ${what}.` : `Con questo, ${what}?`;
 }
 
 
@@ -73,11 +77,11 @@ function PairRow({ dish, price, onOpen }: { dish: Dish; price: string; onOpen: (
   );
 }
 
-function DetailsBody({ dish, onOpenDish, onOpenWine, noPhoto }: { dish: Dish; onOpenDish: (id: string) => void; onOpenWine?: (id: string) => void; noPhoto: boolean }) {
+function DetailsBody({ dish, onOpenDish, onOpenWine, noPhoto, filters }: { filters: Filters; dish: Dish; onOpenDish: (id: string) => void; onOpenWine?: (id: string) => void; noPhoto: boolean }) {
   const menu = useMenu();
   const inOrder = useOrder().some(l => l.dishId === dish.id);
-  const side = sideFor(menu, dish);
-  const wine = dish.wine ? null : wineFor(menu, dish);
+  const side = safeSideFor(menu, dish, filters);
+  const wine = dish.wine ? null : wineFor(recommendable(menu, filters), dish);
   const sideCourse = (side && courseOf(menu, side)) || 'contorno';
   const showWine = !!wine && !!onOpenWine;
   const showSide = !!side && !dish.wine;
@@ -114,7 +118,7 @@ function DetailsBody({ dish, onOpenDish, onOpenWine, noPhoto }: { dish: Dish; on
           <div className="maitre-note" data-testid="maitre-note">
             <MaitrePortrait />
             <span className="maitre-note__text">
-              <MaitreText text={maitreLine(showWine ? wine : null, showSide ? side : null, sideCourse)} />
+              <MaitreText text={maitreLine(showWine ? wine : null, showSide ? side : null, sideCourse, needsPhrase(filters))} />
             </span>
           </div>
           {showSide && side && <PairRow dish={side} price={priceText(side)} onOpen={() => onOpenDish(side.id)} />}

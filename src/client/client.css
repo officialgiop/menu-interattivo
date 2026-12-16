@@ -1229,3 +1229,5 @@ a.info__call { color: var(--text); text-decoration: none; }
 .question__help { margin: 0 0 14px; font-size: 14px; line-height: 1.45; color: var(--muted); }
 .question__group { margin: 14px 0 8px; font-size: 13px; font-weight: 500; }
 .chips--exclude .chip[aria-pressed='true']::before { content: '✕ '; }
+
+.assistant__needs { margin: -10px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--accent); }
