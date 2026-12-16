@@ -446,3 +446,15 @@ describe('scorrimento del pannello', () => {
     expect(scrollTo).toHaveBeenCalled();
   });
 });
+
+describe('Campo del Maître in fondo allo schermo', () => {
+  test('si scrive e si invia senza aprire prima il pannello: si apre con la risposta', () => {
+    render(<ClientApp />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Scrivi al Maître' }), { target: { value: 'carbonara' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Invia al Maître' }));
+    const sheet = screen.getByRole('dialog', { name: 'Chiedi al Maître' });
+    expect(within(sheet).getByTestId('answer-text')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Scrivi al Maître' })).toHaveValue('');
+  });
+});
+
