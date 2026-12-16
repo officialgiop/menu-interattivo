@@ -1177,7 +1177,7 @@
 .info dd { margin: 0; font-size: 15px; line-height: 1.5; }
 .info__line { display: block; }
 .info a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(245, 239, 230, 0.35); }
-.info__wifi { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.info__wifi { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .info__pass { color: var(--accent); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
 .info__btn { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--accent); border-radius: 999px; background: none; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; }
 a.info__call { color: var(--text); text-decoration: none; }

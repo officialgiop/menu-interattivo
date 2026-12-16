@@ -24,7 +24,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   const copy = async () => {
     try { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 2000); } catch { /* si legge e si copia a mano */ }
   };
-  return <button type="button" className="info__btn" aria-label={label} onClick={() => { void copy(); }}>{done ? 'Copiato' : 'Copia'}</button>;
+  return <button type="button" className="info__btn" aria-label={label} onClick={() => { void copy(); }}>{done ? 'Password copiata' : 'Copia password'}</button>;
 }
 
 /** Benvenuto: identità, piatto del giorno, offerte attive, filtri e ingresso nelle categorie. */
