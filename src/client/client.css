@@ -7,7 +7,7 @@
   --sheet-bg: #17130f;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
-  --dock-h: 84px;
+  --dock-h: 90px;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   position: fixed;
@@ -475,7 +475,7 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 12px 8px calc(8px + var(--safe-b)) 8px;
+  padding: 12px max(8px, env(safe-area-inset-right)) max(18px, var(--safe-b)) max(8px, env(safe-area-inset-left));
   background: linear-gradient(180deg, rgba(12, 10, 8, 0.72), rgba(12, 10, 8, 0.96) 55%);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);

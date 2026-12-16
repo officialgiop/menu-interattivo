@@ -23,3 +23,6 @@ body {
 
 h1, h2, h3 { font-family: var(--font-title); font-weight: 600; margin: 0; }
 button { font: inherit; color: inherit; }
+
+/* Con viewport-fit=cover la pagina arriva sotto la tacca: le pagine di gestione e demo restano nell'area sicura. */
+.admin, .demo-page { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
