@@ -455,7 +455,7 @@ describe('Il Maître nella barra in basso', () => {
     render(<ClientApp />);
     choose('Sfoglia il menu');
     const bar = screen.getByRole('button', { name: 'Chiedi al Maître…' });
-    expect(bar).toHaveTextContent('Come posso esserti utile?');
+    expect(bar).toHaveTextContent('Come posso esserti utile…');
     fireEvent.click(bar);
     const sheet = screen.getByRole('dialog', { name: 'Chiedi al Maître' });
     expect(within(sheet).getByRole('heading', { name: 'Che fame hai?' })).toBeInTheDocument();

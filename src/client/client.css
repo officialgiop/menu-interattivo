@@ -1191,11 +1191,11 @@ a.info__call { color: var(--text); text-decoration: none; }
 .client .maitre-mark svg { width: 28px; height: 28px; fill: currentColor; stroke-width: 1; }
 .dock-ask__text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .dock-ask__who { font-size: 10px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent); }
-.dock-ask__typed { align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 14.5px; animation: ask-type 9s steps(25, end) infinite; }
+.dock-ask__typed { align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 14.5px; animation: ask-type 30s steps(25, end) infinite; }
 .dock-ask__search { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: rgba(245, 239, 230, 0.1); }
 .dock-ask__search svg { width: 18px; height: 18px; }
-/* La frase si scrive in un paio di secondi, resta, poi ricomincia. */
-@keyframes ask-type { 0% { clip-path: inset(0 100% 0 0); } 24%, 96% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 100% 0 0); } }
+/* La frase si scrive appena compare e resta ferma; si riscrive solo ogni 30 secondi. */
+@keyframes ask-type { 0% { clip-path: inset(0 100% 0 0); } 7%, 100% { clip-path: inset(0 0 0 0); } }
 @media (prefers-reduced-motion: reduce) {
   .dock-ask__typed { animation: none; }
 }

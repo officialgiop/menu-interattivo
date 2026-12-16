@@ -79,7 +79,7 @@ function AskBar({ onMaitre }: { onMaitre: () => void }) {
       <MaitreMark />
       <span className="dock-ask__text">
         <span className="dock-ask__who">Il tuo Maître</span>
-        <span className="dock-ask__typed">Come posso esserti utile?</span>
+        <span className="dock-ask__typed">Come posso esserti utile…</span>
       </span>
       <span className="dock-ask__search" aria-hidden="true">{Icons.search()}</span>
     </button>
