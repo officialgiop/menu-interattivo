@@ -22,6 +22,12 @@ export function recommendable(s: MenuState, f: Filters): MenuState {
   return { ...s, dishes: s.dishes.filter(d => matchesFilters(d, d.wine ? wineF : f)) };
 }
 
+/** I piatti di un'offerta che i filtri escludono: l'offerta resta visibile, con un avviso. */
+export function offerConflicts(s: MenuState, o: Offer, f: Filters): Dish[] {
+  const allowed = new Set(recommendable(s, f).dishes.map(d => d.id));
+  return o.dishIds.map(id => dishById(s, id)).filter((d): d is Dish => d !== undefined && !allowed.has(d.id));
+}
+
 /** "senza glutine", "sul vegano e senza latte…": come il Maître dice di aver tenuto conto dei filtri ('' se spenti). */
 export function needsPhrase(f: Filters): string {
   const without = [f.glutenFree ? 'glutine' : '', f.lactoseFree ? 'lattosio' : '',

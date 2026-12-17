@@ -77,3 +77,28 @@ test('il Maître dice che sta restando senza glutine, e propone un altro primo a
   fireEvent.click(screen.getAllByRole('button', { name: 'Dettagli' })[0]);
   expect(screen.getByTestId('maitre-note')).toHaveTextContent(/Restando senza glutine, con questo ti consiglio come primo .+ e un calice di /);
 });
+
+describe('offerte con un filtro acceso', () => {
+  const warning = /include piatti esclusi dai tuoi filtri/i;
+  const unsafeNames = () => getState().offers.filter(o => o.active)
+    .flatMap(o => o.dishIds).filter(id => !safe(id)).map(id => byId(id).name);
+
+  test('restano visibili nella home, con un avviso che nomina i piatti', () => {
+    expect(unsafeNames().length).toBeGreaterThan(0);
+    glutenFreeApp();
+    const section = screen.getByRole('region', { name: 'Offerte' });
+    expect(section).toHaveTextContent(warning);
+    expect(section).toHaveTextContent(unsafeNames()[0]);
+  });
+
+  test('anche nella scheda Offerte', () => {
+    glutenFreeApp();
+    fireEvent.click(within(screen.getByRole('region', { name: 'Offerte' })).getAllByRole('button')[0]);
+    expect(screen.getByRole('dialog')).toHaveTextContent(warning);
+  });
+
+  test('senza filtri nessun avviso', () => {
+    render(<ClientApp />);
+    expect(screen.getByRole('region', { name: 'Offerte' })).not.toHaveTextContent(warning);
+  });
+});

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { ALLERGEN_DISCLAIMER, SHOW_ALLERGEN_DISCLAIMER } from '../domain/allergens';
 import { formatAmount } from '../domain/format';
-import { activeOffers, dishById, emptyCategoryMessage, isOffered, menuDishes, visibleCategories, visibleDishes } from '../domain/selectors';
+import { activeOffers, dishById, emptyCategoryMessage, isOffered, menuDishes, offerConflicts, visibleCategories } from '../domain/selectors';
 import type { Dish, Filters } from '../domain/types';
 import { useMenu } from '../store/useMenu';
 import { AllergenIcons, Icons } from './DishSlide';
 import { FilterChips } from './FilterChips';
 import { centerInStrip } from './ImmersiveView';
 import { MediaThumb } from './MediaView';
+import { OfferWarning } from './OfferWarning';
 import { Sheet } from './Sheet';
 
 export const OFFERS_TAB = 'offerte';
@@ -76,19 +77,21 @@ export function IndexBody({ initialTab, filters, onFiltersChange, onPickDish, on
         )}
 
         {!current && offers.length === 0 && <p className="index__empty">Al momento non ci sono offerte attive</p>}
-        {!current && offers.map(o => (
+        {!current && offers.map(o => {
+          const conflicts = offerConflicts(menu, o, filters);
+          return (
           <article key={o.id} className="offer">
             <header className="offer__head">
               <h3 className="offer__title">{o.title}</h3>
               <span className="offer__price">{formatAmount(o.price)}</span>
             </header>
             <p className="offer__desc">{o.description}</p>
+            <OfferWarning dishes={conflicts} />
             <ul className="rows rows--compact">
               {o.dishIds.map(id => {
                 const d = dishById(menu, id);
                 if (!d) return null;
-                const visible = visibleDishes(menu, d.categoryId, filters).some(v => v.id === d.id);
-                const note = !isOffered(menu, d) ? 'Non disponibile' : !visible ? 'Escluso dai filtri' : null;
+                const note = !isOffered(menu, d) ? 'Non disponibile' : conflicts.includes(d) ? 'Escluso dai filtri' : null;
                 return (
                   <li key={id}>
                     <DishRow dish={d} note={note} onPick={note ? undefined : () => onPickDish(d.id)} />
@@ -97,7 +100,8 @@ export function IndexBody({ initialTab, filters, onFiltersChange, onPickDish, on
               })}
             </ul>
           </article>
-        ))}
+          );
+        })}
         {SHOW_ALLERGEN_DISCLAIMER && <p className="disclaimer index__disclaimer">{ALLERGEN_DISCLAIMER}</p>}
       </div>
     </div>

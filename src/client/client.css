@@ -780,6 +780,7 @@
 }
 .index__disclaimer { margin-top: 18px; text-align: center; }
 
+.offer-warning { display: block; margin: 4px 0; font-size: 13px; line-height: 1.45; font-weight: 600; color: var(--accent); }
 .offer { padding: 20px 0 10px; border-bottom: 1px solid var(--line); }
 .offer__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .offer__title { font-size: 25px; line-height: 1.1; }

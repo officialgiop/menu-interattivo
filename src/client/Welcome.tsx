@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { formatAmount } from '../domain/format';
-import { activeOffers, dailySpecial, dishById, visibleCategories, visibleDishes, matchesFilters } from '../domain/selectors';
+import { activeOffers, dailySpecial, dishById, visibleCategories, visibleDishes, matchesFilters, offerConflicts } from '../domain/selectors';
 import type { Filters } from '../domain/types';
 import { useMediaUrl, useMenu } from '../store/useMenu';
 import { priceText } from './DishSlide';
@@ -8,6 +8,7 @@ import { OrderButton } from './ImmersiveView';
 import { FilterChips } from './FilterChips';
 import { MediaThumb, MediaView } from './MediaView';
 import type { MenuView } from './ViewSwitch';
+import { OfferWarning } from './OfferWarning';
 
 interface WelcomeProps {
   filters: Filters;
@@ -111,6 +112,7 @@ export function Welcome({ filters, onFiltersChange, onEnterCategory, onOpenDish,
                   <span className="offer-card__price">{formatAmount(o.price)}</span>
                 </span>
                 <span className="offer-card__desc">{o.description}</span>
+                <OfferWarning dishes={offerConflicts(menu, o, filters)} />
                 <span className="offer-card__dishes">
                   {o.dishIds.map(id => dishById(menu, id)?.name).filter(Boolean).join(' · ')}
                 </span>
